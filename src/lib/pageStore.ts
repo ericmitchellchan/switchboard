@@ -674,10 +674,10 @@ export function questionMarkerTitle(open: number, unsent: number): string | null
 }
 
 /** Home's Needs you row for a thread with decisions saved and not sent:
- *  `2 decisions unsent · send from the page` (ONE row per thread — the page
- *  is where the batch is sent; the row opens the thread). Pure. */
+ *  `2 decisions unsent · send from the panel` (ONE row per thread — the panel's
+ *  page is where the batch is sent; the row opens the thread). Pure. */
 export function unsentDecisionsLine(n: number): string {
-  return `${n} decision${n === 1 ? "" : "s"} unsent · send from the page`;
+  return `${n} decision${n === 1 ? "" : "s"} unsent · send from the panel`;
 }
 
 /** SWIT-77 review fix (F6): the `convention` answers in a batch — what the
@@ -708,17 +708,22 @@ export function conventionEntries(
  *    1. <question>
  *       → <answer | still open>
  *
+ *  The reader's optional note (the "Add anything else" box) rides as ONE
+ *  trailing line after a blank line, `Note: <text>` (Ky's shape); a blank or
+ *  absent note adds nothing, so the message is byte-for-byte what it was.
  *  Pure. */
 export function decisionsMessage(
   questions: readonly Pick<PageQuestion, "id" | "text">[],
-  answers: Readonly<Record<string, string>>
+  answers: Readonly<Record<string, string>>,
+  note?: string
 ): string {
   const flat = (s: string) => s.replace(/\s*\r?\n\s*/g, " ").trim();
   const lines = questions.map((q, i) => {
     const a = answers[q.id];
     return `${i + 1}. ${flat(q.text)}\n   → ${a && a.trim().length > 0 ? flat(a) : "still open"}`;
   });
-  return `Decisions:\n${lines.join("\n")}`;
+  const extra = note === undefined ? "" : flat(note);
+  return `Decisions:\n${lines.join("\n")}${extra.length > 0 ? `\n\nNote: ${extra}` : ""}`;
 }
 
 /** The footer under the batch: `M of N decided`, plus what happens to the
@@ -1053,6 +1058,56 @@ export function pageSummary(page: RenderedPage): string | null {
   return parts.length > 0 ? parts.join(" — ") : null;
 }
 
+// ── The page in Ky's shape: Do, the rest, and the one status line ────────────
+
+/** The open items split the way Ky's page splits them: DO is what only the
+ *  reader can do (owner `user`, not done, not dropped — `openItems` already
+ *  holds neither done nor dropped), and the rest is the agent's and the team's
+ *  own work, which goes under Notes and History as What I'm doing. Order inside
+ *  each half is the merge's. Pure. */
+export function splitOpenItems(openItems: readonly PageItem[]): { doItems: PageItem[]; rest: PageItem[] } {
+  return {
+    doItems: openItems.filter((i) => i.owner === "user"),
+    rest: openItems.filter((i) => i.owner !== "user"),
+  };
+}
+
+/** How many of the brief's `Waiting on you` lines there are. The agent writes
+ *  those by hand, so they count with the things to do even when no item says
+ *  the same. Pure. */
+export function briefWaitingCount(brief: PageBrief | null): number {
+  return brief === null ? 0 : brief.waiting.length;
+}
+
+/** The one line under the page's title, in plain words: whose move it is.
+ *  Waiting on the reader first — things to do (their items, and the brief's
+ *  `Waiting on you` lines) and answers (the open questions plus the ones
+ *  decided and not yet sent); else `Working` while an item of the agent's is in
+ *  progress; else `Finished` when every item is done or dropped; else null.
+ *  Ky's wording, verbatim. Pure. */
+export function pageStatusLine(page: RenderedPage): string | null {
+  const todos = splitOpenItems(page.openItems).doItems.length + briefWaitingCount(page.brief);
+  const answers = page.decisionQuestions.length;
+  if (answers > 0 || todos > 0) {
+    const answerWords = answers === 1 ? "1 answer" : `${answers} answers`;
+    const todoWords = todos === 1 ? "1 thing to do" : `${todos} things to do`;
+    if (todos === 0) return `Waiting on ${answerWords} from you`;
+    if (answers === 0) return `Waiting on you: ${todoWords}`;
+    return `Waiting on you: ${todoWords} and ${answerWords}`;
+  }
+  if (page.openItems.some((i) => i.state === "in_progress")) return "Working";
+  if (page.openItems.length === 0 && page.doneItems.length + page.droppedItems.length > 0) return "Finished";
+  return null;
+}
+
+/** Which dot the status line wears: amber while it waits on the reader (the
+ *  page's one colour for that), the accent while the agent works, faint for
+ *  finished. Pure. */
+export function pageStatusTone(line: string): "waiting" | "working" | "finished" {
+  if (line.startsWith("Waiting")) return "waiting";
+  return line === "Working" ? "working" : "finished";
+}
+
 // ── Answer notes (SWIT-70 review fix; SWIT-77 the batch) ─────────────────────
 // The ONE state rule both answering surfaces (PageView's DecisionsBlock,
 // Home's QuestionCard) draw from: a SUCCESS note replaces the form (the poll
@@ -1069,7 +1124,7 @@ export type AnswerNote = { kind: "success" | "error"; text: string };
  *  card shows it in place of the form; the page needs no note — the decided
  *  row IS the outcome. */
 export function answerSuccessNote(): AnswerNote {
-  return { kind: "success", text: "saved · send from the page" };
+  return { kind: "success", text: "saved · send from the panel" };
 }
 
 export function answerErrorNote(err: unknown): AnswerNote {
@@ -1091,7 +1146,7 @@ export function sendErrorNote(err: unknown): AnswerNote {
 /** Review of c178f2f, nit: Home's `not needed` SAVED — the card says so in
  *  place of its form until the poll takes it off Home. */
 export function dismissSuccessNote(): AnswerNote {
-  return { kind: "success", text: "not needed · off the page" };
+  return { kind: "success", text: "not needed · off the panel" };
 }
 
 /** SWIT-105: a `not needed` did not save — the question stays on the page
@@ -1147,6 +1202,46 @@ export function markPageSeen(threadId: string, now: number = Date.now()): void {
   } catch {
     // no persistence — the dot logic just stays quiet
   }
+}
+
+// ── Notes and History: closed until opened, remembered per thread ────────────
+// Device-local like the seen stamp (nothing the agent or a file depends on).
+// Absent or unreadable = closed, which is the page's default.
+
+function notesOpenKey(threadId: string): string {
+  return `switchboard:pageNotesOpen:${threadId}`;
+}
+
+export function loadNotesOpen(threadId: string): boolean {
+  try {
+    return localStorage.getItem(notesOpenKey(threadId)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function saveNotesOpen(threadId: string, open: boolean): void {
+  try {
+    if (open) localStorage.setItem(notesOpenKey(threadId), "1");
+    else localStorage.removeItem(notesOpenKey(threadId));
+  } catch {
+    // no persistence — the section just opens closed next time
+  }
+}
+
+/** The note under the Decide questions, kept per thread for the life of the
+ *  app: the page unmounts when the reader opens a document from it, and a note
+ *  written before that must still be there on the way back. Not persisted — it
+ *  is a draft, not a decision. */
+const decideNotes = new Map<string, string>();
+
+export function getDecideNote(threadId: string): string {
+  return decideNotes.get(threadId) ?? "";
+}
+
+export function setDecideNote(threadId: string, text: string): void {
+  if (text.length > 0) decideNotes.set(threadId, text);
+  else decideNotes.delete(threadId);
 }
 
 /** Is a timestamp string (ISO, from the page files) newer than the stamp?

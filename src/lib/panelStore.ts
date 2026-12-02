@@ -542,17 +542,16 @@ export function describeArtifact(artifact: Artifact): ArtifactDescription {
       };
     }
     case "page":
-      // The ✦ page (SWIT-48). The thread's TITLE is what the breadcrumb bar
-      // above already prints — the header stays generic and short. The title
-      // is the hover LEGEND for the `✦` mark (SWIT-69: surviving glyphs get
-      // a worded `title`).
+      // The thread's page. The thread's TITLE is what the breadcrumb
+      // bar above already prints — the header stays generic and short. The
+      // title is the page tab's hover text.
       return {
         icon: FILE_ICON,
         crumbs: [
           { text: "thread", tone: "dim" },
-          { text: "✦ page", tone: "bright" },
+          { text: "page", tone: "bright" },
         ],
-        title: "✦ — the thread's living page: questions, plan, evidence",
+        title: "The thread's page: what needs you, and everything it has made",
       };
     case "view":
       return {
@@ -872,8 +871,9 @@ export function artifactShortTitle(artifact: Artifact): string {
   // read through the same published label the header uses so the strip and the
   // header can never disagree about what a terminal is called.
   if (artifact.kind === "session") return sessionLabelFor(artifact.sessionId)?.name ?? "terminal";
-  // The ✦ page and views print their marks, not a path (they have none).
-  if (artifact.kind === "page") return "✦ page";
+  // The page and views print their names, not a path (they have none). The
+  // page's tab is "Page" first in the strip, as in Ky.
+  if (artifact.kind === "page") return "Page";
   if (artifact.kind === "view") {
     return artifact.drill ? `${artifact.viewId} › ${artifact.drill.key}` : artifact.viewId;
   }

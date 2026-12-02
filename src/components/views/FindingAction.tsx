@@ -71,7 +71,7 @@ export function FindingAction({
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        title={`File what this shows as a finding on ${threadTitle}'s page — it outlives the thread`}
+        title={`File what this shows as a finding in ${threadTitle}'s panel — it outlives the thread`}
       >
         → finding
       </Button>
@@ -253,10 +253,10 @@ function FindingCard({
           title={state.kind === "error" ? state.why : undefined}
         >
           {state.kind === "saved"
-            ? `filed on ${threadTitle}'s page`
+            ? `filed in ${threadTitle}'s panel`
             : state.kind === "error"
               ? `not filed — ${state.why}`
-              : `on ${threadTitle}'s page`}
+              : `in ${threadTitle}'s panel`}
         </span>
       </div>
     </div>,

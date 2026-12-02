@@ -89,7 +89,7 @@ export function QuestionView({ artifact, active }: { artifact: QuestionArtifact;
       await answerQuestion(threadId, questionId, clean);
       const host = getActiveTabSession();
       if (host) closeArtifactByIdentity(host, artifactIdentity(artifact));
-      else setNote("saved on the page — send from the ✦ page");
+      else setNote("saved in the panel — send from the Page tab");
     } catch (err) {
       // The WRITE failed: nothing was typed, the text stays in the box.
       setNote(`could not save: ${String(err)}`);
@@ -116,7 +116,7 @@ export function QuestionView({ artifact, active }: { artifact: QuestionArtifact;
   if (!open && !answered) {
     return (
       <Centered>
-        <span style={{ color: "var(--text-secondary)" }}>This question is no longer on the page.</span>
+        <span style={{ color: "var(--text-secondary)" }}>This question is no longer in the panel.</span>
       </Centered>
     );
   }

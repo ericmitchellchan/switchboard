@@ -1,28 +1,33 @@
-// THE ✦ PAGE (SWIT-48; re-cut SWIT-67/68/69/77/78) — a thread's one living
-// page, rendered from pageStore's merge. Ky's thread panel is the reference:
-// ONE page — a one-paragraph SUMMARY (theme + the newest turn's first line),
-// an optional `start here →` line (the turn's reviewFirst address), then
-// Where things stand (SWIT-104 — the agent's standing brief, when it wrote
-// one: the goal, then Established / Dead / Live lead / Waiting on you) · Open
-// questions · This turn · To do · Jobs (SWIT-109 — what the app runs for
-// this thread, components/JobsBlock) · Findings (SWIT-106 — the agent's ledger:
-// verdict pill · claim · n · report · age) · Evidence · Decided · Done ·
-// Dropped. "What
-// happened" sits deliberately BELOW the material that needs the user: the
-// reason to open the page comes first (Ky's rule, and Eric's, verbatim).
+// THE PAGE — a thread's one living
+// page, rendered from pageStore's merge. Ky's thread panel is the reference,
+// in Ky's order: the thread's name with a "…" menu, ONE status line with a dot
+// (`pageStatusLine`: whose move it is), the newest turn under it, an optional
+// `start here →` line (the turn's reviewFirst address); then Do (the items only
+// the reader can do) · Decide (every open question, one send) · Jobs while one
+// runs (components/JobsBlock) · Artifacts; then Notes and History, closed
+// until opened and remembered per thread, holding Where things stand (the
+// agent's standing brief — goal, then Established / Dead / Live lead / Waiting
+// on you) · What I'm doing · Findings (the agent's ledger: verdict pill ·
+// claim · n · report · age) · Decided · History (the turns) · Done · Dropped.
+// What needs the reader comes first, and the rest is put away until asked for
+// (Ky's rule, and Eric's, verbatim). An empty section says "Nothing yet."
+//
+// `PageView` owns the hooks and the stores; `PageSheet` draws the page from
+// props alone, so a test can render it.
 //
 // DECISIONS ARE A BATCH (SWIT-77, Ky's DecisionsArtifact + decisionsStore):
-// Open questions is the answering surface — every open question and every
-// decided-but-unsent one, NUMBERED oldest first, each a card: the question,
-// `open`/`decided` at the right, `Recommended: <option> — <why>`, the
-// OptionRow list, `or type an answer…` that SAVES ON BLUR (Enter too; the
+// Decide is the answering surface — every open question and every
+// decided-but-unsent one, NUMBERED oldest first, each the question in bold over
+// one glass card per option (the recommended one carries its reason), then
+// `Type another answer` that SAVES ON BLUR (Enter too; the
 // block's own buttons keep focus on mousedown so a click never blurs the
 // box). Picking or typing SAVES to answers.json through the same
 // `answerQuestion` bridge Home uses — nothing reaches the agent yet. A
 // decided card folds to one line (`N · question → answer · not sent yet ·
-// change` — the amber word is SWIT-78's, Ky's CC-705). Under
-// the list: a preview box printing the exact wire text, the footer count,
-// and ONE `Send decisions ▸` that sends `decisionsMessage` through
+// Change` — the amber word is Ky's). Under
+// the list: the `Add anything else` box (its text rides the message as ONE
+// optional trailing `Note:` line), a preview box printing the exact wire text,
+// and ONE `Send Answer` / `Send N Answers` with a hint beside it that sends `decisionsMessage` through
 // submitToThread (the 0.10.0 live-thread seam — the host composes it, gated by
 // batchSendTarget — `thread not live` when it is not) and, on success,
 // stamps the answers sent (markThreadAnswersSent — and if Rust stamped FEWER
@@ -34,10 +39,11 @@
 // (`local` saves, `sentIds`) bridges the ≤2.5s until the poll shows the
 // files; the files win the moment they catch up.
 //
-// NEEDS YOU IS RETIRED HERE (SWIT-77, Ky's PlanPanel): an item waiting on
-// the user is a To do row, first, with its owner column in amber; requests
-// from other threads sit at the top of To do. Home keeps a Needs You block —
-// Home is the roll-up, the page is the page.
+// DO IS THE READER'S OWN ITEMS (Ky's PlanPanel): one card each — the item,
+// whose it is, and an `Open` button when its words name something that opens.
+// The app never writes an item's state, so a card has no Done; the agent marks
+// it. Requests from other threads sit at the top of What I'm doing. Home keeps
+// a Needs You block — Home is the roll-up, the page is the page.
 //
 // TYPOGRAPHY = KY'S PLAN PANEL (2026-09-09, `ky/plan/PlanPanel.tsx`; Eric:
 // "it's this weird gray, everything's monotone, and there are no real
@@ -96,13 +102,17 @@
 // `Dropped N` disclosure below Done, excluded from every count.
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { CSSProperties, FocusEvent, ReactNode } from "react";
+import type { CSSProperties, FocusEvent, ReactNode, RefObject } from "react";
 import {
   usePage,
   loadPageSeen,
   markPageSeen,
   isNewSince,
-  pageSummary,
+  loadNotesOpen,
+  saveNotesOpen,
+  pageStatusLine,
+  pageStatusTone,
+  splitOpenItems,
   SEEN_DWELL_MS,
   orderedOptions,
   PAGE_POLL_MS,
@@ -112,6 +122,8 @@ import {
   conventionEntries,
   decisionsMessage,
   decisionsFooter,
+  getDecideNote,
+  setDecideNote,
   recommendation,
   isWaitingOnUser,
   isRetracted,
@@ -128,12 +140,16 @@ import {
   neighbourAfterDismiss,
 } from "../../lib/pageStore";
 import { nextThingFor, openableAddressIn, resolveOpenable } from "../../lib/nextThing";
-import type { AnswerNote, DismissedQuestion, InboxPost, PageAnswer, PageBrief, PageItem, PageQuestion, RenderedPage, SettledQuestion } from "../../lib/pageStore";
+import type { AnswerNote, DismissedQuestion, InboxPost, PageAnswer, PageBrief, PageEvidence, PageItem, PageQuestion, RenderedPage, SettledQuestion } from "../../lib/pageStore";
 import { Button } from "../Buttons";
+import { Icon } from "../icons";
+import { PanelMenu, type PanelMenuItem } from "../PanelMenu";
+import { T } from "../../lib/typeScale";
 import { answerQuestion, openArtifact, openInPanel, getActiveTabSession, submitToThread } from "../../lib/panelStore";
 import type { OpenableArtifact } from "../../lib/panelStore";
-import { batchSendTarget, BATCH_NOT_LIVE } from "../../lib/viewNotes";
+import { batchSendTarget, BATCH_NOT_LIVE, type BatchSendTarget } from "../../lib/viewNotes";
 import { derivedThreadTitle, useThreadsView } from "../../lib/threadStore";
+import type { Thread } from "../../types";
 import {
   evidenceKindOf,
   groupEvidence,
@@ -145,7 +161,7 @@ import {
 } from "../../lib/evidenceModel";
 import { requestReportAnchor } from "../../lib/reportStore";
 import { viewOwnerKey } from "../../lib/viewStore";
-import type { EvidenceGroupId, ThreadViewRow } from "../../lib/evidenceModel";
+import type { EvidenceGroup, EvidenceGroupId, ThreadViewRow } from "../../lib/evidenceModel";
 import { useScannedEvidence } from "../../lib/evidenceScan";
 import { getCachedDocList, noteKbMiss, refreshDocList, resolveWithFreshKbDocs, subscribeDocList } from "../../lib/kb";
 import { explorerProjects, listThreadViews, markThreadAnswersSent, readThreadView, removeThreadFinding, retractThreadEvidence } from "../../lib/ipc";
@@ -201,19 +217,17 @@ function checkboxStyle(done: boolean): CSSProperties {
   };
 }
 
-/** Ky's input (`TodoPanel`: `bg-bg border-line-soft rounded-md px-2.5
- *  py-1.5 text-[12px]`): the deepest ground, a hairline, radius 6. */
+/** The Decide boxes (Ky's `rounded-panel` input): the deepest ground, a
+ *  hairline, radius 10 like the cards above them. */
 const FIELD: CSSProperties = {
   width: "100%",
-  maxWidth: 480,
+  maxWidth: "none",
   background: "var(--bg-secondary)",
-  border: "1px solid var(--border)",
-  borderRadius: 6,
+  border: "1px solid var(--sheet-border)",
+  borderRadius: 10,
   color: "var(--text-primary)",
-  fontFamily: READING,
-  fontSize: 12,
-  lineHeight: 1.45,
-  padding: "6px 10px",
+  ...T.bodySm,
+  padding: "8px 13px",
   outline: "none",
 };
 
@@ -225,33 +239,39 @@ const OWNER_LABEL: Record<PageItem["owner"], string> = { agent: "claude", user: 
  *  Every answer still in the batch is unsent by construction (a sent one
  *  leaves it), so the word rides the decided card and its folded row. */
 const UNSENT_WORD = "not sent yet";
-const UNSENT_TITLE = "decided on the page; the agent hears it when you send";
+const UNSENT_TITLE = "decided in the panel; the agent hears it when you send";
 const UNSENT: CSSProperties = {
+  ...T.caption,
   flex: "none",
-  fontFamily: READING,
-  fontSize: 10,
   color: "var(--tone-amber)",
 };
 
-/** The batch's number column (Ky's `w-4` mono 10px). */
+/** The batch's number column. */
 const NUM: CSSProperties = {
+  ...T.caption,
   flex: "none",
   width: 16,
-  fontFamily: READING,
-  fontSize: 10,
   color: "var(--text-dim)",
 };
 /** Everything under a card's first line indents past the number column. */
 const CARD_INDENT = 22;
 
+/** The page's heading is the thread's own name, so a renamed or auto-named
+ *  thread reads the same here as in the side menu. The repo-and-date form is
+ *  only the fallback for a record whose title is blank. Null with no thread. */
+export function pageTitleFor(thread: Thread | undefined): string | null {
+  if (!thread) return null;
+  return thread.title.trim().length > 0 ? thread.title : derivedThreadTitle(thread);
+}
+
 export function PageView({ threadId, active }: { threadId: string; active: boolean }) {
   const { page, revision, refresh } = usePage(threadId, active);
   // Ky's page opens on the THREAD TITLE (17px) — the page is the thread.
   const threadsView = useThreadsView();
-  const threadTitle = useMemo(() => {
-    const thread = threadsView.threads.find((t) => t.id === threadId);
-    return thread ? derivedThreadTitle(thread) : null;
-  }, [threadsView.threads, threadId]);
+  const threadTitle = useMemo(
+    () => pageTitleFor(threadsView.threads.find((t) => t.id === threadId)),
+    [threadsView.threads, threadId]
+  );
   // The stamp AGAINST WHICH dots are judged — loaded once per thread visit
   // and held while the page is open, so the dots don't vanish the instant the
   // dwell timer advances the stored stamp.
@@ -492,31 +512,27 @@ export function PageView({ threadId, active }: { threadId: string; active: boole
     if (takePageFocus(threadId) === pending) scrollToBlock(pending);
   }, [focusNonce, threadId, revision, scrollToBlock]);
 
-  if (page.isEmpty && evidence.length === 0) {
-    return (
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 8,
-          padding: 24,
-          textAlign: "center",
-          fontFamily: READING,
-          fontSize: 12.5,
-          color: "var(--text-faint)",
-          lineHeight: 1.6,
-        }}
-      >
-        <span style={{ fontSize: 14, color: "var(--text-muted)" }}>✦</span>
-        <span>No page yet.</span>
-      </div>
-    );
-  }
+  // Notes and History is closed until opened, and remembered per thread.
+  const [notesOpen, setNotesOpen] = useState(() => loadNotesOpen(threadId));
+  useEffect(() => {
+    setNotesOpen(loadNotesOpen(threadId));
+  }, [threadId]);
+  const toggleNotes = useCallback(() => {
+    setNotesOpen(!notesOpen);
+    saveNotesOpen(threadId, !notesOpen);
+  }, [notesOpen, threadId]);
 
-  const summary = pageSummary(page);
+  // Where the decisions batch would go: this thread, launched and live — read
+  // from the published view so the button reads `thread not live` the moment
+  // the claude exits. App re-applies the same rule on send (its session list
+  // is the ground truth).
+  const batchTarget = useMemo(() => {
+    const thread = threadsView.threads.find((t) => t.id === threadId);
+    const status = thread?.sessionId ? threadsView.sessionStatuses[thread.sessionId] : undefined;
+    return batchSendTarget(thread, threadsView.launched.has(threadId), status !== undefined && status !== "exited");
+  }, [threadsView, threadId]);
+
+  if (page.isEmpty && evidence.length === 0) return <NoPanelYet />;
 
   // SWIT-95 (Ky's LedgerPanel refColor): an address's colour reads off its
   // KIND, not off whether it happens to be the page's own "next" line — a
@@ -595,9 +611,158 @@ export function PageView({ threadId, active }: { threadId: string; active: boole
   // leaves the LINK column empty rather than printing a dead address.
   const itemLink = (item: PageItem) => {
     const hit = openableAddressIn(`${item.title} ${item.note ?? ""}`, resolveCtx);
-    return hit ? renderAddress(hit.address, { fontSize: 10.5 }) : null;
+    return hit ? renderAddress(hit.address, { fontSize: 11 }) : null;
   };
 
+  // What a Do card's `Open` does: the same rule an address link follows
+  // (renderAddress), as an action — null when the address opens nothing.
+  const openerFor = (key: string): ((modifier: boolean) => void) | null => {
+    const projectViewHit = projectViewOfAddress(key);
+    if (projectViewHit !== null) {
+      return (modifier) => {
+        const artifact = { kind: "view" as const, project: projectViewHit.project, viewId: projectViewHit.viewId };
+        if (projectViewHit.anchor) requestReportAnchor(viewOwnerKey(artifact), artifact.viewId, projectViewHit.anchor);
+        openArtifact(artifact, { modifier });
+      };
+    }
+    const viewHit = viewAnchorOfAddress(key);
+    if (viewHit !== null) {
+      return () => {
+        if (viewHit.anchor) requestReportAnchor(threadId, viewHit.viewId, viewHit.anchor);
+        openViewAddress(viewHit.viewId);
+      };
+    }
+    const target = linkTarget(key);
+    if (!target) return null;
+    return (modifier) => {
+      if (target.kind !== "repo-file") {
+        openArtifact(target, { modifier });
+        return;
+      }
+      void lateTarget(key)
+        .catch(() => null)
+        .then((late) => openArtifact(late ?? target, { modifier }));
+    };
+  };
+  const itemOpener = (item: PageItem) => {
+    const hit = openableAddressIn(`${item.title} ${item.note ?? ""}`, resolveCtx);
+    return hit ? openerFor(hit.address) : null;
+  };
+
+  // `start here →`: the one thing the agent said to look at first, when its
+  // newest turn named one.
+  const startHere =
+    nextThing?.why === "review" ? (
+      <div style={{ display: "flex", gap: 6, alignItems: "baseline", minWidth: 0, ...T.caption }}>
+        <span style={{ flex: "none", color: "var(--text-faint)" }}>start here →</span>
+        {renderAddress(nextThing.address, { accent: true, resolveAs: nextThing.token })}
+      </div>
+    ) : null;
+
+  const menu: PanelMenuItem[] = [
+    { label: "Refresh", hint: "Read the page again now", onSelect: refresh },
+    {
+      label: notesOpen ? "Hide Notes and History" : "Show Notes and History",
+      hint: "The brief, what the agent is doing, findings, decisions and the history",
+      onSelect: toggleNotes,
+    },
+  ];
+
+  return (
+    <PageSheet
+      rootRef={rootRef}
+      threadId={threadId}
+      title={threadTitle}
+      page={page}
+      seenAt={seenAt}
+      startHere={startHere}
+      evidence={evidence}
+      groups={groups}
+      activeGroup={activeGroup}
+      onSelectGroup={setGroupId}
+      retracting={retracting}
+      onRetract={(address, row) => void retract(address, row)}
+      onRemoveUserFinding={(id) => void removeUserFinding(id)}
+      onDismissQuestion={dismissQuestion}
+      renderAddress={renderAddress}
+      itemLink={itemLink}
+      itemOpener={itemOpener}
+      batchTarget={batchTarget}
+      jobs={<PageJobsBlock threadId={threadId} />}
+      notesOpen={notesOpen}
+      onToggleNotes={toggleNotes}
+      menu={menu}
+    />
+  );
+}
+
+export type PageSheetProps = {
+  /** The scroller, for the focus requests that scroll a block into view. */
+  rootRef?: RefObject<HTMLDivElement>;
+  threadId: string;
+  /** The thread's name: the page's heading. */
+  title: string | null;
+  page: RenderedPage;
+  seenAt: number | null;
+  /** The `start here →` line, when the newest turn named a first thing. */
+  startHere?: ReactNode;
+  /** The merged artifacts (the agent's rows, the scan, the views). */
+  evidence: readonly PageEvidence[];
+  groups: readonly EvidenceGroup[];
+  activeGroup: EvidenceGroup | null;
+  onSelectGroup: (id: EvidenceGroupId) => void;
+  /** The address whose retraction write is in flight, or null. */
+  retracting: string | null;
+  onRetract: (address: string, row: HTMLElement | null) => void;
+  onRemoveUserFinding: (id: string) => void;
+  onDismissQuestion: (questionId: string) => Promise<void>;
+  /** Draws an address as a link when it opens something, as text when not. */
+  renderAddress: (address: string, opts?: { accent?: boolean; fontSize?: number; resolveAs?: string | null }) => ReactNode;
+  itemLink: (item: PageItem) => ReactNode;
+  /** What a Do card's `Open` runs for this item, or null when the item's words
+   *  name nothing that opens (the card then has no button). */
+  itemOpener: (item: PageItem) => ((modifier: boolean) => void) | null;
+  batchTarget: BatchSendTarget;
+  /** The jobs block, drawn only while the thread has a job. */
+  jobs?: ReactNode;
+  notesOpen: boolean;
+  onToggleNotes: () => void;
+  /** The "…" next to the title. */
+  menu: readonly PanelMenuItem[];
+};
+
+/** The page in Ky's shape, drawn from props alone so a test can render it.
+ *  The title with its "…" menu, ONE status line, the newest turn; then Do,
+ *  Decide, Jobs while one runs, Artifacts; then Notes and History, closed
+ *  until opened, holding Where things stand, What I'm doing, Findings,
+ *  Decided, History, Done and Dropped. */
+export function PageSheet({
+  rootRef,
+  threadId,
+  title,
+  page,
+  seenAt,
+  startHere,
+  evidence,
+  groups,
+  activeGroup,
+  onSelectGroup,
+  retracting,
+  onRetract,
+  onRemoveUserFinding,
+  onDismissQuestion,
+  renderAddress,
+  itemLink,
+  itemOpener,
+  batchTarget,
+  jobs,
+  notesOpen,
+  onToggleNotes,
+  menu,
+}: PageSheetProps) {
+  const statusLine = pageStatusLine(page);
+  const { doItems, rest } = splitOpenItems(page.openItems);
+  const lastLine = page.latestTurn?.lines[0] ?? null;
   return (
     <div
       ref={rootRef}
@@ -606,242 +771,330 @@ export function PageView({ threadId, active }: { threadId: string; active: boole
         minHeight: 0,
         overflowY: "auto",
         padding: "14px 20px 28px",
-        fontFamily: READING,
-        fontSize: 12,
-        lineHeight: 1.5,
+        ...T.bodySm,
         color: "var(--text-secondary)",
         display: "flex",
         flexDirection: "column",
         gap: 18,
       }}
     >
-      {/* Ky's page head: the thread title, the theme line, `next →`. */}
+      {/* The head: the thread's name with its menu, one status line, the
+          newest turn, and what to look at first. */}
       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        {threadTitle && (
-          <h1 style={{ margin: 0, fontFamily: READING, fontSize: 17, fontWeight: 600, lineHeight: 1.25, color: "var(--text-primary)" }}>
-            {threadTitle}
-          </h1>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+          {title && (
+            <h1 style={{ ...T.heading, margin: 0, minWidth: 0, flex: 1, color: "var(--text-primary)" }}>{title}</h1>
+          )}
+          <PanelMenu items={menu} label="More page actions" size="sm" />
+        </div>
+        {statusLine && (
+          <p style={{ ...T.bodySm, margin: 0, display: "flex", alignItems: "center", gap: 8, color: "var(--text-secondary)" }}>
+            <StatusDot tone={pageStatusTone(statusLine)} />
+            {statusLine}
+          </p>
         )}
-        {summary && (
-          <div style={{ fontSize: 12.5, color: "var(--text-secondary)", lineHeight: 1.5 }}>
-            {summary}
-          </div>
+        {lastLine && (
+          <p style={{ ...T.caption, margin: 0, color: "var(--text-faint)" }} title={page.latestTurn ? turnTime(page.latestTurn.at) : undefined}>
+            Last: {lastLine}
+          </p>
         )}
-        {nextThing?.why === "review" ? (
-          <div style={{ display: "flex", gap: 6, alignItems: "baseline", minWidth: 0, fontFamily: READING, fontSize: 11, marginTop: 2 }}>
-            <span style={{ flex: "none", color: "var(--text-faint)" }}>start here →</span>
-            {renderAddress(nextThing.address, { accent: true, resolveAs: nextThing.token })}
-          </div>
-        ) : nextThing ? (
-          <div style={{ display: "flex", gap: 6, alignItems: "baseline", minWidth: 0, fontFamily: READING, fontSize: 11, marginTop: 2 }}>
-            <span style={{ flex: "none", color: "var(--text-faint)" }}>next →</span>
-            {nextThing.why === "questions" ? (
-              <AddressButton
-                text={nextThing.label}
-                title="Every open question, one send"
-                accent
-                onOpen={() => scrollToBlock("decisions")}
-              />
-            ) : (
-              <AddressButton
-                text={nextThing.label}
-                title="Open it beside this thread"
-                accent
-                onOpen={() => {
-                    const host = getActiveTabSession();
-                    if (!host) return;
-                    if (nextThing.artifact.kind === "view" && nextThing.anchor) {
-                      requestReportAnchor(viewOwnerKey(nextThing.artifact), nextThing.artifact.viewId, nextThing.anchor);
-                    }
-                  const artifact = nextThing.artifact;
-                  if (artifact.kind !== "repo-file") {
-                    openInPanel(host, artifact, { preview: true });
-                    return;
-                  }
-                  // A repo fallback re-asks the KB list at the click (SWIT-101).
-                  void lateTarget(nextThing.address)
-                    .catch(() => null)
-                    .then((late) => openInPanel(host, late ?? artifact, { preview: true }));
-                }}
-              />
-            )}
-          </div>
-        ) : null}
+        {page.theme && (
+          <p style={{ ...T.caption, margin: 0, color: "var(--text-faint)" }}>Working on: {page.theme}</p>
+        )}
+        {startHere}
       </div>
 
-      {page.brief && <BriefBlock brief={page.brief} isNew={isNewSince(page.brief.updatedAt, seenAt)} />}
-
-      <DecisionsBlock threadId={threadId} page={page} seenAt={seenAt} retracting={retracting} onDismiss={dismissQuestion} />
-
-      {(page.latestTurn || page.updates.length > 0) && (
-        <PageBlock title="This turn">
-          {page.latestTurn &&
-            page.latestTurn.lines.map((l, i) => (
-              <TurnRow
-                key={`latest-${i}`}
-                time={i === 0 ? turnTime(page.latestTurn!.at) : ""}
-                text={l}
-                isNew={i === 0 && isNewSince(page.latestTurn!.at, seenAt)}
-              />
+      {/* DO: what only the reader can do, one card each. The app does not
+          write an item's state, so a card has no Done: the agent marks it. */}
+      <section data-page-block="do">
+        <SectionHead title="Do" />
+        {doItems.length === 0 ? (
+          <Nothing />
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {doItems.map((i) => (
+              <DoCard key={i.id} item={i} open={itemOpener(i)} />
             ))}
-          {page.updates.map((p) => (
-            <TurnRow key={p.id} time={<>↓ {p.from}</>} text={p.text} isNew={isNewSince(p.at, seenAt)} />
-          ))}
-          {page.earlierTurns.length > 0 && (
-            <Fold label="earlier" count={page.earlierTurns.length}>
-              {page.earlierTurns.map((t, i) =>
-                t.lines.map((l, j) => (
-                  <TurnRow key={`earlier-${i}-${j}`} time={j === 0 ? turnTime(t.at) : ""} text={l} dim />
-                ))
+          </div>
+        )}
+      </section>
+
+      <DecisionsBlock
+        threadId={threadId}
+        page={page}
+        seenAt={seenAt}
+        retracting={retracting}
+        onDismiss={onDismissQuestion}
+        target={batchTarget}
+      />
+
+      {/* The thread's JOBS — what the app is running for it, outliving the
+          session; nothing renders until it has one. */}
+      {jobs}
+
+      <PageBlock title="Artifacts" dataPageBlock="artifacts">
+        {evidence.length === 0 ? (
+          <Nothing />
+        ) : (
+          <>
+            {groups.length > 1 && (
+              <TypeTabs
+                tabs={groups.map((g) => ({ id: g.id, label: g.label, count: g.count }))}
+                selected={activeGroup?.id ?? "recent"}
+                onSelect={(id) => onSelectGroup(id as EvidenceGroupId)}
+              />
+            )}
+            <ColumnHeads grid={ARTIFACT_GRID} labels={["Artifact", "Title", "Status", { label: "Updated", right: true }, ""]} />
+            {(activeGroup?.rows ?? []).map((e) => (
+              <div
+                key={e.address}
+                className="page-evidence-row page-block-row"
+                style={{ display: "grid", ...ARTIFACT_GRID, columnGap: 11, alignItems: "center", padding: "7px 0", borderBottom: "1px solid var(--border)" }}
+              >
+                <span style={{ minWidth: 0, overflow: "hidden" }}>{renderAddress(e.address, { fontSize: 11 })}</span>
+                <span
+                  style={{
+                    ...T.bodySm,
+                    minWidth: 0,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                    color: e.label ? "var(--text-secondary)" : "var(--text-faint)",
+                  }}
+                >
+                  {e.label || titleCase(evidenceKindOf(e.address))}
+                </span>
+                <span>{e.status && <StatusPill word={e.status} />}</span>
+                <Age at={e.updatedAt} isNew={isNewSince(e.updatedAt, seenAt)} />
+                <span>
+                  {/* A decision row is corrected on its question (`change`), not taken off. */}
+                  {!e.address.startsWith(DECISION_ADDRESS_PREFIX) && (
+                    <Button
+                      kind="quiet"
+                      size="sm"
+                      className="page-evidence-x"
+                      disabled={retracting !== null}
+                      data-retracting={retracting === e.address ? "" : undefined}
+                      onClick={(ev) => onRetract(e.address, ev.currentTarget.closest<HTMLElement>(".page-evidence-row"))}
+                      title="Take this row off the panel"
+                      aria-label={`Take ${e.address} off the panel`}
+                    >
+                      ×
+                    </Button>
+                  )}
+                </span>
+              </div>
+            ))}
+          </>
+        )}
+      </PageBlock>
+
+      {/* Background to the two jobs above, put away until asked for. */}
+      <div data-page-block="notes" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <div>
+          <Button kind="quiet" onClick={onToggleNotes} aria-expanded={notesOpen}>
+            <Icon name="chevron-down" />
+            Notes and History
+          </Button>
+        </div>
+        {notesOpen && (
+          <>
+            {page.brief ? (
+              <BriefBlock brief={page.brief} isNew={isNewSince(page.brief.updatedAt, seenAt)} />
+            ) : (
+              <PageBlock title="Where things stand" dataPageBlock="brief">
+                <Nothing />
+              </PageBlock>
+            )}
+
+            <PageBlock title="What I'm doing">
+              {page.requests.length === 0 && rest.length === 0 ? (
+                <Nothing />
+              ) : (
+                <>
+                  <ColumnHeads grid={TODO_GRID} labels={["", "Item", "Link", "Status", { label: "Owner", right: true }]} />
+                  {page.requests.map((p) => (
+                    <PostRow key={p.id} post={p} isNew={isNewSince(p.at, seenAt)} />
+                  ))}
+                  {rest.map((i) => (
+                    <ItemRow key={i.id} item={i} link={itemLink(i)} />
+                  ))}
+                </>
               )}
-            </Fold>
-          )}
-        </PageBlock>
-      )}
+            </PageBlock>
 
-      {(page.requests.length > 0 || page.openItems.length > 0) && (
-        <PageBlock title="To do">
-          <ColumnHeads grid={TODO_GRID} labels={["", "Item", "Link", "Status", { label: "Owner", right: true }]} />
-          {page.requests.map((p) => (
-            <PostRow key={p.id} post={p} isNew={isNewSince(p.at, seenAt)} />
-          ))}
-          {page.openItems.map((i) => (
-            <ItemRow key={i.id} item={i} link={itemLink(i)} />
-          ))}
-        </PageBlock>
-      )}
+            {/* THE FINDINGS LEDGER — what the work has established, newest
+                first. The report opens exactly like an artifact address
+                (renderAddress: the same resolver, the same click-time KB
+                re-resolve for a report written seconds ago). */}
+            <PageBlock title="Findings" dataPageBlock="findings">
+              {page.findings.length === 0 ? (
+                <Nothing />
+              ) : (
+                <>
+                  <ColumnHeads grid={FINDING_GRID} labels={["Verdict", "Claim", "n", "Report", { label: "Updated", right: true }, ""]} />
+                  {page.findings.map((f) => (
+                    <div
+                      key={`${f.by ?? "agent"}:${f.id}`}
+                      className="page-evidence-row page-block-row"
+                      style={{ display: "grid", ...FINDING_GRID, columnGap: 11, alignItems: "center", padding: "7px 0", borderBottom: "1px solid var(--border)" }}
+                    >
+                      <span style={{ minWidth: 0 }}>
+                        <StatusPill word={f.verdict} tone={verdictTone(f.verdict)} />
+                      </span>
+                      <span title={f.claim} style={{ ...T.bodySm, minWidth: 0, color: "var(--text-primary)" }}>
+                        {f.by === "user" && (
+                          <span style={{ ...T.caption, color: "var(--text-faint)", marginRight: 6 }} title="You filed this from a report (→ finding)">
+                            you
+                          </span>
+                        )}
+                        {f.claim}
+                      </span>
+                      <span
+                        title={f.n ?? undefined}
+                        style={{ ...T.caption, minWidth: 0, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                      >
+                        {f.n ?? "—"}
+                      </span>
+                      <span style={{ minWidth: 0, overflow: "hidden" }}>{f.report ? renderAddress(f.report, { fontSize: 11 }) : null}</span>
+                      <Age at={f.updatedAt} isNew={isNewSince(f.updatedAt, seenAt)} />
+                      <span>
+                        {/* Only the user's own finding comes off here; the agent's
+                            is the agent's to drop. */}
+                        {f.by === "user" && (
+                          <Button
+                            kind="quiet"
+                            size="sm"
+                            className="page-evidence-x"
+                            disabled={retracting !== null}
+                            data-retracting={retracting === `finding:${f.id}` ? "" : undefined}
+                            onClick={() => onRemoveUserFinding(f.id)}
+                            title="Take this finding off"
+                            aria-label={`Take finding ${f.id} off`}
+                          >
+                            ×
+                          </Button>
+                        )}
+                      </span>
+                    </div>
+                  ))}
+                </>
+              )}
+            </PageBlock>
 
-      {/* SWIT-109: the thread's JOBS — what the app is running for it,
-          outliving the session; nothing renders until it has one. */}
-      <PageJobsBlock threadId={threadId} />
+            <DecidedSection rows={page.settledQuestions} dismissed={page.dismissedQuestions} />
 
-      {/* SWIT-106: THE FINDINGS LEDGER, after To do — what the work has
-          established, newest first. The report opens exactly like an
-          Evidence address (renderAddress: the same resolver, the same
-          click-time KB re-resolve for a report written seconds ago). */}
-      {page.findings.length > 0 && (
-        <PageBlock title="Findings" dataPageBlock="findings">
-          <ColumnHeads grid={FINDING_GRID} labels={["Verdict", "Claim", "n", "Report", { label: "Updated", right: true }, ""]} />
-          {page.findings.map((f) => (
-            <div
-              key={`${f.by ?? "agent"}:${f.id}`}
-              className="page-evidence-row page-block-row"
-              style={{ display: "grid", ...FINDING_GRID, columnGap: 11, alignItems: "center", padding: "7px 0", borderBottom: "1px solid var(--border)" }}
-            >
-              <span style={{ minWidth: 0 }}>
-                <StatusPill word={f.verdict} tone={verdictTone(f.verdict)} />
-              </span>
-              <span title={f.claim} style={{ minWidth: 0, fontSize: 12.5, lineHeight: 1.45, color: "var(--text-primary)" }}>
-                {f.by === "user" && (
-                  <span
-                    style={{ fontFamily: READING, fontSize: 10, color: "var(--text-faint)", marginRight: 6 }}
-                    title="You filed this from a report (→ finding)"
-                  >
-                    you
-                  </span>
-                )}
-                {f.claim}
-              </span>
-              <span
-                title={f.n ?? undefined}
-                style={{ minWidth: 0, fontFamily: READING, fontSize: 10.5, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-              >
-                {f.n ?? "—"}
-              </span>
-              <span style={{ minWidth: 0, overflow: "hidden" }}>{f.report ? renderAddress(f.report, { fontSize: 10.5 }) : null}</span>
-              <Age at={f.updatedAt} isNew={isNewSince(f.updatedAt, seenAt)} />
-              <span>
-                {/* Only the user's own finding comes off here; the agent's
-                    is the agent's to drop. */}
-                {f.by === "user" && (
-                  <Button
-                    kind="quiet"
-                    size="sm"
-                    className="page-evidence-x"
-                    disabled={retracting !== null}
-                    data-retracting={retracting === `finding:${f.id}` ? "" : undefined}
-                    onClick={() => void removeUserFinding(f.id)}
-                    title="Take this finding off"
-                    aria-label={`Take finding ${f.id} off`}
-                  >
-                    ×
-                  </Button>
-                )}
-              </span>
-            </div>
-          ))}
-        </PageBlock>
-      )}
+            <PageBlock title="History">
+              {!page.latestTurn && page.updates.length === 0 ? (
+                <Nothing />
+              ) : (
+                <>
+                  {page.latestTurn &&
+                    page.latestTurn.lines.map((l, i) => (
+                      <TurnRow
+                        key={`latest-${i}`}
+                        time={i === 0 ? turnTime(page.latestTurn!.at) : ""}
+                        text={l}
+                        isNew={i === 0 && isNewSince(page.latestTurn!.at, seenAt)}
+                      />
+                    ))}
+                  {page.updates.map((p) => (
+                    <TurnRow key={p.id} time={<>↓ {p.from}</>} text={p.text} isNew={isNewSince(p.at, seenAt)} />
+                  ))}
+                  {page.earlierTurns.length > 0 && (
+                    <Fold label="earlier" count={page.earlierTurns.length}>
+                      {page.earlierTurns.map((t, i) =>
+                        t.lines.map((l, j) => (
+                          <TurnRow key={`earlier-${i}-${j}`} time={j === 0 ? turnTime(t.at) : ""} text={l} dim />
+                        ))
+                      )}
+                    </Fold>
+                  )}
+                </>
+              )}
+            </PageBlock>
 
-      {evidence.length > 0 && (
-        <PageBlock title="Artifacts">
-          {groups.length > 1 && (
-            <TypeTabs
-              tabs={groups.map((g) => ({ id: g.id, label: g.label, count: g.count }))}
-              selected={activeGroup?.id ?? "recent"}
-              onSelect={(id) => setGroupId(id as EvidenceGroupId)}
-            />
-          )}
-          <ColumnHeads grid={ARTIFACT_GRID} labels={["Artifact", "Title", "Status", { label: "Updated", right: true }, ""]} />
-          {(activeGroup?.rows ?? []).map((e) => (
-            <div
-              key={e.address}
-              className="page-evidence-row page-block-row"
-              style={{ display: "grid", ...ARTIFACT_GRID, columnGap: 11, alignItems: "center", padding: "7px 0", borderBottom: "1px solid var(--border)" }}
-            >
-              <span style={{ minWidth: 0, overflow: "hidden" }}>{renderAddress(e.address, { fontSize: 10.5 })}</span>
-              <span
-                style={{
-                  fontSize: 12.5,
-                  minWidth: 0,
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                  color: e.label ? "var(--text-secondary)" : "var(--text-faint)",
-                }}
-              >
-                {e.label || titleCase(evidenceKindOf(e.address))}
-              </span>
-              <span>{e.status && <StatusPill word={e.status} />}</span>
-              <Age at={e.updatedAt} isNew={isNewSince(e.updatedAt, seenAt)} />
-              <span>
-                {/* A decision row is corrected on its question (`change`), not taken off. */}
-                {!e.address.startsWith(DECISION_ADDRESS_PREFIX) && (
-                  <Button
-                    kind="quiet"
-                    size="sm"
-                    className="page-evidence-x"
-                    disabled={retracting !== null}
-                    data-retracting={retracting === e.address ? "" : undefined}
-                    onClick={(ev) => void retract(e.address, ev.currentTarget.closest<HTMLElement>(".page-evidence-row"))}
-                    title="Take this row off the page"
-                    aria-label={`Take ${e.address} off the page`}
-                  >
-                    ×
-                  </Button>
-                )}
-              </span>
-            </div>
-          ))}
-        </PageBlock>
-      )}
+            <PageBlock title="Done" note={page.doneFolded > 0 ? `+ ${page.doneFolded} more` : undefined}>
+              {page.doneItems.length === 0 ? (
+                <Nothing />
+              ) : (
+                <>
+                  <ColumnHeads grid={TODO_GRID} labels={["", "Item", "Link", "Status", { label: "Owner", right: true }]} />
+                  {page.doneItems.map((i) => (
+                    <ItemRow key={i.id} item={i} link={itemLink(i)} />
+                  ))}
+                </>
+              )}
+            </PageBlock>
 
-      {(page.settledQuestions.length > 0 || page.dismissedQuestions.length > 0) && (
-        <DecidedSection rows={page.settledQuestions} dismissed={page.dismissedQuestions} />
-      )}
-
-      {page.doneItems.length > 0 && (
-        <PageBlock title="Done" note={page.doneFolded > 0 ? `+ ${page.doneFolded} more` : undefined}>
-          <ColumnHeads grid={TODO_GRID} labels={["", "Item", "Link", "Status", { label: "Owner", right: true }]} />
-          {page.doneItems.map((i) => (
-            <ItemRow key={i.id} item={i} link={itemLink(i)} />
-          ))}
-        </PageBlock>
-      )}
-
-      {page.droppedItems.length > 0 && <DroppedSection rows={page.droppedItems} itemLink={itemLink} />}
+            <DroppedSection rows={page.droppedItems} itemLink={itemLink} />
+          </>
+        )}
+      </div>
     </div>
   );
+}
+
+/** The panel's page before the agent has written anything. */
+export function NoPanelYet() {
+  return (
+    <div
+      style={{
+        ...T.body,
+        flex: 1,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 24,
+        textAlign: "center",
+        color: "var(--text-faint)",
+      }}
+    >
+      <span>No panel yet.</span>
+    </div>
+  );
+}
+
+/** A section's title, Ky's `t-subheading`, with the cards under it. */
+function SectionHead({ title }: { title: string }) {
+  return <h2 style={{ ...T.subheading, margin: 0, marginBottom: 10, color: "var(--text-primary)" }}>{title}</h2>;
+}
+
+/** One thing only the reader can do: the item in full, whose it is (and its
+ *  state when it is not simply to do), and an `Open` button when its words name
+ *  something that opens. No Done: the agent owns an item's state. */
+function DoCard({ item, open }: { item: PageItem; open: ((modifier: boolean) => void) | null }) {
+  const state = item.state === "todo" ? null : itemPill(item).word;
+  return (
+    <div className="kcard" style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px 10px 14px", borderRadius: 10 }} title={item.note ?? undefined}>
+      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+        <span style={{ ...T.body, color: "var(--text-primary)", overflowWrap: "anywhere" }}>{item.title}</span>
+        <span style={{ ...T.caption, color: "var(--text-faint)" }}>
+          {OWNER_LABEL[item.owner]}
+          {state ? ` · ${state}` : ""}
+        </span>
+      </div>
+      {open && (
+        <Button kind="standard" size="sm" onClick={(e) => open(e.ctrlKey || e.metaKey)} title="Open it beside this thread (Ctrl+click: full width)">
+          Open
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** What a section with nothing in it says, quietly. */
+function Nothing() {
+  return <p style={{ ...T.bodySm, margin: 0, padding: "8px 0", color: "var(--text-faint)" }}>Nothing yet.</p>;
+}
+
+/** The status line's dot: amber while the page waits on the reader (the one
+ *  colour reserved for that), the accent while the agent works, faint when
+ *  everything is finished. */
+function StatusDot({ tone }: { tone: "waiting" | "working" | "finished" }) {
+  if (tone === "waiting") return <span className="kdot" style={{ background: "var(--tone-amber)" }} />;
+  return <span className={tone === "working" ? "kdot" : "kdot kdot-faint"} />;
 }
 
 /** The facts-row label voice (FactsRow.tsx's LABEL): small mono capitals. */
@@ -957,6 +1210,13 @@ function TurnRow({
  *  history, collapsed by default so they never compete with the rows that
  *  still matter. Same disclosure shape as Decided. */
 function DroppedSection({ rows, itemLink }: { rows: PageItem[]; itemLink: (item: PageItem) => ReactNode }) {
+  if (rows.length === 0) {
+    return (
+      <PageBlock title="Dropped">
+        <Nothing />
+      </PageBlock>
+    );
+  }
   return (
     <PageBlock title="Dropped">
       <Fold label="dropped" count={rows.length}>
@@ -984,6 +1244,7 @@ function DecisionsBlock({
   seenAt,
   retracting,
   onDismiss,
+  target,
 }: {
   threadId: string;
   page: RenderedPage;
@@ -994,6 +1255,9 @@ function DecisionsBlock({
   /** SWIT-105: record `question:<id>` as dismissed and re-read the page.
    *  Rejects when the write failed. */
   onDismiss: (questionId: string) => Promise<void>;
+  /** Where the batch would go (batchSendTarget): a live thread's session, or
+   *  the reason it cannot go. */
+  target: BatchSendTarget;
 }) {
   // The overlay between an action and the poll that shows it on the page:
   // answers saved HERE (until the files carry them), ids SENT here (until
@@ -1010,6 +1274,14 @@ function DecisionsBlock({
   const [picking, setPicking] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState<AnswerNote | null>(null);
+  // The reader's own words under the questions ("Add anything else"): one
+  // optional line on the message. Kept per thread while the app runs, since
+  // the page unmounts when a document is opened from it.
+  const [noteText, setNoteText] = useState(() => getDecideNote(threadId));
+  const changeNoteText = (text: string) => {
+    setNoteText(text);
+    setDecideNote(threadId, text);
+  };
   const [focusBox, setFocusBox] = useState<string | null>(null);
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -1056,17 +1328,6 @@ function DecisionsBlock({
     inputRefs.current[focusBox]?.focus();
     setFocusBox(null);
   }, [focusBox]);
-
-  // Where the batch would go: this thread, launched and live — read from
-  // the published view so the button reads `thread not live` the moment the
-  // claude exits. App re-applies the same rule on send (its session list is
-  // the ground truth).
-  const threadsView = useThreadsView();
-  const target = useMemo(() => {
-    const thread = threadsView.threads.find((t) => t.id === threadId);
-    const status = thread?.sessionId ? threadsView.sessionStatuses[thread.sessionId] : undefined;
-    return batchSendTarget(thread, threadsView.launched.has(threadId), status !== undefined && status !== "exited");
-  }, [threadsView, threadId]);
 
   const visible = useMemo(
     () => page.decisionQuestions.filter((q) => !(q.id in sent)),
@@ -1195,9 +1456,11 @@ function DecisionsBlock({
       // arrives as one message. The batch's `convention` answers ride
       // along: App appends them to conventions.md once the write succeeded
       // (the decision is final when it goes — review fix F6).
-      await submitToThread(threadId, decisionsMessage(visible, saved), {
+      await submitToThread(threadId, decisionsMessage(visible, saved, noteText), {
         conventions: conventionEntries(visible, saved),
       });
+      // The note went with the message; it is not a draft any more.
+      changeNoteText("");
       let marked: number;
       try {
         marked = await markThreadAnswersSent(threadId, ids);
@@ -1234,73 +1497,68 @@ function DecisionsBlock({
     }
   };
 
-  if (visible.length === 0) return null;
+  if (visible.length === 0) {
+    return (
+      <section data-page-block="decisions">
+        <SectionHead title="Decide" />
+        <Nothing />
+      </section>
+    );
+  }
   const notLive = target.sessionId === null;
   const cannotSend = (decided === 0 && !hasDraft) || frozen || notLive;
+  // How many questions the message will carry an answer for: the saved ones
+  // plus any box still holding text (Send saves those first).
+  const picked = visible.filter((q) => answers[q.id] || pendingDraft(q)).length;
 
   return (
-    <PageBlock title="Needs you" note={`${decided} of ${visible.length} decided`} dataPageBlock="decisions">
-      <div ref={rootRef} style={{ display: "flex", flexDirection: "column" }}>
+    <section data-page-block="decisions">
+      <SectionHead title="Decide" />
+      <div ref={rootRef} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         {visible.map((q, i) => {
           const chosen = answerOf(q);
           const rec = recommendation(q);
           const options = orderedOptions(q);
           const isNew = isNewSince(q.askedAt, seenAt);
           if (chosen !== null && !reopened[q.id]) {
+            // A decided question folds to one card line; `Change` reopens it.
             return (
-              // raw-button: a whole decided row that is the click target (it reopens the question), not an action button
-              <button
+              <div
                 key={q.id}
-                type="button"
-                onMouseDown={keepFocus}
-                onClick={() => {
-                  setReopened((o) => ({ ...o, [q.id]: true }));
-                  setFocusBox(q.id);
-                }}
-                title={`${chosen} — click to change`}
-                className="page-evidence-row"
-                style={{
-                  display: "flex",
-                  alignItems: "baseline",
-                  gap: 8,
-                  width: "100%",
-                  padding: "7px 0",
-                  background: "none",
-                  border: "none",
-                  borderBottom: "1px solid var(--border)",
-                  fontFamily: READING,
-                  fontSize: 12,
-                  lineHeight: 1.45,
-                  textAlign: "left",
-                  cursor: "pointer",
-                  color: "var(--text-secondary)",
-                }}
+                className="kcard"
+                title={chosen}
+                style={{ display: "flex", alignItems: "baseline", gap: 8, padding: "6px 8px 6px 13px", borderRadius: 10, ...T.bodySm }}
               >
                 <span style={NUM}>{i + 1}</span>
                 <span style={{ color: "var(--text-secondary)", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {q.text}
                 </span>
-                <span style={{ color: "var(--text-primary)", flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                <span style={{ color: "var(--text-primary)", fontWeight: 600, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   → {chosen}
                 </span>
                 <span style={UNSENT} title={UNSENT_TITLE}>{UNSENT_WORD}</span>
-                <span style={{ flex: "none", fontFamily: READING, fontSize: 10, color: "var(--text-faint)" }}>change</span>
-              </button>
+                <Button
+                  kind="quiet"
+                  size="sm"
+                  onMouseDown={keepFocus}
+                  onClick={() => {
+                    setReopened((o) => ({ ...o, [q.id]: true }));
+                    setFocusBox(q.id);
+                  }}
+                  title={`Change your answer to: ${q.text}`}
+                >
+                  Change
+                </Button>
+              </div>
             );
           }
           return (
-            <div
-              key={q.id}
-              style={{ display: "flex", flexDirection: "column", gap: 6, padding: "10px 0", borderBottom: "1px solid var(--border)" }}
-            >
+            <div key={q.id} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
                 <span style={NUM}>{i + 1}</span>
-                <span style={{ flex: 1, minWidth: 0, fontSize: 12.5, color: "var(--text-primary)", lineHeight: 1.45 }}>
+                <span style={{ ...T.body, fontWeight: 600, flex: 1, minWidth: 0, color: "var(--text-primary)", overflowWrap: "anywhere" }}>
                   {q.text}
                   {isNew && <span style={{ ...NEW_DOT, marginLeft: 6, verticalAlign: "middle" }} title="New since you last looked" />}
-                </span>
-                <span style={{ flex: "none", fontFamily: READING, fontSize: 10, color: chosen ? "var(--text-primary)" : "var(--text-faint)" }}>
-                  {chosen ? "decided" : "open"}
                 </span>
                 {chosen && <span style={UNSENT} title={UNSENT_TITLE}>{UNSENT_WORD}</span>}
                 {/* SWIT-105: only an OPEN question is dismissed — a decided
@@ -1314,18 +1572,12 @@ function DecisionsBlock({
                     disabled={frozen || retracting !== null}
                     onMouseDown={keepFocus}
                     onClick={(e) => void dismiss(q, e.currentTarget)}
-                    title="Take this question off the page — you do not need it answered. The agent can ask again if it comes to matter."
+                    title="Take this question off the panel — you do not need it answered. The agent can ask again if it comes to matter."
                   >
                     not needed
                   </Button>
                 )}
               </div>
-              {rec && (
-                <div style={{ marginLeft: CARD_INDENT, fontSize: 12, color: "var(--text-secondary)" }}>
-                  <span style={{ color: "var(--text-primary)" }}>Recommended: {rec.option}</span>
-                  {rec.why && <> — {rec.why}</>}
-                </div>
-              )}
               {options.length > 0 && (
                 <div
                   role="listbox"
@@ -1334,9 +1586,7 @@ function DecisionsBlock({
                     marginLeft: CARD_INDENT,
                     display: "flex",
                     flexDirection: "column",
-                    borderTop: "1px solid var(--border)",
-                    borderBottom: "1px solid var(--border)",
-                    padding: "4px 0",
+                    gap: 6,
                   }}
                   onKeyDown={(e) => {
                     // ↑/↓ walk the rows — the kit's keyboard-selectable list.
@@ -1353,7 +1603,10 @@ function DecisionsBlock({
                     <OptionRow
                       key={o}
                       label={o}
+                      card
                       isDefault={o === q.defaultOption}
+                      // The agent's recommendation carries its reason.
+                      recommended={rec !== null && o === rec.option ? { why: rec.why } : undefined}
                       disabled={frozen}
                       chosen={chosen === o || (busy === q.id && picking === o)}
                       keepFocus
@@ -1363,8 +1616,8 @@ function DecisionsBlock({
                 </div>
               )}
               {chosen !== null && !options.includes(chosen) && (
-                <div style={{ marginLeft: CARD_INDENT, fontSize: 12 }}>
-                  <span style={{ fontFamily: READING, fontSize: 10, color: "var(--text-faint)" }}>you: </span>
+                <div style={{ ...T.bodySm, marginLeft: CARD_INDENT }}>
+                  <span style={{ ...T.caption, color: "var(--text-faint)" }}>you: </span>
                   {chosen}
                 </div>
               )}
@@ -1382,7 +1635,7 @@ function DecisionsBlock({
                   e.stopPropagation();
                 }}
                 onBlur={(e) => leaveBox(q, e)}
-                placeholder={chosen ? "or change your answer…" : options.length ? "or type an answer…" : "type your answer…"}
+                placeholder={chosen ? "Change your answer" : options.length ? "Type another answer" : "Type your answer"}
                 aria-label={`Your answer to: ${q.text}`}
                 style={{ ...FIELD, marginLeft: CARD_INDENT, width: `calc(100% - ${CARD_INDENT}px)` }}
               />
@@ -1390,30 +1643,28 @@ function DecisionsBlock({
           );
         })}
 
-        <div
-          style={{
-            marginTop: 12,
-            padding: "10px 12px",
-            background: "var(--bg-secondary)",
-            border: "1px solid var(--border)",
-            borderRadius: 6,
-          }}
-        >
-          <div style={{ fontFamily: READING, fontSize: 9.5, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--text-faint)", marginBottom: 4 }}>
-            what the agent gets — one message, when you send
-          </div>
+        {/* The reader's own words: one optional line on the same message. */}
+        <textarea
+          value={noteText}
+          onChange={(e) => changeNoteText(e.target.value)}
+          onKeyDown={(e) => e.stopPropagation()}
+          disabled={sending}
+          placeholder="Add anything else. It goes in the same message."
+          aria-label="Add a note to the message"
+          style={{ ...FIELD, minHeight: 60, resize: "vertical" }}
+        />
+
+        <div className="kcard" style={{ padding: "9px 13px", borderRadius: 10 }}>
+          <div style={{ ...T.kicker, color: "var(--text-faint)", marginBottom: 4 }}>what the agent gets: one message, when you send</div>
           {/* mono: the exact text the agent receives */}
-          <div style={{ fontFamily: MONO, fontSize: 11, lineHeight: 1.6, color: "var(--text-secondary)", whiteSpace: "pre-wrap" }}>
-            {decisionsMessage(visible, answers)}
+          <div style={{ ...T.mono, color: "var(--text-secondary)", whiteSpace: "pre-wrap" }}>
+            {decisionsMessage(visible, answers, noteText)}
           </div>
         </div>
 
-        <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 10, fontFamily: READING, fontSize: 10.5, color: "var(--text-faint)" }}>
-          <span>{decisionsFooter(decided, visible.length)}</span>
-          {note?.kind === "error" && <span style={{ color: "var(--text-muted)" }}>{note.text}</span>}
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 12px", ...T.bodySm, color: "var(--text-faint)" }}>
           <Button
             kind="main"
-            className="ml-auto"
             data-send=""
             disabled={cannotSend}
             onMouseDown={keepFocus}
@@ -1426,11 +1677,13 @@ function DecisionsBlock({
                   : "send every decision to the thread as one message"
             }
           >
-            {sending ? "Sending…" : notLive ? BATCH_NOT_LIVE : "Send decisions ▸"}
+            {sending ? "Sending…" : notLive ? BATCH_NOT_LIVE : picked > 1 ? `Send ${picked} Answers` : "Send Answer"}
           </Button>
+          <span>{picked === 0 ? "Pick an option to send." : decisionsFooter(picked, visible.length)}</span>
+          {note?.kind === "error" && <span style={{ color: "var(--text-muted)" }}>{note.text}</span>}
         </div>
       </div>
-    </PageBlock>
+    </section>
   );
 }
 
@@ -1439,6 +1692,13 @@ function DecisionsBlock({
  *  (SWIT-105) the questions the user took off the page as `dismissed`,
  *  after them — history, in the same fold. */
 function DecidedSection({ rows, dismissed }: { rows: SettledQuestion[]; dismissed: DismissedQuestion[] }) {
+  if (rows.length + dismissed.length === 0) {
+    return (
+      <PageBlock title="Decided">
+        <Nothing />
+      </PageBlock>
+    );
+  }
   return (
     <PageBlock title="Decided">
       <Fold label="decided" count={rows.length + dismissed.length}>

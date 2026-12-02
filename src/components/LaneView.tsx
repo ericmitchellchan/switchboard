@@ -197,7 +197,7 @@ export function LaneView({ project, lane: laneName, active }: { project: string;
         </PageBlock>
       )}
       {(rollup.openQuestions.length > 0 || rollup.unsent.length > 0 || rollup.answered.length > 0) && (
-        <PageBlock title="Decisions" note="answered on their own thread's page">
+        <PageBlock title="Decisions" note="answered in their own thread's panel">
           {rollup.openQuestions.map(({ thread, question }) => (
             <DecisionRow key={`${thread.id}-${question.id}`} thread={thread} text={question.text} pill="open" />
           ))}
@@ -473,7 +473,7 @@ function DecisionRow({ thread, text, pill }: { thread: Thread; text: string; pil
       onClick={open}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
-      title={`Answer it on ${thread.title}'s page`}
+      title={`Answer it in ${thread.title}'s panel`}
       style={{ ...ROW, cursor: "pointer", color: hover ? "var(--text-primary)" : "var(--text-secondary)" }}
     >
       <span style={{ flex: 1, minWidth: 0 }}>

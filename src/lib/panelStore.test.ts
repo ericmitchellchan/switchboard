@@ -540,6 +540,10 @@ describe("ensurePageTab (the ✦ page)", () => {
     expect(panelStateFor("sess-1")).toEqual(one(PAGE_9));
   });
 
+  it("the page's tab reads \"Page\", as Ky's does", () => {
+    expect(artifactShortTitle(PAGE_9)).toBe("Page");
+  });
+
   it("a plain shell gets nothing — a shell has no page", () => {
     ensurePageTab("sess-1"); // no resolver → no thread
     expect(panelStateFor("sess-1")).toBeNull();
