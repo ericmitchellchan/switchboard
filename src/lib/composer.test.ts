@@ -26,6 +26,7 @@ import {
   getSendHistory,
   recordSend,
   clearComposerState,
+  onComposerSend,
   __resetComposerStoreForTests,
 } from "./composer";
 import {
@@ -480,6 +481,21 @@ describe("per-session composer state", () => {
     expect(getComposerDraft("s2")).toBe("");
     expect(getSendHistory("s1")).toEqual(["sent one"]);
     expect(getSendHistory("s2")).toEqual([]);
+  });
+
+  it("onComposerSend hears each recorded send until it unsubscribes; a throwing listener never breaks the send", () => {
+    const heard: string[] = [];
+    const off = onComposerSend((id, text) => heard.push(`${id}:${text}`));
+    const off2 = onComposerSend(() => {
+      throw new Error("listener bug");
+    });
+    recordSend("s1", "first message here");
+    expect(heard).toEqual(["s1:first message here"]);
+    expect(getSendHistory("s1")).toEqual(["first message here"]);
+    off();
+    off2();
+    recordSend("s1", "after");
+    expect(heard).toHaveLength(1);
   });
 
   it("clearComposerState drops everything for one session only", () => {

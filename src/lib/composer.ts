@@ -503,6 +503,26 @@ export function getSendHistory(sessionId: string): readonly string[] {
 export function recordSend(sessionId: string, text: string): void {
   const s = stateFor(sessionId);
   s.history = pushSendHistory(s.history, text);
+  for (const listener of [...sendListeners]) {
+    try {
+      listener(sessionId, text);
+    } catch {
+      // A listener's failure must never reach the send that already went.
+    }
+  }
+}
+
+type SendListener = (sessionId: string, text: string) => void;
+const sendListeners = new Set<SendListener>();
+
+/** Hear every successful composer send (the raw text, before attachments are
+ *  appended). How a thread learns its first message without the composer
+ *  knowing about threads. Returns the unsubscribe. */
+export function onComposerSend(listener: SendListener): () => void {
+  sendListeners.add(listener);
+  return () => {
+    sendListeners.delete(listener);
+  };
 }
 
 export function getComposerAttachments(sessionId: string): readonly ComposerAttachment[] {

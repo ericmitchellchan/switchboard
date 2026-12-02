@@ -64,6 +64,7 @@ import {
   defaultThreadTitle,
   explicitThreadTitle,
   autoThreadTitle,
+  titleFromFirstMessage,
   isTitleEditorOpen,
   requestThreadRename,
   quickCreateWorkingDir,
@@ -205,7 +206,15 @@ import {
 } from "./lib/workspace";
 import { remapSessionIds, getMaxPaneIdNumber, setPaneIdCounter, closePane, getVisibleSessionIds } from "./lib/paneLayout";
 import type { PaneNode } from "./lib/paneLayout";
-import { toggleComposer, isComposerVisible, composeSend, deliverComposed, afterPendingSends } from "./lib/composer";
+import {
+  toggleComposer,
+  isComposerVisible,
+  composeSend,
+  deliverComposed,
+  afterPendingSends,
+  onComposerSend,
+  parseThreadPost,
+} from "./lib/composer";
 import { focusComposerFor, insertIntoComposer, isChatShownFor } from "./lib/chatView";
 import { markSessionResumed, forgetResumeHeal } from "./lib/resumeHealRunner";
 import { initTaskDetector, destroyTaskDetector } from "./lib/taskDetector";
@@ -1639,6 +1648,22 @@ export default function App() {
   // renameSessionLocal + the session IPC — the one-name rule's own calls, so
   // the tab follows and there is no handler ping-pong).
   const autoTitledRef = useRef(new Set<string>());
+  // The apply step both automatic names share: the rename primitives, the
+  // disk write, and the tab following the thread.
+  const applyAutoTitle = useCallback(
+    (threadId: string, title: string, source: string) => {
+      autoTitledRef.current.add(threadId);
+      log.info(`Thread id=${threadId} named from ${source}: ${title}`);
+      renameThread(threadId, title, { keepRenameRequest: true });
+      void saveThreadsToDisk();
+      const after = getThreadById(threadId);
+      if (after?.sessionId) {
+        renameSessionLocal(after.sessionId, after.title);
+        renameSession(after.sessionId, after.title).catch(console.error);
+      }
+    },
+    [renameSessionLocal]
+  );
   const applyThemeTitle = useCallback(
     (threadId: string, theme: string | null) => {
       if (autoTitledRef.current.has(threadId)) return;
@@ -1652,17 +1677,29 @@ export default function App() {
         editorOpen: isTitleEditorOpen(threadId, before.sessionId),
       });
       if (title === null) return;
-      autoTitledRef.current.add(threadId);
-      log.info(`Thread id=${threadId} named from its page theme: ${title}`);
-      renameThread(threadId, title, { keepRenameRequest: true });
-      void saveThreadsToDisk();
-      const after = getThreadById(threadId);
-      if (after?.sessionId) {
-        renameSessionLocal(after.sessionId, after.title);
-        renameSession(after.sessionId, after.title).catch(console.error);
-      }
+      applyAutoTitle(threadId, title, "its page theme");
     },
-    [renameSessionLocal]
+    [applyAutoTitle]
+  );
+  // The first message sent through the composer names the thread (Ky's rule,
+  // 60 characters). The composer's own send path is the only one heard: a
+  // prompt typed into the raw terminal never reaches this. Not gated by
+  // autoTitledRef — the rule itself only fires on the default title, so a
+  // skipped reply ("yes") leaves the next message free to name it.
+  useEffect(
+    () =>
+      onComposerSend((sessionId, text) => {
+        // A `@thread …` post is addressed to another thread, not said in this one.
+        if (parseThreadPost(text)) return;
+        const thread = findThreadBySessionId(sessionId);
+        if (!thread) return;
+        const title = titleFromFirstMessage(thread.title, text, {
+          editorOpen: isTitleEditorOpen(thread.id, thread.sessionId),
+        });
+        if (title === null) return;
+        applyAutoTitle(thread.id, title, "its first message");
+      }),
+    [applyAutoTitle]
   );
   // SWIT-108 — THE AGENT'S LANE. `page.lane` (the server's file) is a
   // suggestion; `lanes.laneFromPage` is the rule (no lane on the record yet,

@@ -196,6 +196,49 @@ export function autoThreadTitle(
   return title.length > 0 && title !== NEW_THREAD_TITLE ? title : null;
 }
 
+/** How long a title taken from the first message may be, ellipsis included. */
+export const MESSAGE_TITLE_MAX = 60;
+
+/** Fewer words than this is a reply to the agent ("yes", "ok go"), not a
+ *  description of the work. */
+export const MESSAGE_TITLE_MIN_WORDS = 3;
+
+/** The title a composer message gives a thread, or NULL when the message does
+ *  not describe the work: its first line, whitespace folded, cut to
+ *  MESSAGE_TITLE_MAX code points with `…` when anything was cut. A slash
+ *  command, the Decide batch's `Decisions:` / `Note:` lines and a reply of
+ *  fewer than MESSAGE_TITLE_MIN_WORDS words give none, so the next message can
+ *  still name the thread. Pure. */
+export function messageThreadTitle(text: string): string | null {
+  const firstLine = text.trimStart().split(/\r?\n/)[0] ?? "";
+  const line = firstLine.replace(/\s+/g, " ").trim();
+  if (line.length === 0 || line.startsWith("/")) return null;
+  if (/^(decisions|note):/i.test(line)) return null;
+  if (line.split(" ").length < MESSAGE_TITLE_MIN_WORDS) return null;
+  const points = Array.from(line);
+  if (points.length <= MESSAGE_TITLE_MAX) return line;
+  return `${points.slice(0, MESSAGE_TITLE_MAX - 1).join("").trimEnd()}…`;
+}
+
+/** A THREAD NAMES ITSELF FROM WHAT IS SAID IN IT: the title the first
+ *  composer message should give, or NULL to leave the thread alone. Same gate
+ *  as the theme's (`autoThreadTitle`): only a title that is exactly the
+ *  explicit-creation default is ever replaced, so a name the person typed, a
+ *  theme's title and a promoted thread's `repo · date` all stand. The theme
+ *  stays the fallback for a thread nobody has written to. Pure; the caller
+ *  applies it through the rename primitives. */
+export function titleFromFirstMessage(
+  currentTitle: string,
+  text: string,
+  opts: { editorOpen?: boolean } = {}
+): string | null {
+  if (currentTitle !== NEW_THREAD_TITLE) return null;
+  // A title box open on the thread would commit `New thread` back over this.
+  if (opts.editorOpen === true) return null;
+  const title = messageThreadTitle(text);
+  return title !== null && title !== NEW_THREAD_TITLE ? title : null;
+}
+
 /** Do two paths name the same directory? Windows-shaped comparison: separator
  *  style, a trailing separator, the verbatim `\\?\` prefix and CASE are all
  *  insignificant here (NTFS is case-insensitive, and the two strings reach us

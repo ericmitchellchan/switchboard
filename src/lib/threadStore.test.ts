@@ -56,6 +56,9 @@ import {
   autoThreadTitle,
   themeThreadTitle,
   THEME_TITLE_MAX,
+  messageThreadTitle,
+  titleFromFirstMessage,
+  MESSAGE_TITLE_MAX,
   requestThreadRename,
   clearThreadRenameRequest,
   renameEditorHoldsFocus,
@@ -1462,6 +1465,69 @@ describe("a thread names itself from its page theme (SWIT-105)", () => {
     // tell apart — stated here; App applies the rule at most once per thread
     // per app session, so it does not fight the user within one.
     __resetThreadStoreForTests();
+  });
+});
+
+describe("a thread names itself from the first message", () => {
+  beforeEach(() => __resetThreadStoreForTests());
+
+  it("takes the first line, whitespace folded", () => {
+    expect(messageThreadTitle("  why does   the sync drop my tabs  \nsecond line")).toBe("why does the sync drop my tabs");
+    expect(messageThreadTitle("\n  fix the login redirect")).toBe("fix the login redirect");
+  });
+
+  it("cuts at 60 characters with an ellipsis that counts toward the 60", () => {
+    const sixty = "word ".repeat(11) + "abcde"; // exactly 60
+    expect(Array.from(sixty)).toHaveLength(MESSAGE_TITLE_MAX);
+    expect(messageThreadTitle(sixty)).toBe(sixty);
+    const long = `${"y ".repeat(30)}tail`; // 64
+    const cut = messageThreadTitle(long)!;
+    expect(Array.from(cut)).toHaveLength(MESSAGE_TITLE_MAX);
+    expect(cut.endsWith("…")).toBe(true);
+    // Counted in code points: an emoji is never halved.
+    const emoji = messageThreadTitle(`${"😀 ".repeat(40)}`)!;
+    expect(Array.from(emoji).length).toBeLessThanOrEqual(MESSAGE_TITLE_MAX);
+    expect(emoji).not.toMatch(/[\uD800-\uDBFF]$/);
+  });
+
+  it("skips a slash command, the Decide batch's lines and replies under three words", () => {
+    expect(messageThreadTitle("/pickup the switchboard thread")).toBeNull();
+    expect(messageThreadTitle("Decisions:\n1. Use the cache\n   → B")).toBeNull();
+    expect(messageThreadTitle("note: remember the fallback path")).toBeNull();
+    for (const reply of ["yes", "continue", "ok go", "   ", ""]) {
+      expect(messageThreadTitle(reply)).toBeNull();
+    }
+    expect(messageThreadTitle("fix the rail")).toBe("fix the rail");
+  });
+
+  it("a blank first line is skipped over, not judged", () => {
+    expect(messageThreadTitle("\n\nwhy is the panel empty")).toBe("why is the panel empty");
+  });
+
+  it("names only a thread still titled exactly `New thread`", () => {
+    expect(titleFromFirstMessage(NEW_THREAD_TITLE, "look at the churn numbers")).toBe("look at the churn numbers");
+    // A name the person typed is never replaced, nor is a theme's title or `repo · date`.
+    expect(titleFromFirstMessage("gamma review", "look at the churn numbers")).toBeNull();
+    expect(titleFromFirstMessage("Pin the grid like Ky", "look at the churn numbers")).toBeNull();
+    expect(titleFromFirstMessage(defaultThreadTitle("lodestar", new Date(2026, 8, 30)), "look at the churn numbers")).toBeNull();
+    expect(titleFromFirstMessage("new thread", "look at the churn numbers")).toBeNull();
+  });
+
+  it("a skipped message leaves the title for the next one; the theme rule still works as the fallback", () => {
+    const t = createThreadRecord({ title: NEW_THREAD_TITLE, workingDir: "C:/p/switchboard" });
+    expect(titleFromFirstMessage(getThreadById(t.id)!.title, "yes")).toBeNull();
+    const named = titleFromFirstMessage(getThreadById(t.id)!.title, "why does the sync drop my tabs");
+    renameThread(t.id, named!);
+    expect(getThreadById(t.id)!.title).toBe("why does the sync drop my tabs");
+    // Named once: neither a later message nor a later theme moves it.
+    expect(titleFromFirstMessage(getThreadById(t.id)!.title, "a second message entirely")).toBeNull();
+    expect(autoThreadTitle(getThreadById(t.id)!.title, "A theme later")).toBeNull();
+    // A thread nobody wrote to is still named by its theme.
+    expect(autoThreadTitle(NEW_THREAD_TITLE, "Pin the grid like Ky")).toBe("Pin the grid like Ky");
+  });
+
+  it("stands down while a title box is open on the thread", () => {
+    expect(titleFromFirstMessage(NEW_THREAD_TITLE, "look at the churn numbers", { editorOpen: true })).toBeNull();
   });
 });
 
