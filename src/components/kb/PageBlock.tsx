@@ -190,7 +190,9 @@ const PILL_BASE: CSSProperties = {
 
 const PILL_TONE: Record<PillTone, CSSProperties> = {
   amber: { background: "var(--tone-amber)", color: "var(--bg-primary)" },
-  green: { background: "var(--accent)", color: "var(--bg-primary)" },
+  // The meaning token, not the accent: done, merged and decided stay green
+  // now that the accent is blue.
+  green: { background: "var(--accent-green)", color: "var(--bg-primary)" },
   blue: { background: "var(--tone-blue)", color: "var(--bg-primary)" },
   neutral: { background: "var(--bg-hover)", color: "var(--text-secondary)", border: "1px solid var(--border)" },
   dim: { background: "transparent", color: "var(--text-faint)", border: "1px solid var(--border)" },

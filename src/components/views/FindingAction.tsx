@@ -8,6 +8,7 @@
 // lib/userFindings.findingTargetFor; nothing renders when there is nowhere.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Artifact } from "../../types";
 import { addThreadFinding } from "../../lib/ipc";
 import { FINDING_CLAIM_CAP, FINDING_N_CAP, FINDING_VERDICTS, type FindingVerdict } from "../../lib/pageStore";
@@ -67,7 +68,8 @@ export function FindingAction({
         ref={buttonRef}
         kind="quiet"
         size="sm"
-        pressed={open}
+        aria-haspopup="dialog"
+        aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         title={`File what this shows as a finding on ${threadTitle}'s page — it outlives the thread`}
       >
@@ -151,7 +153,11 @@ function FindingCard({
   };
 
   if (!pos) return null;
-  return (
+  // Rendered on the body, not where the button is. The button can sit inside
+  // a blurred capsule, and an element with a backdrop filter becomes the box
+  // that `position: fixed` children are placed in: the card would be laid out
+  // against the capsule and clipped by the one-line toolbar around it.
+  return createPortal(
     <div
       role="dialog"
       aria-label="File a finding"
@@ -253,6 +259,7 @@ function FindingCard({
               : `on ${threadTitle}'s page`}
         </span>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

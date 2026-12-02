@@ -298,7 +298,7 @@ function TabStrip({
             <Button
               kind="quiet"
               size="sm"
-              pressed={isActive}
+              aria-current={isActive ? "true" : undefined}
               onClick={() => onTabClick(s.id)}
               title={s.name}
               className="max-w-[140px]"

@@ -55,6 +55,13 @@
   }
   .kbtn-main:hover:not(:disabled) { opacity: 0.9; }
 
+  /* Danger: the action destroys something. The one place the main shape is
+     not the accent; dark ink, because rose is light. */
+  .kbtn-main.kbtn-danger { background: var(--tone-rose); color: var(--bg-primary); }
+  .kbtn-standard.kbtn-danger,
+  .kbtn-quiet.kbtn-danger { color: var(--tone-rose); }
+  .kbtn-standard.kbtn-danger { border-color: color-mix(in srgb, var(--tone-rose) 45%, transparent); }
+
   /* Standard: a glass shape. */
   .kbtn-standard {
     background: var(--glass-bg);
@@ -62,13 +69,20 @@
     box-shadow: inset 0 1px 0 var(--glass-hi);
   }
   .kbtn-standard:hover:not(:disabled) { background: var(--glass-bg-hover); }
+  /* Lit: a toggle that is on (aria-pressed), a trigger whose popover is open
+     (aria-expanded), or the place you are in (aria-current). Three meanings,
+     one look, so no caller borrows `pressed` for something that is not a toggle. */
   .kbtn-standard[aria-pressed="true"],
+  .kbtn-standard[aria-expanded="true"],
+  .kbtn-standard[aria-current],
   .kbtn-standard.is-on { background: var(--glass-bg-on); border-color: var(--glass-border-on); }
 
   /* Quiet: no shape until hover. */
   .kbtn-quiet { color: var(--text-secondary); padding: 0 8px; }
   .kbtn-quiet:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-primary); }
   .kbtn-quiet[aria-pressed="true"],
+  .kbtn-quiet[aria-expanded="true"],
+  .kbtn-quiet[aria-current],
   .kbtn-quiet.is-on { background: var(--glass-bg-on); color: var(--text-primary); }
 
   /* Icon: 28x28, a glass circle on its own. Size 0 text so a stray glyph
@@ -95,6 +109,8 @@
   .kbtn-icon.kbtn-sm .kicon { width: 13px; height: 13px; }
   .kbtn-icon:hover:not(:disabled) { background: var(--glass-bg-hover); color: var(--text-primary); }
   .kbtn-icon[aria-pressed="true"],
+  .kbtn-icon[aria-expanded="true"],
+  .kbtn-icon[aria-current],
   .kbtn-icon.is-on { background: var(--glass-bg-on); border-color: var(--glass-border-on); color: var(--text-primary); }
 
   /* A disabled button keeps pointer events so its tooltip still says why. */
@@ -152,6 +168,8 @@
   }
   .kgroup .kbtn:not(.kbtn-main):hover:not(:disabled) { background: var(--glass-bg-hover); }
   .kgroup .kbtn:not(.kbtn-main)[aria-pressed="true"],
+  .kgroup .kbtn:not(.kbtn-main)[aria-expanded="true"],
+  .kgroup .kbtn:not(.kbtn-main)[aria-current],
   .kgroup .kbtn:not(.kbtn-main).is-on { background: var(--glass-bg-on); }
   .kgroup-sep { width: 1px; height: 16px; margin: 0 4px; background: var(--glass-border); flex-shrink: 0; }
   .kgroup-step {

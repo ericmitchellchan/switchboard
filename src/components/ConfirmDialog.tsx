@@ -8,8 +8,8 @@ interface ConfirmDialogProps {
   message: string;
   confirmLabel?: string;
   cancelLabel?: string;
-  /** Kept so callers do not change; the set has one main button, and a
-   *  destructive confirm is drawn the same way (the wording says what it does). */
+  /** The confirm ends or deletes something: its button is drawn in the
+   *  danger tone (rose), not the accent. */
   destructive?: boolean;
   /** Does Enter fire the confirm button? Default TRUE — that is right for the
    *  session-close callers, where the dialog stands between the user and a
@@ -37,6 +37,7 @@ export function ConfirmDialog({
   message,
   confirmLabel = "Close",
   cancelLabel = "Cancel",
+  destructive = false,
   enterConfirms = true,
   extraActions,
   onConfirm,
@@ -137,7 +138,7 @@ export function ConfirmDialog({
               {action.label}
             </QuietButton>
           ))}
-          <Button kind="main" onClick={onConfirm}>
+          <Button kind="main" danger={destructive} onClick={onConfirm}>
             {confirmLabel}
           </Button>
         </div>

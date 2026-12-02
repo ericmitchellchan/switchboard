@@ -240,3 +240,45 @@ describe("Switch", () => {
     );
   });
 });
+
+describe("danger, and the states that are not toggles", () => {
+  it("marks a destructive button, and only when asked", () => {
+    const plain = html(createElement(Button, { kind: "main", onClick: noop, children: "Close" }));
+    const danger = html(
+      createElement(Button, { kind: "main", danger: true, onClick: noop, children: "Close" }),
+    );
+    expect(classOf(plain)).not.toContain("kbtn-danger");
+    expect(classOf(danger)).toContain("kbtn-main");
+    expect(classOf(danger)).toContain("kbtn-danger");
+  });
+
+  it("lets a caller say expanded or current without claiming to be a toggle", () => {
+    const trigger = html(
+      createElement(Button, {
+        kind: "standard",
+        "aria-expanded": true,
+        onClick: noop,
+        children: "To-dos",
+      }),
+    );
+    expect(trigger).toContain('aria-expanded="true"');
+    expect(trigger).not.toContain("aria-pressed");
+    const crumb = html(
+      createElement(Button, {
+        kind: "quiet",
+        "aria-current": "page",
+        onClick: noop,
+        children: "Here",
+      }),
+    );
+    expect(crumb).toContain('aria-current="page"');
+    expect(crumb).not.toContain("aria-pressed");
+  });
+
+  it("does not wipe a caller's own aria-pressed", () => {
+    const out = html(
+      createElement(Button, { kind: "quiet", "aria-pressed": true, onClick: noop, children: "Pin" }),
+    );
+    expect(out).toContain('aria-pressed="true"');
+  });
+});

@@ -237,7 +237,6 @@ function BandHeader({ total, repos }: { total: number; repos: readonly RepoConfi
         ref={plusRef}
         icon="plus"
         size="sm"
-        pressed={chooserOpen}
         onClick={() => setChooserOpen((v) => !v)}
         label="New thread — choose a repo"
         aria-haspopup="listbox"

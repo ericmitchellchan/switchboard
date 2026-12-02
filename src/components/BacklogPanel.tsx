@@ -83,7 +83,6 @@ export function TodosButton({
       <Button
         ref={ref}
         kind="standard"
-        pressed={open}
         onClick={toggleBacklogPanel}
         title="Your backlog — thoughts, to-dos, things to investigate; any item can open in a thread"
         aria-haspopup="dialog"

@@ -663,7 +663,7 @@ function Crumb({
 }) {
   // The place you are in is the lit crumb; the others are the way back.
   return (
-    <Button kind="quiet" size="sm" pressed={active || undefined} onClick={onClick}>
+    <Button kind="quiet" size="sm" aria-current={active ? "page" : undefined} onClick={onClick}>
       {children}
     </Button>
   );

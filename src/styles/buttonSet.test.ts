@@ -212,4 +212,28 @@ describe("button set classes", () => {
     const blurred = [...css.matchAll(/\n  ([.\w-]+) \{[^}]*\n    backdrop-filter: blur/g)].map((m) => m[1]);
     expect(blurred).toEqual([".kgroup", ".kpop"]);
   });
+
+  it("lights a button for pressed, expanded and current alike", () => {
+    for (const kind of [".kbtn-standard", ".kbtn-quiet", ".kbtn-icon"]) {
+      for (const state of ['[aria-pressed="true"]', '[aria-expanded="true"]', "[aria-current]"]) {
+        expect(css, `${kind}${state}`).toContain(`${kind}${state}`);
+      }
+    }
+  });
+
+  it("has a danger tone that replaces the accent on a main button", () => {
+    const rule = /\n  \.kbtn-main\.kbtn-danger \{([^}]*)\}/.exec(css)![1]!;
+    expect(rule).toContain("var(--tone-rose)");
+    expect(rule).not.toContain("var(--acc)");
+  });
+
+  // A blurred element becomes the box that `position: fixed` descendants are
+  // placed in, so a popover rendered inside a capsule lands against the
+  // capsule and is clipped by its toolbar. Popovers opened from a capsule
+  // render on the body.
+  it("keeps the finding card out of the capsule it is opened from", () => {
+    const src = read("src/components/views/FindingAction.tsx");
+    expect(src).toContain("createPortal(");
+    expect(src).toContain("document.body");
+  });
 });

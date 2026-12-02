@@ -38,6 +38,11 @@ export type ButtonProps = NativeButtonProps & {
   size?: "sm" | "md" | "lg";
   /** Sets `aria-pressed` and the pressed look. Leave it out for a plain button. */
   pressed?: boolean;
+  /** The action destroys something (ends a process, clears a list). A main
+   *  button fills rose in place of the accent; any other kind takes rose ink.
+   *  Ky's set has no such tone; this app's confirm dialogs need one, because
+   *  Enter can confirm and the colour was the only warning. */
+  danger?: boolean;
   title?: string;
   type?: "button" | "submit" | "reset";
   className?: string;
@@ -45,18 +50,21 @@ export type ButtonProps = NativeButtonProps & {
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { kind, size = "md", pressed, type = "button", className, children, ...rest },
+  { kind, size = "md", pressed, danger, type = "button", className, children, ...rest },
   ref,
 ) {
   return (
     <button
+      // Before the spread, so a caller's own aria-pressed is not wiped by an
+      // undefined `pressed`.
+      aria-pressed={pressed}
       {...rest}
       ref={ref}
       type={type}
-      aria-pressed={pressed}
       className={join(
         "kbtn",
         `kbtn-${kind}`,
+        danger && "kbtn-danger",
         size === "sm" && "kbtn-sm",
         size === "lg" && "kbtn-lg",
         className,

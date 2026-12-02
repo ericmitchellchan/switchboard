@@ -211,6 +211,7 @@ export function TaskSidebar({
               <Button
                 kind="standard"
                 size="sm"
+                danger
                 onClick={() => {
                   onClearAll();
                   setConfirmClearActive(false);
@@ -329,6 +330,7 @@ export function TaskSidebar({
                   <Button
                     kind="standard"
                     size="sm"
+                    danger
                     onClick={() => {
                       onClearCompleted();
                       setConfirmClear(false);
