@@ -92,6 +92,7 @@ import {
   usePopOutAvailable,
   usePoppedOutIdentity,
   DIVIDER_WIDTH,
+  DIVIDER_MARGIN,
   usePanelsView,
   // SWIT-79: sets + the 100-column default width.
   foldActiveKind,
@@ -209,13 +210,14 @@ export function PanelDivider({ side }: { side: PanelSide }) {
     <div
       ref={dividerRef}
       onMouseDown={handleMouseDown}
-      // The look and the gap are `.panel-divider` in global.css: drawn only
-      // under the pointer or while dragged, centred in the 8px between the
-      // thread sheet and the panel sheet.
+      // The look is `.panel-divider` in global.css: drawn only under the
+      // pointer or while dragged. Its margin (panelStore's DIVIDER_MARGIN)
+      // centres it in the gap between the thread sheet and the panel sheet.
       className={dragging ? "panel-divider is-dragging" : "panel-divider"}
       style={{
         flexShrink: 0,
         width: DIVIDER_WIDTH,
+        margin: `0 ${DIVIDER_MARGIN}px`,
         height: "100%",
         cursor: "col-resize",
         position: "relative",
@@ -555,7 +557,7 @@ export function ArtifactPanel({
           byte-identical and no resize ever reaches the running terminal grid
           (the whole point of the feature). Invisible: the overlay covers it. */}
       {isMax && (layout.spacer ?? 0) > 0 && (
-        <div aria-hidden className="panel-spacer" style={{ flex: "none", width: layout.spacer }} />
+        <div aria-hidden style={{ flex: "none", width: layout.spacer }} />
       )}
       <aside
         ref={asideRef}

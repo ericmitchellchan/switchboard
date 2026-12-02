@@ -26,6 +26,7 @@ import type { ComposerAttachment } from "../lib/composer";
 import { EMPTY_PAGE, mergePage } from "../lib/pageStore";
 import type { PageFile } from "../lib/pageStore";
 import { groupEvidence } from "../lib/evidenceModel";
+import { SHELL_GAP } from "../lib/panelStore";
 import { STATUS_CONFIGS } from "../lib/statusConfig";
 import { T } from "../lib/typeScale";
 import type { Session, Task } from "../types";
@@ -263,7 +264,7 @@ export function ThreadGallery({
           <TopBar route={{ screen: "terminal" }} activeSession={SESSION} isThread lane={LANE} waitingCount={3} />
 
           <div style={{ display: "flex", flex: 1, minHeight: 0, gap: 8, overflow: "hidden" }}>
-            <div className="shell-ws" style={{ flex: 1, minWidth: 0, display: "flex", gap: 8, overflow: "hidden", position: "relative" }}>
+            <div className="shell-ws" style={{ flex: 1, minWidth: 0, display: "flex", gap: SHELL_GAP, overflow: "hidden", position: "relative" }}>
               {/* The thread sheet: header, the terminal, the chat bar. */}
               <div className="ksheet" style={{ flex: 1, minWidth: 0, display: "flex" }}>
                 <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>

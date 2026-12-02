@@ -139,6 +139,7 @@ import {
   showingArtifact,
   activatePageTab,
   isPreviewActive,
+  SHELL_GAP,
   type NewPanelTerminal,
   type PanelActions,
   type SessionLabel,
@@ -3906,9 +3907,10 @@ export default function App() {
             flex: 1,
             minWidth: 0,
             display: "flex",
-            // The thread sheet and the panel sheet are 8px apart (the panel's
-            // divider sits in that gap; see `.shell-ws` in global.css).
-            gap: 8,
+            // The thread sheet and the panel sheet are SHELL_GAP apart (the
+            // panel's divider sits in that gap); panelStore counts the pane
+            // tree's width from the same constants.
+            gap: SHELL_GAP,
             // PANEL SIDE (SWIT-33): the panel renders AFTER the pane tree in
             // this row; a left-side tab reverses the row, so `[divider][aside]`
             // lands as aside | divider | panes with no re-ordering of children.

@@ -372,14 +372,10 @@ html, body, #root {
 /* THE THREAD SCREEN'S ROW: `[thread sheet] 8px [panel sheet]`, the panel on
    either side. The panel is one component that draws its own sheet (the aside
    is `ksheet ksheet-glass`), its divider and its full-view spacer, so nothing
-   here styles the panel from outside: these two classes are the divider and
-   the spacer's own. The divider keeps its 4px hit area, centred in the 8px gap
-   (margins -6px net the flex gaps on either side) and drawn only under the
-   pointer or while dragged; the spacer that holds a maximized panel's place
-   gives back the 4px the gap now accounts for, so the thread sheet does not
-   move when the panel goes full view. */
+   here styles the panel from outside. The divider keeps its 4px hit area,
+   centred in the 8px gap (its margins, panelStore's DIVIDER_MARGIN, are
+   inline) and is drawn only under the pointer or while dragged. */
 .panel-divider {
-  margin: 0 -6px;
   border-radius: 2px;
   background-color: transparent;
   transition: background-color 0.15s;
@@ -390,9 +386,6 @@ html, body, #root {
 }
 .panel-divider.is-dragging {
   transition: none;
-}
-.panel-spacer {
-  margin: 0 -2px;
 }
 
 /* The ✦ page's evidence rows (SWIT-78, Ky's CC-703): the `×` that takes a

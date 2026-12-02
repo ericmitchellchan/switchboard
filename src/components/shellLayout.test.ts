@@ -12,6 +12,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 // runtime provides the real module (typeScale.test.ts's convention).
 import { createRequire } from "node:module";
 import { WaitingBadge } from "./TabBar";
+import { DIVIDER_MARGIN, DIVIDER_WIDTH, PANEL_SEAM, SHEET_BORDER, SHELL_GAP } from "../lib/panelStore";
 
 const require = createRequire(import.meta.url);
 const fs = require("fs") as { readFileSync: (p: string, enc: string) => string };
@@ -62,10 +63,18 @@ describe("the sheets", () => {
     expect(css).not.toContain("[aria-hidden");
     // The divider sits inside the gap: 4px of hit area, margins that net the 8px.
     expect(panel).toContain('"panel-divider is-dragging"');
-    expect(read("src/lib/panelStore.ts")).toMatch(/DIVIDER_WIDTH = 4;/);
-    expect(css).toMatch(/\.panel-divider\s*\{\s*margin:\s*0 -6px/);
-    expect(css).toMatch(/\.panel-spacer\s*\{\s*margin:\s*0 -2px/);
-    expect(panel).toContain('className="panel-spacer"');
+    expect(DIVIDER_WIDTH).toBe(4);
+    expect(SHELL_GAP).toBe(8);
+    expect(DIVIDER_MARGIN).toBe(-6);
+    expect(PANEL_SEAM).toBe(SHELL_GAP);
+    expect(panel).toContain("DIVIDER_MARGIN");
+    expect(app).toContain("gap: SHELL_GAP");
+  });
+
+  it("the sheet border the width rules count is the one the stylesheet draws", () => {
+    const sheet = /\.ksheet\s*\{[^}]*?border:\s*(\d+)px solid/.exec(read("src/styles/buttons.css"));
+    expect(sheet).not.toBeNull();
+    expect(Number(sheet![1])).toBe(SHEET_BORDER);
   });
 
   it("every other screen is one sheet, like Ky's content area", () => {
