@@ -184,7 +184,7 @@ const ROWS_STYLE: CSSProperties = { padding: "0 8px" };
  *  `See all` opens the history screen — reachable however short the list is —
  *  and `N` is the ACTIVE count (the history screen's Active tab). `+` creates
  *  directly through the actions bridge; nothing here knows how. */
-function BandHeader({
+export function BandHeader({
   total,
   repos,
   open,

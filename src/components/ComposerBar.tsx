@@ -11,7 +11,6 @@
 import type { ChangeEventHandler, ClipboardEventHandler, KeyboardEventHandler, Ref } from "react";
 import { formatAttachmentSize, type ComposerAttachment } from "../lib/composer";
 import { Button, ButtonGroup, IconButton } from "./Buttons";
-import "../styles/composer.css";
 
 // Two lines tall at least (the stylesheet's `min-height` says the same 58),
 // growing with the text to a cap, then scrolling. The height is computed from

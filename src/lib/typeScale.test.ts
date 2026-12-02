@@ -29,6 +29,18 @@ const SWEPT = [
   "src/lib/typeScale.ts",
   "src/components/kit.ts",
   "src/components/ChatPane.tsx",
+  // The glass shell's pieces: the chat bar, the thread header and its menu, the
+  // thread row, the panel header and its menu, the lanes band, the task list,
+  // and the preview screen that lays them out.
+  "src/components/ComposerBar.tsx",
+  "src/components/ThreadHeaderView.tsx",
+  "src/components/ThreadHeaderMenu.tsx",
+  "src/components/ThreadRowView.tsx",
+  "src/components/PanelHeader.tsx",
+  "src/components/PanelMenu.tsx",
+  "src/components/LanesSection.tsx",
+  "src/components/TaskSidebar.tsx",
+  "src/components/ThreadGallery.tsx",
   // SWIT-130: the Kalshi Trading page, built on the tokens from day one.
   "src/projects/lodestar/pages/KalshiTrading.tsx",
   "src/projects/lodestar/components/trading/Chip.tsx",
