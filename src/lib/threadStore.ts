@@ -225,13 +225,26 @@ export function messageThreadTitle(text: string): string | null {
  *  as the theme's (`autoThreadTitle`): only a title that is exactly the
  *  explicit-creation default is ever replaced, so a name the person typed, a
  *  theme's title and a promoted thread's `repo · date` all stand. The theme
- *  stays the fallback for a thread nobody has written to. Pure; the caller
- *  applies it through the rename primitives. */
+ *  stays the fallback for a thread nobody has written to.
+ *
+ *  Only the FIRST message sent through the composer can name the thread: a
+ *  later reply ("ok that looks right") never does, even when the first was
+ *  skipped. And only a thread no real turn has happened in: `chatStarted`
+ *  (read before this send marks it) is true for an old thread, or one driven
+ *  from the raw terminal, and such a thread is not named by what is said next.
+ *  Pure; the caller applies it through the rename primitives. */
 export function titleFromFirstMessage(
   currentTitle: string,
   text: string,
-  opts: { editorOpen?: boolean } = {}
+  opts: {
+    /** 1 for the first composer send in this session, 2 for the next, and so on. */
+    sendOrdinal: number;
+    /** The thread's `chatStarted` before this send. */
+    chatStarted: boolean;
+    editorOpen?: boolean;
+  }
 ): string | null {
+  if (opts.sendOrdinal !== 1 || opts.chatStarted) return null;
   if (currentTitle !== NEW_THREAD_TITLE) return null;
   // A title box open on the thread would commit `New thread` back over this.
   if (opts.editorOpen === true) return null;

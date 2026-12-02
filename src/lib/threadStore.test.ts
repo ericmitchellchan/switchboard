@@ -1518,30 +1518,43 @@ describe("a thread names itself from the first message", () => {
     expect(messageThreadTitle("\n\nwhy is the panel empty")).toBe("why is the panel empty");
   });
 
+  const FIRST = { sendOrdinal: 1, chatStarted: false };
+
   it("names only a thread still titled exactly `New thread`", () => {
-    expect(titleFromFirstMessage(NEW_THREAD_TITLE, "look at the churn numbers")).toBe("look at the churn numbers");
+    expect(titleFromFirstMessage(NEW_THREAD_TITLE, "look at the churn numbers", FIRST)).toBe("look at the churn numbers");
     // A name the person typed is never replaced, nor is a theme's title or `repo · date`.
-    expect(titleFromFirstMessage("gamma review", "look at the churn numbers")).toBeNull();
-    expect(titleFromFirstMessage("Pin the grid like Ky", "look at the churn numbers")).toBeNull();
-    expect(titleFromFirstMessage(defaultThreadTitle("lodestar", new Date(2026, 8, 30)), "look at the churn numbers")).toBeNull();
-    expect(titleFromFirstMessage("new thread", "look at the churn numbers")).toBeNull();
+    expect(titleFromFirstMessage("gamma review", "look at the churn numbers", FIRST)).toBeNull();
+    expect(titleFromFirstMessage("Pin the grid like Ky", "look at the churn numbers", FIRST)).toBeNull();
+    expect(titleFromFirstMessage(defaultThreadTitle("lodestar", new Date(2026, 8, 30)), "look at the churn numbers", FIRST)).toBeNull();
+    expect(titleFromFirstMessage("new thread", "look at the churn numbers", FIRST)).toBeNull();
   });
 
-  it("a skipped message leaves the title for the next one; the theme rule still works as the fallback", () => {
+  it("only the first message sent through the composer can name the thread", () => {
     const t = createThreadRecord({ title: NEW_THREAD_TITLE, workingDir: "C:/p/switchboard" });
-    expect(titleFromFirstMessage(getThreadById(t.id)!.title, "yes")).toBeNull();
-    const named = titleFromFirstMessage(getThreadById(t.id)!.title, "why does the sync drop my tabs");
+    // A skipped first message ("yes") is still the first: a later one never names it.
+    expect(titleFromFirstMessage(getThreadById(t.id)!.title, "yes", FIRST)).toBeNull();
+    expect(
+      titleFromFirstMessage(getThreadById(t.id)!.title, "ok that looks right to me", { sendOrdinal: 2, chatStarted: false })
+    ).toBeNull();
+    // The first, when it describes the work, names it — once.
+    const named = titleFromFirstMessage(getThreadById(t.id)!.title, "why does the sync drop my tabs", FIRST);
     renameThread(t.id, named!);
     expect(getThreadById(t.id)!.title).toBe("why does the sync drop my tabs");
-    // Named once: neither a later message nor a later theme moves it.
-    expect(titleFromFirstMessage(getThreadById(t.id)!.title, "a second message entirely")).toBeNull();
+    expect(titleFromFirstMessage(getThreadById(t.id)!.title, "a second message entirely", FIRST)).toBeNull();
     expect(autoThreadTitle(getThreadById(t.id)!.title, "A theme later")).toBeNull();
     // A thread nobody wrote to is still named by its theme.
     expect(autoThreadTitle(NEW_THREAD_TITLE, "Pin the grid like Ky")).toBe("Pin the grid like Ky");
   });
 
+  it("a thread a real turn already happened in is not named by a later message", () => {
+    // An old thread, or one driven from the raw terminal: chatStarted is true.
+    expect(
+      titleFromFirstMessage(NEW_THREAD_TITLE, "look at the churn numbers", { sendOrdinal: 1, chatStarted: true })
+    ).toBeNull();
+  });
+
   it("stands down while a title box is open on the thread", () => {
-    expect(titleFromFirstMessage(NEW_THREAD_TITLE, "look at the churn numbers", { editorOpen: true })).toBeNull();
+    expect(titleFromFirstMessage(NEW_THREAD_TITLE, "look at the churn numbers", { ...FIRST, editorOpen: true })).toBeNull();
   });
 });
 

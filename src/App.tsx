@@ -1685,16 +1685,21 @@ export default function App() {
   // The first message sent through the composer names the thread (Ky's rule,
   // 60 characters). The composer's own send path is the only one heard: a
   // prompt typed into the raw terminal never reaches this. Not gated by
-  // autoTitledRef — the rule itself only fires on the default title, so a
-  // skipped reply ("yes") leaves the next message free to name it.
+  // autoTitledRef — the rule itself fires only for the first send of a thread
+  // no turn has happened in, so a skipped first reply ("yes") leaves the
+  // thread to its theme and a later message never names it.
   useEffect(
     () =>
-      onComposerSend((sessionId, text) => {
+      onComposerSend((sessionId, text, ordinal) => {
         // A `@thread …` post is addressed to another thread, not said in this one.
         if (parseThreadPost(text)) return;
         const thread = findThreadBySessionId(sessionId);
         if (!thread) return;
+        // The composer marks the thread started AFTER this runs, so
+        // `chatStarted` here is whether a real turn came before this message.
         const title = titleFromFirstMessage(thread.title, text, {
+          sendOrdinal: ordinal,
+          chatStarted: thread.chatStarted,
           editorOpen: isTitleEditorOpen(thread.id, thread.sessionId),
         });
         if (title === null) return;

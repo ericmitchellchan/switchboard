@@ -414,6 +414,9 @@ type ComposerState = {
    *  the tree, which unmounts panes that never went away visually). */
   draft: string;
   history: string[];
+  /** Sends recorded for this session, uncapped (the history is capped and
+   *  collapses repeats). */
+  sends: number;
   /** Staged attachments (SWIT-59) — next to the draft, for the same reason:
    *  a chip must survive a tab/thread switch as a half-dictated line does. */
   attachments: ComposerAttachment[];
@@ -438,7 +441,7 @@ function subscribeComposerStore(listener: () => void): () => void {
 function stateFor(sessionId: string): ComposerState {
   let s = states.get(sessionId);
   if (!s) {
-    s = { draft: "", history: [], attachments: NO_ATTACHMENTS };
+    s = { draft: "", history: [], sends: 0, attachments: NO_ATTACHMENTS };
     states.set(sessionId, s);
   }
   return s;
@@ -503,16 +506,19 @@ export function getSendHistory(sessionId: string): readonly string[] {
 export function recordSend(sessionId: string, text: string): void {
   const s = stateFor(sessionId);
   s.history = pushSendHistory(s.history, text);
+  s.sends += 1;
   for (const listener of [...sendListeners]) {
     try {
-      listener(sessionId, text);
+      listener(sessionId, text, s.sends);
     } catch {
       // A listener's failure must never reach the send that already went.
     }
   }
 }
 
-type SendListener = (sessionId: string, text: string) => void;
+/** `ordinal` counts the session's sends, this one included: 1 is the first.
+ *  Unlike the history it never collapses a repeat nor drops an old entry. */
+type SendListener = (sessionId: string, text: string, ordinal: number) => void;
 const sendListeners = new Set<SendListener>();
 
 /** Hear every successful composer send (the raw text, before attachments are
