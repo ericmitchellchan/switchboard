@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Task, SidebarState, TaskCategory } from "../types";
+import { Button, IconButton } from "./Buttons";
 
 interface TaskSidebarProps {
   state: SidebarState;
@@ -64,10 +65,10 @@ export function TaskSidebar({
     return (
       <div
         onClick={onExpand}
+        className="ksheet ksheet-glass"
         style={{
           width: 38,
-          backgroundColor: "var(--bg-secondary)",
-          borderLeft: "1px solid var(--border)",
+          margin: "8px 8px 8px 0",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -81,7 +82,7 @@ export function TaskSidebar({
         <span
           style={{
             writingMode: "vertical-rl",
-            fontFamily: "var(--font-mono)",
+            fontFamily: "var(--font-ui)",
             fontSize: 10,
             fontWeight: 700,
             letterSpacing: "0.1em",
@@ -100,7 +101,7 @@ export function TaskSidebar({
               border: "1px solid var(--border-subtle)",
               borderRadius: 3,
               padding: "1px 4px",
-              fontFamily: "var(--font-mono)",
+              fontFamily: "var(--font-ui)",
             }}
           >
             {activeTasks.length}
@@ -136,10 +137,11 @@ export function TaskSidebar({
 
   return (
     <div
+      className="ksheet ksheet-glass"
       style={{
         width: 280,
-        backgroundColor: "var(--bg-secondary)",
-        borderLeft: "1px solid var(--border)",
+        // A sheet laid on the window, 8px in from its top, bottom and right edges.
+        margin: "8px 8px 8px 0",
         display: "flex",
         flexDirection: "column",
         flexShrink: 0,
@@ -160,7 +162,7 @@ export function TaskSidebar({
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <span
             style={{
-              fontFamily: "var(--font-mono)",
+              fontFamily: "var(--font-ui)",
               fontSize: 11,
               fontWeight: 700,
               color: "var(--text-primary)",
@@ -179,7 +181,7 @@ export function TaskSidebar({
                 border: "1px solid var(--border-subtle)",
                 borderRadius: 3,
                 padding: "1px 5px",
-                fontFamily: "var(--font-mono)",
+                fontFamily: "var(--font-ui)",
               }}
             >
               {activeTasks.length}
@@ -188,94 +190,46 @@ export function TaskSidebar({
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
           {activeTasks.length > 0 && !confirmClearActive && (
-            <button
-              onClick={() => setConfirmClearActive(true)}
-              style={{
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                fontFamily: "var(--font-mono)",
-                fontSize: 9,
-                color: "var(--text-faint)",
-                padding: "0 2px",
-              }}
-            >
+            <Button kind="quiet" size="sm" onClick={() => setConfirmClearActive(true)}>
               Clear
-            </button>
+            </Button>
           )}
           {confirmClearActive && (
             <span style={{ display: "flex", gap: 3, alignItems: "center" }}>
               {autoTasks.length > 0 && (
-                <button
+                <Button
+                  kind="standard"
+                  size="sm"
                   onClick={() => {
                     onClearAutoTasks();
                     setConfirmClearActive(false);
                   }}
-                  style={{
-                    background: "none",
-                    border: "1px solid var(--accent-yellow)",
-                    borderRadius: 3,
-                    cursor: "pointer",
-                    fontFamily: "var(--font-mono)",
-                    fontSize: 8,
-                    color: "var(--accent-yellow)",
-                    padding: "1px 4px",
-                    whiteSpace: "nowrap",
-                  }}
                 >
                   Auto
-                </button>
+                </Button>
               )}
-              <button
+              <Button
+                kind="standard"
+                size="sm"
+                danger
                 onClick={() => {
                   onClearAll();
                   setConfirmClearActive(false);
                 }}
-                style={{
-                  background: "none",
-                  border: "1px solid var(--accent-red)",
-                  borderRadius: 3,
-                  cursor: "pointer",
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 8,
-                  color: "var(--accent-red)",
-                  padding: "1px 4px",
-                  whiteSpace: "nowrap",
-                }}
               >
                 All
-              </button>
-              <button
-                onClick={() => setConfirmClearActive(false)}
-                style={{
-                  background: "none",
-                  border: "1px solid var(--text-faint)",
-                  borderRadius: 3,
-                  cursor: "pointer",
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 8,
-                  color: "var(--text-dim)",
-                  padding: "1px 4px",
-                }}
-              >
+              </Button>
+              <Button kind="quiet" size="sm" aria-label="Cancel clearing" onClick={() => setConfirmClearActive(false)}>
                 {"\u00D7"}
-              </button>
+              </Button>
             </span>
           )}
-          <button
+          <IconButton
+            icon="chevron-right"
+            size="sm"
+            label="Collapse the task list (Ctrl+B)"
             onClick={onExpand}
-            style={{
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              fontFamily: "var(--font-mono)",
-              fontSize: 14,
-              color: "var(--text-dim)",
-              padding: "0 2px",
-            }}
-          >
-            {"\u203A"}
-          </button>
+          />
         </div>
       </div>
 
@@ -293,7 +247,7 @@ export function TaskSidebar({
             <div
               style={{
                 padding: "4px 12px 4px",
-                fontFamily: "var(--font-mono)",
+                fontFamily: "var(--font-ui)",
                 fontSize: 9,
                 fontWeight: 600,
                 color: "var(--text-dim)",
@@ -317,7 +271,7 @@ export function TaskSidebar({
         <div
           style={{
             padding: `${autoTasks.length > 0 ? 8 : 4}px 12px 4px`,
-            fontFamily: "var(--font-mono)",
+            fontFamily: "var(--font-ui)",
             fontSize: 9,
             fontWeight: 600,
             color: "var(--text-dim)",
@@ -339,7 +293,7 @@ export function TaskSidebar({
           <div
             style={{
               padding: "12px 12px",
-              fontFamily: "var(--font-mono)",
+              fontFamily: "var(--font-ui)",
               fontSize: 10,
               color: "var(--text-faint)",
               textAlign: "center",
@@ -362,7 +316,7 @@ export function TaskSidebar({
             >
               <span
                 style={{
-                  fontFamily: "var(--font-mono)",
+                  fontFamily: "var(--font-ui)",
                   fontSize: 9,
                   fontWeight: 600,
                   color: "var(--text-faint)",
@@ -373,55 +327,25 @@ export function TaskSidebar({
               </span>
               {confirmClear ? (
                 <span style={{ display: "flex", gap: 4 }}>
-                  <button
+                  <Button
+                    kind="standard"
+                    size="sm"
+                    danger
                     onClick={() => {
                       onClearCompleted();
                       setConfirmClear(false);
                     }}
-                    style={{
-                      background: "none",
-                      border: "1px solid var(--accent-red)",
-                      borderRadius: 3,
-                      cursor: "pointer",
-                      fontFamily: "var(--font-mono)",
-                      fontSize: 9,
-                      color: "var(--accent-red)",
-                      padding: "1px 6px",
-                    }}
                   >
                     Yes, clear
-                  </button>
-                  <button
-                    onClick={() => setConfirmClear(false)}
-                    style={{
-                      background: "none",
-                      border: "1px solid var(--text-faint)",
-                      borderRadius: 3,
-                      cursor: "pointer",
-                      fontFamily: "var(--font-mono)",
-                      fontSize: 9,
-                      color: "var(--text-dim)",
-                      padding: "1px 6px",
-                    }}
-                  >
+                  </Button>
+                  <Button kind="quiet" size="sm" onClick={() => setConfirmClear(false)}>
                     No
-                  </button>
+                  </Button>
                 </span>
               ) : (
-                <button
-                  onClick={() => setConfirmClear(true)}
-                  style={{
-                    background: "none",
-                    border: "none",
-                    cursor: "pointer",
-                    fontFamily: "var(--font-mono)",
-                    fontSize: 9,
-                    color: "var(--text-faint)",
-                    padding: 0,
-                  }}
-                >
+                <Button kind="quiet" size="sm" onClick={() => setConfirmClear(true)}>
                   Clear
-                </button>
+                </Button>
               )}
             </div>
             {completedTasks.map((task) => (
@@ -453,7 +377,7 @@ export function TaskSidebar({
           placeholder="Add note..."
           style={{
             width: "100%",
-            fontFamily: "var(--font-mono)",
+            fontFamily: "var(--font-ui)",
             fontSize: 10.5,
             color: "var(--text-primary)",
             backgroundColor: "var(--bg-active)",
@@ -508,7 +432,7 @@ function AutoTaskRow({
       <div style={{ flex: 1, minWidth: 0 }}>
         <span
           style={{
-            fontFamily: "var(--font-mono)",
+            fontFamily: "var(--font-ui)",
             fontSize: 10.5,
             color: "var(--text-secondary)",
             lineHeight: "15px",
@@ -519,40 +443,21 @@ function AutoTaskRow({
           {task.text}
         </span>
         {task.sessionId && onSwitchToSession && (
-          <button
-            onClick={() => onSwitchToSession(task.sessionId!)}
-            style={{
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              fontFamily: "var(--font-mono)",
-              fontSize: 9,
-              color: "var(--text-dim)",
-              padding: 0,
-              marginTop: 1,
-            }}
-          >
+          <Button kind="quiet" size="sm" onClick={() => onSwitchToSession(task.sessionId!)}>
             {"\u2192"} go to session
-          </button>
+          </Button>
         )}
       </div>
       {/* Remove */}
-      <button
+      <Button
+        kind="quiet"
+        size="sm"
+        aria-label="Remove task"
         onClick={() => onRemove(task.id)}
-        style={{
-          background: "none",
-          border: "none",
-          cursor: "pointer",
-          fontFamily: "var(--font-mono)",
-          fontSize: 10,
-          color: "var(--border-subtle)",
-          padding: 0,
-          flexShrink: 0,
-          marginTop: 1,
-        }}
+        className="shrink-0"
       >
         {"\u2715"}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -601,7 +506,7 @@ function ManualTaskRow({
       {/* Text */}
       <span
         style={{
-          fontFamily: "var(--font-mono)",
+          fontFamily: "var(--font-ui)",
           fontSize: 10.5,
           color: task.done ? "var(--text-faint)" : "var(--text-secondary)",
           textDecoration: task.done ? "line-through" : "none",
@@ -618,25 +523,18 @@ function ManualTaskRow({
         )}
       </span>
       {/* Remove */}
-      <button
+      <Button
+        kind="quiet"
+        size="sm"
+        aria-label="Remove note"
         onClick={(e) => {
           e.stopPropagation();
           onRemove(task.id);
         }}
-        style={{
-          background: "none",
-          border: "none",
-          cursor: "pointer",
-          fontFamily: "var(--font-mono)",
-          fontSize: 10,
-          color: "var(--border-subtle)",
-          padding: 0,
-          flexShrink: 0,
-          marginTop: 1,
-        }}
+        className="shrink-0"
       >
         {"\u2715"}
-      </button>
+      </Button>
     </div>
   );
 }

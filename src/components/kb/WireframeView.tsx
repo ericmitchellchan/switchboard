@@ -94,6 +94,7 @@ import type { FileArtifact } from "../../types";
 import { mutatePins as mutateSharedPins, usePinsFile } from "../../lib/pinsStore";
 import { artifactIdentity, sendToThread, useSendToThreadAvailable } from "../../lib/panelStore";
 import { buildSendReference, refOptions } from "../../lib/agentContext";
+import { Button, ButtonGroup, GroupSeparator, IconButton, RefreshButton } from "../Buttons";
 import { PinsRail } from "./PinsRail";
 
 // ── Instrument script (plain JS, appended to the mockup document) ────────────
@@ -131,7 +132,7 @@ const INSTRUMENT = `
       (function (p, n) {
         var b = document.createElement("div");
         b.textContent = String(n);
-        b.style.cssText = "position:absolute;transform:translate(-50%,-50%);min-width:18px;height:18px;line-height:18px;text-align:center;border-radius:9px;padding:0 4px;background:#ededed;color:#0f0f0f;font:600 11px monospace;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,0.45);user-select:none;";
+        b.style.cssText = "position:absolute;transform:translate(-50%,-50%);min-width:18px;height:18px;line-height:18px;text-align:center;border-radius:9px;padding:0 4px;background:#ededed;color:#0f0f0f;font:600 11px 'IBM Plex Sans',system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,0.45);user-select:none;";
         b.style.left = (w * p.xPct / 100 - offX) + "px";
         b.style.top = (h * p.yPct / 100 - offY) + "px";
         b.addEventListener("click", function (e) {
@@ -187,13 +188,13 @@ const INSTRUMENT = `
 <\/script>
 `;
 
-// ── Styles (kit tokens, mono, 11px scale) ────────────────────────────────────
+// ── Styles (kit tokens, interface face, 11px scale) ────────────────────────────────────
 
 const ROOT_STYLE: CSSProperties = {
   display: "flex",
   height: "100%",
   minHeight: 0,
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
 };
 
 const MAIN_COL_STYLE: CSSProperties = {
@@ -214,18 +215,6 @@ const TOOLBAR_STYLE: CSSProperties = {
   background: "var(--bg-secondary)",
   fontSize: 11,
   color: "var(--text-muted)",
-};
-
-const BTN_STYLE: CSSProperties = {
-  fontFamily: "var(--font-mono)",
-  fontSize: 11,
-  lineHeight: "18px",
-  padding: "0 8px",
-  background: "transparent",
-  color: "var(--text-secondary)",
-  border: "1px solid var(--border-subtle)",
-  borderRadius: 4,
-  cursor: "pointer",
 };
 
 const FRAME_BOX_STYLE: CSSProperties = {
@@ -261,7 +250,7 @@ const NOTE_INPUT_STYLE: CSSProperties = {
   border: "1px solid var(--border-subtle)",
   borderRadius: 3,
   color: "var(--text-primary)",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 11,
   lineHeight: 1.5,
   padding: "4px 6px",
@@ -472,14 +461,11 @@ export function WireframeView({
             {displayName}
           </span>
           <span style={{ flex: 1 }} />
-          <button
-            type="button"
-            style={{
-              ...BTN_STYLE,
-              ...(pinMode
-                ? { color: "var(--text-primary)", borderColor: "var(--text-secondary)" }
-                : {}),
-            }}
+          <ButtonGroup className="kgroup-sm">
+          <Button
+            kind="quiet"
+            size="sm"
+            pressed={pinMode}
             disabled={pinsFile === null}
             onClick={() => setPinMode((m) => !m)}
             // Where a repo file's notes LAND is worth saying once, quietly:
@@ -491,19 +477,18 @@ export function WireframeView({
             }
           >
             {"\u{1F4CC}"} pin
-          </button>
-          <button type="button" style={BTN_STYLE} onClick={() => applyZoom((z) => z / 1.2)} title="Zoom out">
+          </Button>
+          <GroupSeparator />
+          <Button kind="quiet" size="sm" onClick={() => applyZoom((z) => z / 1.2)} title="Zoom out">
             −
-          </button>
-          <span style={{ minWidth: 38, textAlign: "center", color: "var(--text-secondary)" }}>
-            {Math.round(zoom * 100)}%
-          </span>
-          <button type="button" style={BTN_STYLE} onClick={() => applyZoom((z) => z * 1.2)} title="Zoom in">
+          </Button>
+          <span className="kgroup-step">{Math.round(zoom * 100)}%</span>
+          <Button kind="quiet" size="sm" onClick={() => applyZoom((z) => z * 1.2)} title="Zoom in">
             +
-          </button>
-          <button type="button" style={BTN_STYLE} onClick={() => applyZoom(() => 1)} title="Reset zoom">
+          </Button>
+          <Button kind="quiet" size="sm" onClick={() => applyZoom(() => 1)} title="Reset zoom">
             100%
-          </button>
+          </Button>
           {/* RELOAD — for BOTH artifact kinds, deliberately. A repo file has
               no other refresh path at all (its read is one-shot), and a KB doc
               polls only while its host is VISIBLE; an affordance that appeared
@@ -511,16 +496,13 @@ export function WireframeView({
               live in would be its own confusion. It costs no vertical space:
               the toolbar is already here. */}
           {onReload && (
-            <button
-              type="button"
-              style={BTN_STYLE}
+            <RefreshButton
+              state={artifact.kind === "repo-file" ? "paused" : "live"}
               onClick={onReload}
-              title="Re-read this file from disk"
-              aria-label="Reload"
-            >
-              ⟳
-            </button>
+              label="Re-read this file from disk"
+            />
           )}
+          </ButtonGroup>
         </div>
         <div ref={frameBoxRef} style={FRAME_BOX_STYLE}>
           {/* SANDBOX: allow-scripts ONLY — never add allow-same-origin (module header). */}
@@ -566,15 +548,9 @@ export function WireframeView({
                   {i + 1}
                 </span>
                 <span style={{ flex: 1 }} />
-                <button
-                  type="button"
-                  style={{
-                    ...BTN_STYLE,
-                    padding: "0 5px",
-                    color: "var(--text-dim)",
-                    opacity: canSend ? 1 : 0.35,
-                    cursor: canSend ? "pointer" : "default",
-                  }}
+                <Button
+                  kind="quiet"
+                  size="sm"
                   disabled={!canSend}
                   title={
                     canSend
@@ -584,18 +560,16 @@ export function WireframeView({
                   onClick={() => sendPin(i + 1, pin.note)}
                 >
                   → thread
-                </button>
-                <button
-                  type="button"
-                  style={{ ...BTN_STYLE, padding: "0 5px", color: "var(--text-dim)" }}
-                  title="Delete pin"
+                </Button>
+                <IconButton
+                  icon="close"
+                  size="sm"
+                  label="Delete pin"
                   onClick={() => {
                     if (editingId === pin.id) setEditingId(null);
                     mutatePins((f) => removePin(f, pin.id));
                   }}
-                >
-                  ×
-                </button>
+                />
               </div>
               {editingId === pin.id ? (
                 <textarea

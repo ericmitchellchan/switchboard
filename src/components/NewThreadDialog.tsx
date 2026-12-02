@@ -188,7 +188,7 @@ export function NewThreadDialog({ repos, onCreate, onClose }: NewThreadDialogPro
 
   const inputStyle: React.CSSProperties = {
     width: "100%",
-    fontFamily: "var(--font-mono)",
+    fontFamily: "var(--font-ui)",
     fontSize: 12,
     color: "var(--text-primary)",
     backgroundColor: "var(--bg-primary)",
@@ -206,6 +206,7 @@ export function NewThreadDialog({ repos, onCreate, onClose }: NewThreadDialogPro
       <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 99 }} />
       {/* Dialog */}
       <div
+        className="kpop"
         style={{
           position: "absolute",
           top: 44,
@@ -213,20 +214,17 @@ export function NewThreadDialog({ repos, onCreate, onClose }: NewThreadDialogPro
           transform: "translateX(-50%)",
           width: 380,
           maxHeight: 520,
-          backgroundColor: "var(--bg-active)",
-          border: "1px solid var(--border)",
-          borderRadius: 8,
+          padding: 0,
           zIndex: 100,
           display: "flex",
           flexDirection: "column",
           overflow: "hidden",
-          boxShadow: "0 8px 32px rgba(0,0,0,0.5)",
         }}
       >
         <div
           style={{
             padding: "8px 10px 0",
-            fontFamily: "var(--font-mono)",
+            fontFamily: "var(--font-ui)",
             fontSize: 9.5,
             textTransform: "uppercase",
             letterSpacing: 1,
@@ -307,7 +305,7 @@ export function NewThreadDialog({ repos, onCreate, onClose }: NewThreadDialogPro
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div
                     style={{
-                      fontFamily: "var(--font-mono)",
+                      fontFamily: "var(--font-ui)",
                       fontSize: 12,
                       color: dim
                         ? "var(--text-dim)"
@@ -321,6 +319,7 @@ export function NewThreadDialog({ repos, onCreate, onClose }: NewThreadDialogPro
                   </div>
                   <div
                     style={{
+                      // mono: where the thread will run, a path
                       fontFamily: "var(--font-mono)",
                       fontSize: 9.5,
                       color: dim ? "var(--text-faint)" : "var(--text-dim)",
@@ -343,7 +342,7 @@ export function NewThreadDialog({ repos, onCreate, onClose }: NewThreadDialogPro
                   <span
                     style={{
                       flexShrink: 0,
-                      fontFamily: "var(--font-mono)",
+                      fontFamily: "var(--font-ui)",
                       fontSize: 9.5,
                       color: dim ? "var(--text-faint)" : "var(--text-dim)",
                     }}
@@ -358,7 +357,7 @@ export function NewThreadDialog({ repos, onCreate, onClose }: NewThreadDialogPro
             <div
               style={{
                 padding: "16px 12px",
-                fontFamily: "var(--font-mono)",
+                fontFamily: "var(--font-ui)",
                 fontSize: 11,
                 color: "var(--text-faint)",
                 textAlign: "center",
@@ -371,7 +370,7 @@ export function NewThreadDialog({ repos, onCreate, onClose }: NewThreadDialogPro
             <div
               style={{
                 padding: "10px 12px",
-                fontFamily: "var(--font-mono)",
+                fontFamily: "var(--font-ui)",
                 fontSize: 10,
                 lineHeight: 1.5,
                 color: "var(--text-faint)",

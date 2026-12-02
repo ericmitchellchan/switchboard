@@ -18,11 +18,12 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 
 @theme {
-  /* ONE typeface (kit rule, 2026-07-31): a surface adopts the shell's mono
-   * stack whether its markup asked for sans, mono or serif. */
-  --font-sans: "JetBrains Mono", "Cascadia Code", "SF Mono", Consolas, monospace;
+  /* The shell's interface face (kit rule): a surface adopts the shell's sans
+   * stack whether its markup asked for sans or serif (no serif face is
+   * bundled), and keeps mono for what asks for mono (code, ids, columns). */
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Code", "SF Mono", Consolas, monospace;
-  --font-serif: "JetBrains Mono", "Cascadia Code", "SF Mono", Consolas, monospace;
+  --font-serif: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 
   /* Lodestar's token names (apps/desktop/tailwind.config.ts) mapped onto the
    * shell's zinc ramp where they are STRUCTURAL — so a surface reads as part
@@ -43,7 +44,7 @@
   --color-up: #6fc492;
   --color-dn: #e88a8a;
   --color-liq: #7ab8e8;
-  --color-accent: #7dd3a8;
+  --color-accent: #0a84ff;    /* --accent: the blue; green is --color-up */
 }
 
 /* The scope every surface mounts under (SurfaceHost). Copied code that reads
@@ -60,7 +61,7 @@
   --up: #6fc492;
   --dn: #e88a8a;
   --liq: #7ab8e8;
-  --accent: #7dd3a8;
+  --accent: #0a84ff;
   /* THE SERIES PALETTE (SWIT-70, retoned SWIT-72): the eight tones a line
    * chart's series draw in — Ky's blue/violet/amber first, the rest sit in
    * the same pastel saturation and lightness family. `--up`/`--dn` stay reserved for their meanings and are
@@ -76,7 +77,7 @@
   --chart-7: #cf9de8;
   --chart-8: #e8a27a;
   color: var(--text);
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   font-size: 12px;
   line-height: 1.5;
 }

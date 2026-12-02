@@ -33,9 +33,10 @@ import type { CSSProperties, KeyboardEvent } from "react";
 import type { Artifact } from "../../types";
 import { usePage, orderedOptions } from "../../lib/pageStore";
 import { answerQuestion, closeArtifactByIdentity, artifactIdentity, getActiveTabSession } from "../../lib/panelStore";
+import { Button } from "../Buttons";
 import { OptionRow } from "./OptionRow";
 
-const MONO = "var(--font-mono)";
+const UI = "var(--font-ui)";
 
 /** kit: textarea. Transparent — the field takes the panel's surface. */
 const FIELD: CSSProperties = {
@@ -44,24 +45,12 @@ const FIELD: CSSProperties = {
   border: "1px solid var(--border-subtle)",
   borderRadius: 3,
   color: "var(--text-primary)",
-  fontFamily: MONO,
+  fontFamily: UI,
   fontSize: 11.5,
   lineHeight: 1.5,
   padding: "5px 8px",
   outline: "none",
   resize: "vertical",
-};
-
-/** kit: quiet button. */
-const QUIET: CSSProperties = {
-  background: "transparent",
-  border: "1px solid var(--border-subtle)",
-  borderRadius: 3,
-  color: "var(--text-secondary)",
-  fontFamily: MONO,
-  fontSize: 11,
-  padding: "3px 10px",
-  cursor: "pointer",
 };
 
 type QuestionArtifact = Extract<Artifact, { kind: "question" }>;
@@ -74,7 +63,6 @@ export function QuestionView({ artifact, active }: { artifact: QuestionArtifact;
   const [chosen, setChosen] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [fieldFocus, setFieldFocus] = useState(false);
-  const [answerHover, setAnswerHover] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
   const open = page.openQuestions.find((q) => q.id === questionId);
@@ -147,8 +135,6 @@ export function QuestionView({ artifact, active }: { artifact: QuestionArtifact;
     );
   }
 
-  const canSend = !busy && draft.trim().length > 0;
-
   return (
     <div
       ref={rootRef}
@@ -157,7 +143,7 @@ export function QuestionView({ artifact, active }: { artifact: QuestionArtifact;
         minHeight: 0,
         overflowY: "auto",
         padding: 14,
-        fontFamily: MONO,
+        fontFamily: UI,
         fontSize: 11.5,
         color: "var(--text-secondary)",
         display: "flex",
@@ -225,24 +211,9 @@ export function QuestionView({ artifact, active }: { artifact: QuestionArtifact;
         {/* Always drawn at full strength: at 0.4 while the box was empty it
             read as absent (0.5.0). An empty submit is a no-op, so the button
             only dims while a send is in flight. */}
-        <button
-          type="button"
-          style={{
-            ...QUIET,
-            marginLeft: "auto",
-            opacity: busy ? 0.4 : 1,
-            cursor: busy ? "default" : "pointer",
-            // kit: quiet hover = text `--text-primary` + border `--text-secondary`.
-            color: answerHover && canSend ? "var(--text-primary)" : "var(--text-secondary)",
-            borderColor: answerHover && canSend ? "var(--text-secondary)" : "var(--border-subtle)",
-          }}
-          disabled={busy}
-          onMouseEnter={() => setAnswerHover(true)}
-          onMouseLeave={() => setAnswerHover(false)}
-          onClick={() => void submit(draft)}
-        >
+        <Button kind="main" className="ml-auto" disabled={busy} onClick={() => void submit(draft)}>
           answer
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -261,7 +232,7 @@ function Centered({ children }: { children: React.ReactNode }) {
         gap: 8,
         padding: 24,
         textAlign: "center",
-        fontFamily: MONO,
+        fontFamily: UI,
         fontSize: 11,
         color: "var(--text-dim)",
         lineHeight: 1.6,

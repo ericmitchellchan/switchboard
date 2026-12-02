@@ -99,7 +99,7 @@ const CHROME = {
    *  context under the series, brighter than the zero rule (a level names a
    *  price; zero is a baseline). Zone bands reuse `region`. */
   level: "rgba(180, 180, 180, 0.5)",
-  font: "10px 'JetBrains Mono', 'Cascadia Code', 'SF Mono', Consolas, monospace",
+  font: "10px 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif",
 };
 
 /** Longest marker / region label drawn before truncation (canvas, no CSS). */
@@ -390,7 +390,7 @@ function drawOver(
   const right = u.bbox.left + u.bbox.width;
   const bottom = u.bbox.top + u.bbox.height;
   ctx.save();
-  ctx.font = `${Math.round(9 * dpr)}px 'JetBrains Mono', 'Cascadia Code', 'SF Mono', Consolas, monospace`;
+  ctx.font = `${Math.round(9 * dpr)}px 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif`;
   ctx.textBaseline = "top";
   if (levels) {
     // Level labels at the RIGHT edge (SWIT-75), just above the rule (a

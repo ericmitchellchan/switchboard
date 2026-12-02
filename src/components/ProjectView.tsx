@@ -26,7 +26,7 @@ const ROOT_STYLE: CSSProperties = {
   display: "flex",
   flexDirection: "column",
   overflow: "hidden",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
 };
 
 const HEAD_STYLE: CSSProperties = {

@@ -10,17 +10,23 @@
 //
 // TYPE (SWIT-116): every size here is a token from `lib/typeScale.ts` — the
 // shared kit is the first batch of the type-scale sweep, so its sizes moved on
-// EVERY importer: Home, BacklogPanel, ConfirmDialog, LaneView, JobsBlock,
-// views/FindingAction and kb/PageView (TEXT_LINK only — PageView keeps its own
-// copies of the rest). A surface that spreads one of these and then sets its
+// EVERY importer: Home, BacklogPanel, ConfirmDialog, LaneView, JobsBlock and
+// views/FindingAction. A surface that spreads one of these and then sets its
 // own `fontSize` keeps that size until its own batch.
+//
+// BUTTONS are not here: a button is drawn with `Buttons.tsx` (Button,
+// IconButton, ...), never from an inline style.
 
 import type { CSSProperties } from "react";
 import { T } from "../lib/typeScale";
 
+/** The code face: for text that IS code or must line up in columns (paths,
+ *  ids, hashes, commands, shortcut hints). Everything else is `READING`. */
+// mono: the code face, named once; each use of MONO states its own reason
 export const MONO = "var(--font-mono)";
-/** The reading face (Ky's `font-sans`): bodies, not chrome. */
-export const READING = "var(--font-reading)";
+/** The interface face (`--font-ui`; `--font-reading` is its alias): every
+ *  title, label, row and body. */
+export const READING = "var(--font-ui)";
 
 /** Ky's section H2 (`PlanPanel.Section`), on the scale: subheading (Ky's
  *  precedent — a 14px semibold section head is a subheading), a hairline
@@ -77,42 +83,4 @@ export const FIELD: CSSProperties = {
   ...T.bodySm,
   padding: "6px 10px",
   outline: "none",
-};
-
-/** Ky's PrimaryButton (`Buttons.tsx`: `bg-accent text-[12px] font-semibold
- *  rounded-md px-3 py-1`) — one per surface. */
-export const PRIMARY: CSSProperties = {
-  background: "var(--accent)",
-  border: "none",
-  borderRadius: 6,
-  color: "var(--bg-primary)",
-  ...T.bodySm,
-  fontWeight: 600,
-  padding: "4px 12px",
-  cursor: "pointer",
-};
-
-/** The quiet/cancel shape beside a PRIMARY button: transparent, a hairline,
- *  `--text-secondary`, the same radius as PRIMARY. */
-export const QUIET_BUTTON: CSSProperties = {
-  background: "transparent",
-  border: "1px solid var(--border-subtle)",
-  borderRadius: 6,
-  color: "var(--text-secondary)",
-  ...T.bodySm,
-  padding: "4px 12px",
-  cursor: "pointer",
-};
-
-/** Ky's text link button (`show all 12`, `clear done`): faint → primary on
- *  hover. A caption, not mono — the words are a control, not a value (the
- *  face rule). */
-export const TEXT_LINK: CSSProperties = {
-  background: "none",
-  border: "none",
-  padding: "0 2px",
-  marginTop: 4, // PageView's copy carries it; the two must not drift
-  ...T.caption,
-  color: "var(--text-faint)",
-  cursor: "pointer",
 };

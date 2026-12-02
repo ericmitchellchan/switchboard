@@ -7,7 +7,8 @@
 // outlives the thread like any finding. Where it goes is
 // lib/userFindings.findingTargetFor; nothing renders when there is nowhere.
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Artifact } from "../../types";
 import { addThreadFinding } from "../../lib/ipc";
 import { FINDING_CLAIM_CAP, FINDING_N_CAP, FINDING_VERDICTS, type FindingVerdict } from "../../lib/pageStore";
@@ -16,7 +17,8 @@ import { fetchProjectViews, getProjectViews, useRepoListings } from "../../lib/r
 import { getActiveTabSession } from "../../lib/panelStore";
 import { findThreadBySessionId, getThreadById, useThreadsView } from "../../lib/threadStore";
 import { draftClaim, findingTargetFor } from "../../lib/userFindings";
-import { FIELD, MONO, PRIMARY, QUIET_BUTTON, READING } from "../kit";
+import { FIELD, READING } from "../kit";
+import { Button } from "../Buttons";
 import { StatusPill } from "../kb/PageBlock";
 
 type ViewArtifact = Extract<Artifact, { kind: "view" }>;
@@ -26,11 +28,9 @@ const CARD_WIDTH = 360;
 export function FindingAction({
   artifact,
   title,
-  buttonStyle,
 }: {
   artifact: ViewArtifact;
   title: string;
-  buttonStyle: CSSProperties;
 }) {
   // The thread list re-renders this when a thread comes or goes, so the
   // target is never a deleted thread; the project index's version does the
@@ -64,15 +64,17 @@ export function FindingAction({
   const threadTitle = getThreadById(target.threadId)?.title ?? "this thread";
   return (
     <>
-      <button
+      <Button
         ref={buttonRef}
-        type="button"
-        style={{ ...buttonStyle, ...(open ? { color: "var(--text-primary)", borderColor: "var(--text-secondary)" } : {}) }}
+        kind="quiet"
+        size="sm"
+        aria-haspopup="dialog"
+        aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         title={`File what this shows as a finding on ${threadTitle}'s page — it outlives the thread`}
       >
         → finding
-      </button>
+      </Button>
       {open && (
         <FindingCard
           anchor={buttonRef.current}
@@ -151,25 +153,26 @@ function FindingCard({
   };
 
   if (!pos) return null;
-  return (
+  // Rendered on the body, not where the button is. The button can sit inside
+  // a blurred capsule, and an element with a backdrop filter becomes the box
+  // that `position: fixed` children are placed in: the card would be laid out
+  // against the capsule and clipped by the one-line toolbar around it.
+  return createPortal(
     <div
       role="dialog"
       aria-label="File a finding"
+      className="kpop"
       style={{
         position: "fixed",
         top: pos.top,
         left: pos.left,
         width: CARD_WIDTH,
         zIndex: 50,
-        background: "var(--bg-active)",
-        border: "1px solid var(--border)",
-        borderRadius: 8,
         padding: 12,
         display: "flex",
         flexDirection: "column",
         gap: 8,
         fontFamily: READING,
-        boxShadow: "0 6px 24px rgba(0,0,0,0.35)",
       }}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
@@ -196,6 +199,7 @@ function FindingCard({
       />
       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
         {FINDING_VERDICTS.map((v) => (
+          // raw-button: the status pill is the control's whole face; a set button would wrap it in a second shape
           <button
             key={v}
             type="button"
@@ -227,19 +231,19 @@ function FindingCard({
               void save();
             }
           }}
-          style={{ ...FIELD, flex: 1, minWidth: 0, padding: "4px 8px", fontFamily: MONO, fontSize: 11 }}
+          style={{ ...FIELD, flex: 1, minWidth: 0, padding: "4px 8px", fontFamily: READING, fontSize: 11 }}
         />
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <button type="button" style={PRIMARY} disabled={claim.trim().length === 0 || state.kind === "saving" || state.kind === "saved"} onClick={() => void save()}>
+        <Button kind="main" disabled={claim.trim().length === 0 || state.kind === "saving" || state.kind === "saved"} onClick={() => void save()}>
           {state.kind === "saving" ? "Filing…" : "File"}
-        </button>
-        <button type="button" style={QUIET_BUTTON} onClick={onClose}>
+        </Button>
+        <Button kind="quiet" onClick={onClose}>
           Cancel
-        </button>
+        </Button>
         <span
           style={{
-            fontFamily: MONO,
+            fontFamily: READING,
             fontSize: 10.5,
             color: state.kind === "error" ? "var(--tone-rose)" : "var(--text-dim)",
             overflow: "hidden",
@@ -255,6 +259,7 @@ function FindingCard({
               : `on ${threadTitle}'s page`}
         </span>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Terminal } from "@xterm/xterm";
 import { SearchAddon } from "@xterm/addon-search";
@@ -16,10 +16,13 @@ import { ArtifactSurface } from "./components/kb/ArtifactSurface";
 import { SurfaceHost } from "./surfaces/SurfaceHost";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Icon } from "./components/icons";
+import { Button, IconButton } from "./components/Buttons";
 import "@xterm/xterm/css/xterm.css";
 import "./styles/global.css";
 // A popped-out SURFACE renders here too, so its Tailwind classes must resolve.
 import "./styles/surfaces.css";
+// The button set; after surfaces.css so both entries share the layer order.
+import "./styles/buttons.css";
 
 const TAB_STRIP_HEIGHT = 28;
 
@@ -48,9 +51,9 @@ configurePinsIO({ read: kbReadDoc, write: kbWriteDoc });
 const THEME = {
   background: "#0f0f0f",
   foreground: "#ededed",
-  cursor: "#7dd3a8",
+  cursor: "#0a84ff",
   cursorAccent: "#0f0f0f",
-  selectionBackground: "rgba(125, 211, 168, 0.3)",
+  selectionBackground: "rgba(10, 132, 255, 0.3)",
   selectionForeground: "#ededed",
   black: "#1a1a1a",
   red: "#EF4444",
@@ -83,6 +86,7 @@ function PipApp({ sessionId }: { sessionId: string }) {
     if (!container) return;
 
     const terminal = new Terminal({
+      // mono: the terminal
       fontFamily: "'JetBrains Mono', 'Cascadia Code', 'SF Mono', monospace",
       fontSize: 11,
       lineHeight: 1.3,
@@ -232,6 +236,24 @@ function PipApp({ sessionId }: { sessionId: string }) {
   );
 }
 
+/** The strip is a drag region, and a button opts out of it: the opt-out is on
+ *  this wrapper because a set button takes no `style`. */
+function NoDrag({ children }: { children: ReactNode }) {
+  return (
+    <span
+      style={{
+        // @ts-expect-error — opt out of the parent drag region
+        WebkitAppRegion: "no-drag",
+        flexShrink: 0,
+        display: "flex",
+        minWidth: 0,
+      }}
+    >
+      {children}
+    </span>
+  );
+}
+
 // Slim per-session tab strip. Doubles as the chromeless window's drag handle:
 // the bar itself is `WebkitAppRegion: drag`, individual tab buttons opt back
 // out via `no-drag` so clicks register normally.
@@ -272,84 +294,41 @@ function TabStrip({
         const isActive = s.id === activeId;
         const cfg = STATUS_CONFIGS[s.status as AgentStatus] ?? STATUS_CONFIGS.idle;
         return (
-          <button
-            key={s.id}
-            onClick={() => onTabClick(s.id)}
-            title={s.name}
-            style={{
-              // @ts-expect-error — opt out of the parent drag region
-              WebkitAppRegion: "no-drag",
-              flexShrink: 0,
-              maxWidth: 140,
-              height: 20,
-              padding: "0 8px",
-              background: isActive ? "rgba(167, 139, 250, 0.18)" : "transparent",
-              border: isActive ? "1px solid rgba(167, 139, 250, 0.35)" : "1px solid transparent",
-              borderRadius: 4,
-              color: isActive ? "#FAFAFA" : "var(--text-secondary)",
-              fontSize: 11,
-              fontFamily: "'JetBrains Mono', 'Cascadia Code', 'SF Mono', monospace",
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-            }}
-          >
-            <span
-              style={{
-                width: 6,
-                height: 6,
-                borderRadius: 3,
-                backgroundColor: cfg.color,
-                flexShrink: 0,
-              }}
-            />
-            <span
-              style={{
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
+          <NoDrag key={s.id}>
+            <Button
+              kind="quiet"
+              size="sm"
+              aria-current={isActive ? "true" : undefined}
+              onClick={() => onTabClick(s.id)}
+              title={s.name}
+              className="max-w-[140px]"
             >
-              {s.name}
-            </span>
-          </button>
+              <span
+                style={{
+                  width: 6,
+                  height: 6,
+                  borderRadius: 3,
+                  backgroundColor: cfg.color,
+                  flexShrink: 0,
+                }}
+              />
+              <span
+                style={{
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {s.name}
+              </span>
+            </Button>
+          </NoDrag>
         );
       })}
       </div>
-      <button
-        onClick={onClose}
-        title="Close floating window"
-        aria-label="Close floating window"
-        style={{
-          // @ts-expect-error — opt out of the parent drag region
-          WebkitAppRegion: "no-drag",
-          flexShrink: 0,
-          width: 22,
-          height: 20,
-          padding: 0,
-          background: "transparent",
-          border: "1px solid transparent",
-          borderRadius: 4,
-          color: "var(--text-secondary)",
-          fontSize: 13,
-          lineHeight: 1,
-          cursor: "pointer",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.background = "rgba(232, 138, 138, 0.15)";
-          e.currentTarget.style.color = "#f0b0b0";
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.background = "transparent";
-          e.currentTarget.style.color = "var(--text-secondary)";
-        }}
-      >
-        ×
-      </button>
+      <NoDrag>
+        <IconButton icon="close" size="sm" onClick={onClose} label="Close floating window" />
+      </NoDrag>
     </div>
   );
 }
@@ -386,7 +365,7 @@ function PipArtifact({ artifact, onClose }: { artifact: Artifact; onClose: () =>
           // @ts-expect-error — non-standard but supported by WebView2
           WebkitAppRegion: "drag",
           zIndex: 10,
-          fontFamily: "var(--font-mono)",
+          fontFamily: "var(--font-ui)",
           fontSize: 11,
           color: "var(--text-secondary)",
           overflow: "hidden",
@@ -405,36 +384,9 @@ function PipArtifact({ artifact, onClose }: { artifact: Artifact; onClose: () =>
             </span>
           ))}
         </span>
-        <button
-          onClick={onClose}
-          title="Close — returns it to the panel"
-          aria-label="Close floating window"
-          style={{
-            // @ts-expect-error — opt out of the parent drag region
-            WebkitAppRegion: "no-drag",
-            flexShrink: 0,
-            width: 22,
-            height: 20,
-            padding: 0,
-            background: "transparent",
-            border: "1px solid transparent",
-            borderRadius: 4,
-            color: "var(--text-secondary)",
-            fontSize: 13,
-            lineHeight: 1,
-            cursor: "pointer",
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.background = "rgba(232, 138, 138, 0.15)";
-            e.currentTarget.style.color = "#f0b0b0";
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.background = "transparent";
-            e.currentTarget.style.color = "var(--text-secondary)";
-          }}
-        >
-          ×
-        </button>
+        <NoDrag>
+          <IconButton icon="close" size="sm" onClick={onClose} label="Close — returns it to the panel" />
+        </NoDrag>
       </div>
       <div
         style={{
@@ -608,7 +560,7 @@ function SurfaceWindow({ artifact }: { artifact: Extract<Artifact, { kind: "surf
           // @ts-expect-error — non-standard but supported by WebView2
           WebkitAppRegion: "drag",
           zIndex: 10,
-          fontFamily: "var(--font-mono)",
+          fontFamily: "var(--font-ui)",
           fontSize: 11,
           color: "var(--text-secondary)",
           overflow: "hidden",
@@ -618,25 +570,9 @@ function SurfaceWindow({ artifact }: { artifact: Extract<Artifact, { kind: "surf
       >
         <Icon name="surface" style={{ color: "var(--text-dim)" }} />
         <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{title}</span>
-        <button
-          type="button"
-          onClick={close}
-          title="Close this window"
-          aria-label="Close"
-          style={{
-            // @ts-expect-error — non-standard but supported by WebView2
-            WebkitAppRegion: "no-drag",
-            background: "transparent",
-            border: "none",
-            color: "var(--text-muted)",
-            fontFamily: "var(--font-mono)",
-            fontSize: 13,
-            padding: "0 6px",
-            cursor: "pointer",
-          }}
-        >
-          ×
-        </button>
+        <NoDrag>
+          <IconButton icon="close" size="sm" onClick={close} label="Close this window" />
+        </NoDrag>
       </div>
       <div
         style={{
@@ -701,6 +637,7 @@ if (surfaceArtifact) {
       style={{
         padding: 20,
         color: "var(--accent-red)",
+        // mono: the card prints a query-parameter name
         fontFamily: "monospace",
         fontSize: 13,
         backgroundColor: "var(--bg-primary)",

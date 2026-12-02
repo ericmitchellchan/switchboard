@@ -13,25 +13,8 @@
 // Going back to the terminal restores the artifact panel by construction: the
 // panel is per-TAB state in `panelStore` and navigation never touches it.
 
-import type { CSSProperties } from "react";
 import { navigateBack, useBackTargetLabel, useCanNavigateBack } from "../lib/route";
-import { Icon } from "./icons";
-
-const STYLE: CSSProperties = {
-  flex: "none",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  width: 18,
-  height: 18,
-  marginLeft: -4,
-  background: "none",
-  border: "none",
-  padding: 0,
-  borderRadius: 3,
-  color: "var(--text-dim)",
-  cursor: "pointer",
-};
+import { IconButton } from "./Buttons";
 
 export function BackButton() {
   const canGoBack = useCanNavigateBack();
@@ -41,22 +24,12 @@ export function BackButton() {
   // the panel button avoids on an empty panel.
   if (!canGoBack) return null;
   return (
-    <button
-      type="button"
+    <IconButton
+      icon="chevron-left"
+      size="sm"
+      label={label ? `Back to ${label}` : "Back"}
       onClick={navigateBack}
-      title={label ? `Back to ${label}` : "Back"}
-      aria-label={label ? `Back to ${label}` : "Back"}
-      style={STYLE}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.color = "var(--text-primary)";
-        e.currentTarget.style.background = "var(--bg-active)";
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.color = "var(--text-dim)";
-        e.currentTarget.style.background = "none";
-      }}
-    >
-      <Icon name="chevron-left" size={11} />
-    </button>
+      className="shrink-0 -ml-1"
+    />
   );
 }

@@ -23,7 +23,7 @@
 import { useState } from "react";
 import type { CSSProperties } from "react";
 
-const MONO = "var(--font-mono)";
+const UI = "var(--font-ui)";
 
 /** kit: list row (content-body variant, `5px 8px`). */
 const OPTION_ROW: CSSProperties = {
@@ -36,7 +36,7 @@ const OPTION_ROW: CSSProperties = {
   border: "none",
   boxShadow: "none",
   color: "var(--text-primary)",
-  fontFamily: MONO,
+  fontFamily: UI,
   fontSize: 11, // the kit type ramp's body/option size (components.md, SWIT-54)
   lineHeight: 1.5,
   textAlign: "left",
@@ -73,6 +73,7 @@ export function OptionRow({
   const [focus, setFocus] = useState(false);
   const lit = hover || focus || chosen;
   return (
+    // raw-button: a listbox option row that spans the question card, not an action button
     <button
       type="button"
       role="option"
@@ -103,7 +104,7 @@ export function OptionRow({
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>{label}</span>
       {isDefault && (
-        <span style={{ flex: "none", fontSize: 9.5, color: "var(--text-dim)" }}>default</span>
+        <span style={{ flex: "none", fontSize: 11, color: "var(--text-dim)" }}>default</span>
       )}
     </button>
   );

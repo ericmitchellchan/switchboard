@@ -185,6 +185,7 @@ import {
 import { sanitizeForTypedLine, REF_MAX } from "../../lib/agentContext";
 import { kbWriteDoc } from "../../lib/ipc";
 import { FindingAction } from "./FindingAction";
+import { Button, ButtonGroup, IconButton } from "../Buttons";
 import {
   SurfaceAnchorContext,
   composeAnchorProviders,
@@ -205,33 +206,24 @@ const TimelineView = lazy(() => import("./TimelineView"));
 // own lazy chunk (a plain table view never loads unified/remark).
 const ReportView = lazy(() => import("./ReportView"));
 
+const UI = "var(--font-ui)";
+// mono: the view's JSON spec
 const MONO = "var(--font-mono)";
 
+// 32px: the tool capsule (a `kgroup-sm` of small buttons) is 28px tall.
 const TOOLBAR_STYLE: CSSProperties = {
-  height: 26,
+  height: 32,
   flex: "none",
   display: "flex",
   alignItems: "center",
   gap: 10,
   padding: "0 10px",
   borderBottom: "1px solid var(--border)",
-  fontFamily: MONO,
-  fontSize: 10,
+  fontFamily: UI,
+  fontSize: 11,
   color: "var(--text-muted)",
   whiteSpace: "nowrap",
   overflow: "hidden",
-};
-
-const TOOL_BTN: CSSProperties = {
-  background: "transparent",
-  border: "1px solid transparent",
-  borderRadius: 3,
-  color: "var(--text-dim)",
-  fontFamily: MONO,
-  fontSize: 10,
-  lineHeight: "16px",
-  padding: "0 5px",
-  cursor: "pointer",
 };
 
 /** The kit's quiet select, at toolbar size: transparent, hairline, mono. */
@@ -240,7 +232,7 @@ const FILTER_SELECT: CSSProperties = {
   border: "1px solid var(--border-subtle)",
   borderRadius: 3,
   color: "var(--text-secondary)",
-  fontFamily: MONO,
+  fontFamily: UI,
   fontSize: 10,
   lineHeight: "16px",
   padding: "0 3px",
@@ -257,7 +249,7 @@ const NOTE_ROW_STYLE: CSSProperties = {
   gap: 8,
   padding: "4px 10px",
   borderBottom: "1px solid var(--border)",
-  fontFamily: MONO,
+  fontFamily: UI,
   fontSize: 10,
   color: "var(--text-muted)",
 };
@@ -269,7 +261,7 @@ const NOTE_INPUT_STYLE: CSSProperties = {
   border: "1px solid var(--border-subtle)",
   borderRadius: 3,
   padding: "3px 8px",
-  fontFamily: MONO,
+  fontFamily: UI,
   fontSize: 11,
   lineHeight: 1.5,
   color: "var(--text-primary)",
@@ -287,7 +279,7 @@ const CONTROLS_ROW_STYLE: CSSProperties = {
   gap: "4px 12px",
   padding: "4px 10px",
   borderBottom: "1px solid var(--border)",
-  fontFamily: MONO,
+  fontFamily: UI,
   fontSize: 10,
   color: "var(--text-dim)",
 };
@@ -297,7 +289,7 @@ const LOAD_ERROR_STYLE: CSSProperties = {
   flex: "none",
   padding: "3px 10px",
   borderBottom: "1px solid var(--border)",
-  fontFamily: MONO,
+  fontFamily: UI,
   fontSize: 10,
   lineHeight: 1.5,
   color: "var(--tone-rose)",
@@ -318,6 +310,7 @@ const SPEC_STYLE: CSSProperties = {
   margin: 0,
   padding: "6px 10px",
   borderBottom: "1px solid var(--border)",
+  // mono: the view's JSON spec
   fontFamily: MONO,
   fontSize: 10,
   lineHeight: 1.6,
@@ -344,7 +337,7 @@ const TOOLTIP_STYLE: CSSProperties = {
   background: "var(--bg-panel)",
   border: "1px solid var(--border-subtle)",
   borderRadius: 4,
-  fontFamily: MONO,
+  fontFamily: UI,
   fontSize: 10,
   lineHeight: "15px",
   color: "var(--text-secondary)",
@@ -897,7 +890,7 @@ export function ViewChrome({
           gap: 8,
           padding: 24,
           textAlign: "center",
-          fontFamily: MONO,
+          fontFamily: UI,
           fontSize: 11,
           color: "var(--text-dim)",
           lineHeight: 1.6,
@@ -911,9 +904,9 @@ export function ViewChrome({
           {error ?? (loading ? "loading…" : "no data yet")}
         </span>
         {spec && (
-          <button type="button" style={{ ...TOOL_BTN, borderColor: "var(--border-subtle)" }} onClick={rerun}>
+          <Button kind="standard" size="sm" onClick={rerun}>
             try again
-          </button>
+          </Button>
         )}
       </div>
     );
@@ -951,28 +944,24 @@ export function ViewChrome({
           <span style={{ color: "var(--text-primary)", flex: "none" }}>{spec.kind}</span>
           <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{spec.title}</span>
           {position && (
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 4, flex: "none" }}>
-              <button
-                type="button"
-                style={TOOL_BTN}
-                onClick={() => step(-1)}
-                disabled={position.index <= 1}
-                title={`Previous in ${deckSpec?.title ?? "the deck"} ([)`}
-              >
-                ←
-              </button>
-              <span style={{ color: "var(--text-secondary)" }}>
-                {position.index} / {position.total}
-              </span>
-              <button
-                type="button"
-                style={TOOL_BTN}
-                onClick={() => step(1)}
-                disabled={position.index >= position.total}
-                title={`Next in ${deckSpec?.title ?? "the deck"} (])`}
-              >
-                →
-              </button>
+            <span style={{ display: "inline-flex", alignItems: "center", flex: "none" }}>
+              <ButtonGroup className="kgroup-sm">
+                <IconButton
+                  icon="chevron-left"
+                  label={`Previous in ${deckSpec?.title ?? "the deck"} ([)`}
+                  onClick={() => step(-1)}
+                  disabled={position.index <= 1}
+                />
+                <span className="kgroup-step">
+                  {position.index} / {position.total}
+                </span>
+                <IconButton
+                  icon="chevron-right"
+                  label={`Next in ${deckSpec?.title ?? "the deck"} (])`}
+                  onClick={() => step(1)}
+                  disabled={position.index >= position.total}
+                />
+              </ButtonGroup>
             </span>
           )}
           {spec.kind === "timeline" && (
@@ -1015,15 +1004,11 @@ export function ViewChrome({
                     filtered ? ` · ${filteredRows?.length ?? 0} of ${rows?.length ?? 0} rows` : ""
                   }${windowed.windowed ? ` · showing ${windowed.rows.length} of ${windowed.total} rows` : ""}`)}
           </span>
+          <ButtonGroup className="kgroup-sm">
           {isDeckChild && unsent.length > 0 && (
-            <button
-              type="button"
-              style={{
-                ...TOOL_BTN,
-                ...(batchTarget.sessionId === null
-                  ? { color: "var(--text-faint)", borderColor: "var(--border)" }
-                  : { color: "var(--text-secondary)", borderColor: "var(--border-subtle)" }),
-              }}
+            <Button
+              kind="quiet"
+              size="sm"
               onClick={() => void sendBatch()}
               disabled={!canSend || sending || batchTarget.sessionId === null}
               title={
@@ -1037,12 +1022,12 @@ export function ViewChrome({
                 : sending
                   ? "…"
                   : `send ${unsent.length} ${unsent.length === 1 ? "note" : "notes"} → thread`}
-            </button>
+            </Button>
           )}
           {spec.kind === "candles" && (
-            <button
-              type="button"
-              style={TOOL_BTN}
+            <Button
+              kind="quiet"
+              size="sm"
               onClick={() => setPriceMode((m) => (m === "points" ? "percent" : "points"))}
               title={
                 priceMode === "points"
@@ -1051,47 +1036,33 @@ export function ViewChrome({
               }
             >
               {priceMode === "points" ? "%" : "pts"}
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
-            style={{
-              ...TOOL_BTN,
-              ...(showSpec ? { color: "var(--text-primary)", borderColor: "var(--text-secondary)" } : {}),
-            }}
+          <Button
+            kind="quiet"
+            size="sm"
+            pressed={showSpec}
             onClick={() => setShowSpec((v) => !v)}
             title="What this view is: kind, source, columns, filters, the rule that defines its rows"
           >
             spec
-          </button>
+          </Button>
           {!frozen && (
-            <button
-              type="button"
-              style={{
-                ...TOOL_BTN,
-                ...(pinMode ? { color: "var(--text-primary)", borderColor: "var(--text-secondary)" } : {}),
-              }}
+            <Button
+              kind="quiet"
+              size="sm"
+              pressed={pinMode}
               onClick={() => setPinMode((m) => !m)}
               title="Pin mode: click a row, bar, bin or mark to drop a numbered pin"
             >
               {"\u{1F4CC}"} pin{pins.count > 0 ? ` ${pins.count}` : ""}
-            </button>
+            </Button>
           )}
-          {frozen ? (
-            // SWIT-53: re-run and keep both need a live thread behind the
-            // spec — a kept snapshot has neither, so one label replaces both
-            // rather than leaving a disabled control with no honest tooltip.
-            <span
-              style={{ color: "var(--text-faint)", flex: "none" }}
-              title="A kept snapshot — frozen. No live source to re-run, and re-keeping a snapshot is a no-op."
-            >
-              {frozenLabel ?? "kept · frozen"}
-            </span>
-          ) : (
+          {!frozen && (
             <>
-              <button
-                type="button"
-                style={TOOL_BTN}
+              <Button
+                kind="quiet"
+                size="sm"
                 onClick={rerun}
                 disabled={loading}
                 title={
@@ -1101,22 +1072,34 @@ export function ViewChrome({
                 }
               >
                 {loading ? "…" : "re-run"}
-              </button>
-              {/* SWIT-114: a standalone view (not a drilled child, not a
-                  block inside a report — those file from their report). */}
+              </Button>
+              {/* A standalone view (not a drilled child, not a block inside a
+                  report — those file from their report). */}
               {!embedded && drillKey === null && block === null && (
-                <FindingAction artifact={artifact} title={spec.title} buttonStyle={TOOL_BTN} />
+                <FindingAction artifact={artifact} title={spec.title} />
               )}
-              <button
-                type="button"
-                style={TOOL_BTN}
+              <Button
+                kind="quiet"
+                size="sm"
                 onClick={() => void keep()}
                 disabled={keeping}
                 title={`Keep this view: snapshot spec + rows to the scratchpad (_scratch/${project}/) — promote it to the KB or a Research page from there`}
               >
                 keep
-              </button>
+              </Button>
             </>
+          )}
+          </ButtonGroup>
+          {frozen && (
+            // SWIT-53: re-run and keep both need a live thread behind the
+            // spec — a kept snapshot has neither, so one label replaces both
+            // rather than leaving a disabled control with no honest tooltip.
+            <span
+              style={{ color: "var(--text-faint)", flex: "none" }}
+              title="A kept snapshot — frozen. No live source to re-run, and re-keeping a snapshot is a no-op."
+            >
+              {frozenLabel ?? "kept · frozen"}
+            </span>
           )}
         </div>
         {controls && !frozen && <ControlsRow controls={controls} pending={controlsPending && loading} />}
@@ -1456,7 +1439,7 @@ const ViewBody = memo(function ViewBody({
 
 function ChartFallback() {
   return (
-    <div style={{ padding: 24, fontFamily: MONO, fontSize: 11, color: "var(--text-dim)" }}>loading chart…</div>
+    <div style={{ padding: 24, fontFamily: UI, fontSize: 11, color: "var(--text-dim)" }}>loading chart…</div>
   );
 }
 
@@ -1491,7 +1474,7 @@ function TableView({ spec, rows, hoverKey, onActivate, onHover }: RendererProps)
   }, [rows, sort]);
   if (rows.length === 0) {
     return (
-      <div style={{ padding: 24, fontFamily: MONO, fontSize: 11, color: "var(--text-dim)" }}>
+      <div style={{ padding: 24, fontFamily: UI, fontSize: 11, color: "var(--text-dim)" }}>
         no rows
       </div>
     );
@@ -1500,7 +1483,8 @@ function TableView({ spec, rows, hoverKey, onActivate, onHover }: RendererProps)
     <table
       style={{
         borderCollapse: "collapse",
-        fontFamily: MONO,
+        fontFamily: UI,
+        fontVariantNumeric: "tabular-nums",
         fontSize: 10.5,
         width: "100%",
         color: "var(--text-secondary)",
@@ -1628,7 +1612,7 @@ function BarsView({ spec, rows, hoverKey, onActivate, onHover }: RendererProps) 
   const tones = useMemo(() => barTone(spec, bars.map((b) => b.count)), [spec, bars]);
   if (bars.length === 0) {
     return (
-      <div style={{ padding: 24, fontFamily: MONO, fontSize: 11, color: "var(--text-dim)" }}>
+      <div style={{ padding: 24, fontFamily: UI, fontSize: 11, color: "var(--text-dim)" }}>
         {spec.kind === "bar"
           ? "no bars — a bar view expects one row per category (key + value)"
           : "no bins — a dist view expects pre-binned rows (label + count)"}
@@ -1670,7 +1654,7 @@ function BarsView({ spec, rows, hoverKey, onActivate, onHover }: RendererProps) 
               outline: "none",
             }}
           >
-            <span style={{ fontFamily: MONO, fontSize: 8.5, color: hovered ? "var(--text-secondary)" : "var(--text-faint)" }}>
+            <span style={{ fontFamily: UI, fontSize: 8.5, color: hovered ? "var(--text-secondary)" : "var(--text-faint)" }}>
               {bar.count}
             </span>
             <div
@@ -1683,7 +1667,7 @@ function BarsView({ spec, rows, hoverKey, onActivate, onHover }: RendererProps) 
             />
             <span
               style={{
-                fontFamily: MONO,
+                fontFamily: UI,
                 fontSize: 8.5,
                 color: hovered ? "var(--text-primary)" : "var(--text-dim)",
                 maxWidth: "100%",
@@ -1705,7 +1689,7 @@ function BarsView({ spec, rows, hoverKey, onActivate, onHover }: RendererProps) 
 const INTRADAY_SPAN_S = 3 * 24 * 3600;
 
 const PANEL_TITLE_STYLE: CSSProperties = {
-  fontFamily: MONO,
+  fontFamily: UI,
   fontSize: 10,
   color: "var(--text-secondary)",
   padding: "2px 0 4px",
@@ -1778,7 +1762,7 @@ function LineView({
   const hasPanels = panelData.length > 0;
   if (!hasPanels && (points.xs.length === 0 || points.series.length === 0)) {
     return (
-      <div style={{ padding: 24, fontFamily: MONO, fontSize: 11, color: "var(--text-dim)" }}>
+      <div style={{ padding: 24, fontFamily: UI, fontSize: 11, color: "var(--text-dim)" }}>
         no series — a line view expects rows with a time column and at least one numeric column
       </div>
     );
@@ -1827,7 +1811,7 @@ function LineView({
             yRange={domains.y ?? undefined}
           />
         ) : (
-          <div style={{ padding: 12, fontFamily: MONO, fontSize: 10, color: "var(--text-dim)" }}>no series</div>
+          <div style={{ padding: 12, fontFamily: UI, fontSize: 10, color: "var(--text-dim)" }}>no series</div>
         )}
       </div>
       {panelData.map((p, i) => {
@@ -1850,7 +1834,7 @@ function LineView({
                 yRange={domains.y ?? undefined}
               />
             ) : (
-              <div style={{ padding: 12, fontFamily: MONO, fontSize: 10, color: "var(--text-dim)" }}>
+              <div style={{ padding: 12, fontFamily: UI, fontSize: 10, color: "var(--text-dim)" }}>
                 {p.error ?? (p.rows ? "no series" : "loading…")}
               </div>
             )}

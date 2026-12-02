@@ -50,6 +50,7 @@ import type { SurfaceArtifact, SurfaceBackend } from "./registry";
 import { SurfaceAnchorContext, composeAnchorProviders, domAnchorProvider } from "./anchors";
 import type { SurfaceAnchorProvider, SurfaceAnchorRegistry } from "./anchors";
 import { useSurfacePins } from "./SurfacePins";
+import { Button } from "../components/Buttons";
 import {
   SurfaceActiveContext,
   SurfaceAgentContext,
@@ -90,7 +91,7 @@ const NOTE_STYLE: CSSProperties = {
   gap: 8,
   padding: 24,
   textAlign: "center",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 11,
   color: "var(--text-dim)",
   lineHeight: 1.6,
@@ -222,17 +223,15 @@ export function SurfaceHost({
             <span style={{ flex: 1, minWidth: 0, color: "var(--text-dim)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {flash ?? (pinMode ? "pin mode — click a row, tile or bar" : "")}
             </span>
-            <button
-              type="button"
-              style={{
-                ...TOOL_BTN_STYLE,
-                ...(pinMode ? { color: "var(--text-primary)", borderColor: "var(--text-secondary)" } : {}),
-              }}
+            <Button
+              kind="quiet"
+              size="sm"
+              pressed={pinMode}
               onClick={() => setPinMode((m) => !m)}
               title={`Pin mode: click a pinnable thing on the page to drop a numbered pin. Pins follow the THING (its anchor), and are stored in the KB (${artifact.project}/surface-pins.json), never in the repo.`}
             >
               {"\u{1F4CC}"} pin{pins.count > 0 ? ` ${pins.count}` : ""}
-            </button>
+            </Button>
           </div>
           )}
           <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
@@ -309,20 +308,8 @@ const TOOLBAR_STYLE: CSSProperties = {
   gap: 8,
   padding: "0 8px 0 12px",
   borderBottom: "1px solid var(--border)",
-  fontFamily: "var(--font-mono)",
-  fontSize: 10.5,
-};
-
-const TOOL_BTN_STYLE: CSSProperties = {
-  background: "transparent",
-  border: "1px solid transparent",
-  borderRadius: 3,
-  color: "var(--text-dim)",
-  fontFamily: "var(--font-mono)",
-  fontSize: 10.5,
-  lineHeight: "16px",
-  padding: "0 6px",
-  cursor: "pointer",
+  fontFamily: "var(--font-ui)",
+  fontSize: 11,
 };
 
 // ── Anchors (Inc 3a — SWIT-35) ───────────────────────────────────────────────
@@ -507,23 +494,11 @@ class SurfaceErrorBoundary extends Component<BoundaryProps, BoundaryState> {
           <span style={{ color: "var(--text-muted)", maxWidth: 420, wordBreak: "break-word" }}>
             {String(this.state.error.message || this.state.error)}
           </span>
-          <button
-            type="button"
-            onClick={() => this.setState({ error: null })}
-            style={{
-              marginTop: 4,
-              background: "var(--bg-active)",
-              border: "1px solid var(--border-subtle)",
-              borderRadius: 3,
-              color: "var(--text-primary)",
-              fontFamily: "var(--font-mono)",
-              fontSize: 10.5,
-              padding: "3px 10px",
-              cursor: "pointer",
-            }}
-          >
-            retry
-          </button>
+          <div style={{ marginTop: 4 }}>
+            <Button kind="standard" onClick={() => this.setState({ error: null })}>
+              retry
+            </Button>
+          </div>
         </div>
       );
     }

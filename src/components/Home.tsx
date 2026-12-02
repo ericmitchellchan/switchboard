@@ -51,7 +51,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { PulsingDot } from "./PulsingDot";
-import { MONO, READING, SECTION_TITLE, DENSE_ROW, FIELD, TEXT_LINK } from "./kit";
+import { MONO, READING, SECTION_TITLE, DENSE_ROW, FIELD } from "./kit";
+import { Button } from "./Buttons";
 import { STATUS_CONFIGS } from "../lib/statusConfig";
 import {
   useThreadsView,
@@ -111,10 +112,10 @@ import type { JobRow, Watch } from "../lib/jobs";
 import { watchesRead, watchRemove } from "../lib/ipc";
 import { ArmButton } from "./JobsBlock";
 
-/** The page's H2 + trailing meta (10px mono faint, pushed right). */
+/** The page's H2 + trailing meta (10px faint, pushed right). */
 const SECTION_META: CSSProperties = {
   marginLeft: "auto",
-  fontFamily: MONO,
+  fontFamily: READING,
   fontSize: 10,
   fontWeight: 400,
   color: "var(--text-faint)",
@@ -139,11 +140,11 @@ const TITLE: CSSProperties = {
   color: "var(--text-primary)",
 };
 
-/** Trailing meta on a row — 10px mono `--text-faint`, right-aligned. */
+/** Trailing meta on a row — 10px `--text-faint`, right-aligned. */
 const ROW_META: CSSProperties = {
   marginLeft: "auto",
   flex: "none",
-  fontFamily: MONO,
+  fontFamily: READING,
   fontSize: 10,
   color: "var(--text-faint)",
   whiteSpace: "nowrap",
@@ -195,6 +196,7 @@ function Row({
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
   return (
+    // raw-button: a whole clickable list row whose children lay out as the row's own columns
     <button
       type="button"
       title={title}
@@ -365,7 +367,7 @@ export function Home({
           alignItems: "center",
           padding: "0 14px",
           borderBottom: "1px solid var(--border)",
-          fontFamily: MONO,
+          fontFamily: READING,
           fontSize: 11.5,
           color: "var(--text-secondary)",
         }}
@@ -395,7 +397,7 @@ export function Home({
           {(kept.length > 0 || reports.length > 0) && <KeptViews kept={kept} reports={reports} />}
           {watches.length > 0 && <Watching watches={orderWatches(watches)} threads={view.threads} now={now} />}
           {quiet.length > 0 && (
-            <div style={{ fontFamily: MONO, fontSize: 10, color: "var(--text-faint)", lineHeight: 1.5 }}>
+            <div style={{ fontFamily: READING, fontSize: 10, color: "var(--text-faint)", lineHeight: 1.5 }}>
               {quiet.join(" · ")} — all quiet
             </div>
           )}
@@ -534,15 +536,16 @@ function QuestionCard({ digest, question }: { digest: ThreadDigest; question: Pa
           {digest.thread.title} · {threadRepoName(digest.thread.workingDir)}
         </span>
         {!noteReplacesForm(note) && (
-          <button
-            type="button"
+          <Button
+            kind="quiet"
+            size="sm"
             onClick={() => void dismiss()}
             disabled={busy || dismissing}
             title="Take this question off the page — you do not need it answered. The agent can ask again if it comes to matter."
-            style={{ ...TEXT_LINK, flex: "none", marginTop: 0, opacity: dismissing ? 0.4 : 1, cursor: busy || dismissing ? "default" : "pointer" }}
+            className="shrink-0"
           >
             not needed
-          </button>
+          </Button>
         )}
       </div>
       {noteReplacesForm(note) ? (
@@ -583,7 +586,7 @@ function QuestionCard({ digest, question }: { digest: ThreadDigest; question: Pa
               ))}
             </div>
           )}
-          {options.length > 0 && <div style={{ fontFamily: MONO, fontSize: 10, color: "var(--text-faint)" }}>or</div>}
+          {options.length > 0 && <div style={{ fontFamily: READING, fontSize: 10, color: "var(--text-faint)" }}>or</div>}
           <input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -615,6 +618,7 @@ function FailingWatchRow({ watch }: { watch: Watch }) {
     <Row title={watch.lastLine || watch.command} onClick={() => getThreadActions()?.openThread(watch.threadId)}>
       <span style={{ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", ...TITLE }}>
         watch {watch.name} failing
+        {/* mono: the watch's last output line */}
         {watch.lastLine && <span style={{ fontFamily: MONO, fontSize: 10, color: "var(--text-faint)" }}> · {watch.lastLine}</span>}
       </span>
       <span style={ROW_META}>open →</span>
@@ -631,7 +635,7 @@ function UnsentRow({ digest, count }: { digest: ThreadDigest; count: number }) {
     <Row onClick={() => getThreadActions()?.openThread(digest.thread.id)}>
       <span style={{ minWidth: 0, flex: 1, ...TITLE }}>
         {unsentDecisionsLine(count)}{" "}
-        <span style={{ fontFamily: MONO, fontSize: 10, color: "var(--text-faint)" }}>
+        <span style={{ fontFamily: READING, fontSize: 10, color: "var(--text-faint)" }}>
           {digest.thread.title} · {threadRepoName(digest.thread.workingDir)}
         </span>
       </span>
@@ -645,7 +649,7 @@ function RequestCard({ digest, post }: { digest: ThreadDigest; post: InboxPost }
     <Row onClick={() => getThreadActions()?.openThread(digest.thread.id)}>
       <span style={{ minWidth: 0, flex: 1, ...TITLE }}>
         {post.text}{" "}
-        <span style={{ fontFamily: MONO, fontSize: 10, color: "var(--text-faint)" }}>
+        <span style={{ fontFamily: READING, fontSize: 10, color: "var(--text-faint)" }}>
           from {post.from} · {digest.thread.title}
         </span>
       </span>
@@ -659,7 +663,7 @@ function UserItemCard({ digest, item }: { digest: ThreadDigest; item: PageItem }
     <Row onClick={() => getThreadActions()?.openThread(digest.thread.id)}>
       <span style={{ minWidth: 0, flex: 1, ...TITLE }}>
         {item.title}{" "}
-        <span style={{ fontFamily: MONO, fontSize: 10, color: "var(--text-faint)" }}>
+        <span style={{ fontFamily: READING, fontSize: 10, color: "var(--text-faint)" }}>
           {digest.thread.title}
           {item.note ? ` · ${item.note}` : ""}
         </span>
@@ -694,7 +698,7 @@ function Findings({ rows }: { rows: ReturnType<typeof recentFindings<Thread>> })
           >
             <span style={{ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               <span style={TITLE}>{finding.claim}</span>
-              <span style={{ fontFamily: MONO, fontSize: 10, color: "var(--text-faint)" }}> {lane ? lane.name : thread.title}</span>
+              <span style={{ fontFamily: READING, fontSize: 10, color: "var(--text-faint)" }}> {lane ? lane.name : thread.title}</span>
             </span>
             <span style={{ flex: "none", width: 58, display: "flex", alignSelf: "center" }}>
               <StatusPill word={finding.verdict} tone={verdictTone(finding.verdict)} />
@@ -724,7 +728,7 @@ function Jobs({ rows, threads }: { rows: JobRow[]; threads: readonly Thread[] })
           <Row key={job.id} title={job.lastLine || job.command} onClick={() => getThreadActions()?.openThread(job.threadId)}>
             <span style={{ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               <span style={TITLE}>{job.name}</span>
-              <span style={{ fontFamily: MONO, fontSize: 10, color: "var(--text-faint)" }}>
+              <span style={{ fontFamily: READING, fontSize: 10, color: "var(--text-faint)" }}>
                 {" "}
                 {thread?.title ?? "a closed thread"}
                 {job.lastLine ? ` · ${job.lastLine}` : ""}
@@ -750,26 +754,20 @@ function Watching({ watches, threads, now }: { watches: Watch[]; threads: readon
   const [open, setOpen] = useState(false);
   return (
     <div>
-      <button
-        type="button"
-        className="page-textlink"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        style={{ ...TEXT_LINK, marginTop: 0, padding: "4px 0" }}
-      >
+      <Button kind="quiet" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
         {open ? "hide" : `Watching ${watches.length} · show`}
-      </button>
+      </Button>
       {open &&
         watches.map((w) => (
           <div key={w.name} style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
             <Row title={w.lastLine || w.command} onClick={() => getThreadActions()?.openThread(w.threadId)}>
               <span style={{ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 <span style={TITLE}>{w.name}</span>
-                <span style={{ fontFamily: MONO, fontSize: 10, color: w.status === "fail" ? "var(--tone-amber)" : "var(--text-faint)" }}>
+                <span style={{ fontFamily: READING, fontSize: 10, color: w.status === "fail" ? "var(--tone-amber)" : "var(--text-faint)" }}>
                   {" "}
                   {watchSummary(w, now)}
                 </span>
-                <span style={{ fontFamily: MONO, fontSize: 10, color: "var(--text-faint)" }}> · {threads.find((t) => t.id === w.threadId)?.title ?? "a closed thread"}</span>
+                <span style={{ fontFamily: READING, fontSize: 10, color: "var(--text-faint)" }}> · {threads.find((t) => t.id === w.threadId)?.title ?? "a closed thread"}</span>
               </span>
             </Row>
             <ArmButton
@@ -796,7 +794,7 @@ const WAITS_PILL: CSSProperties = {
   flex: "none",
   borderRadius: 11,
   padding: "1px 8px",
-  fontFamily: MONO,
+  fontFamily: READING,
   fontSize: 10,
   fontWeight: 600,
   background: "var(--tone-amber)",
@@ -844,7 +842,7 @@ function Lanes({
                   </span>
                 )}
                 <span style={{ ...TITLE, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{lane.name}</span>
-                <span style={{ fontFamily: MONO, fontSize: 10, color: "var(--text-faint)", flex: "none" }}>{lane.project}</span>
+                <span style={{ fontFamily: READING, fontSize: 10, color: "var(--text-faint)", flex: "none" }}>{lane.project}</span>
               </span>
               {line && (
                 <span style={{ fontSize: 11.5, color: "var(--text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -885,7 +883,7 @@ function LiveNow({ rows, digests }: { rows: Thread[]; digests: ThreadDigest[] })
             </span>
             <span style={{ minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               <span style={TITLE}>{t.title}</span>
-              <span style={{ fontFamily: MONO, fontSize: 10, color: "var(--text-faint)" }}>
+              <span style={{ fontFamily: READING, fontSize: 10, color: "var(--text-faint)" }}>
                 {" "}
                 {threadRepoName(t.workingDir)}
               </span>
@@ -929,7 +927,7 @@ function BetweenThreads({ recent }: { recent: RecentPost[] }) {
       {recent.map(({ post, to, t }) => (
         <div key={`${to.id}-${post.id}`} style={ROW}>
           <span style={{ minWidth: 0, flex: 1 }}>
-            <span style={{ fontFamily: MONO, fontSize: 10, color: "var(--text-faint)" }}>
+            <span style={{ fontFamily: READING, fontSize: 10, color: "var(--text-faint)" }}>
               {post.from} → {to.title}
             </span>{" "}
             <span style={{ color: "var(--text-secondary)" }}>{post.text}</span>
@@ -1036,7 +1034,7 @@ function Listening({ active, servers }: { active: boolean; servers: readonly Dev
             <span style={{ flex: "none", display: "flex", alignItems: "center" }}>
               <span style={{ width: 7, height: 7, borderRadius: "50%", background: dotColor }} />
             </span>
-            <span style={{ fontFamily: MONO, fontSize: 10, color: "var(--text-faint)", flex: "none" }}>{hit.source}</span>
+            <span style={{ fontFamily: READING, fontSize: 10, color: "var(--text-faint)", flex: "none" }}>{hit.source}</span>
             <span style={{ color: "var(--text-secondary)", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{hit.url}</span>
             <span style={ROW_META}>{label}</span>
           </div>

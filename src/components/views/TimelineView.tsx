@@ -43,14 +43,14 @@ import type { SurfaceAnchorProvider } from "../../surfaces/page-api";
 import { toTimelinePoints, tradeKey, isoToMillis } from "../../lib/viewStore";
 import type { TimelinePoints, ViewMeta, ViewRow, ViewSpec } from "../../lib/viewStore";
 
-const MONO = "var(--font-mono)";
+const UI = "var(--font-ui)";
 
 /** surfaces.css tokens as canvas literals. */
 const TONE = {
   text: "#b4b4b4", // --dim (canvas — cannot read a CSS var)
   dim2: "#888888", // --dim2
   line: "#242424", // grid — a step under --line so the band fill stays quiet
-  font: "10px 'JetBrains Mono', 'Cascadia Code', 'SF Mono', Consolas, monospace",
+  font: "10px 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif",
 };
 
 /** How far the price scale extends below 0 — the band is
@@ -261,7 +261,7 @@ export default function TimelineView({ spec, rows, meta, hoverKey, onHover, heig
 
   if (points.xs.length === 0) {
     return (
-      <div style={{ padding: 24, fontFamily: MONO, fontSize: 11, color: "var(--text-dim)" }}>
+      <div style={{ padding: 24, fontFamily: UI, fontSize: 11, color: "var(--text-dim)" }}>
         no moments — a timeline expects rows with a time column and a price
       </div>
     );
@@ -313,7 +313,7 @@ function drawMarksAndSets(u: uPlot, pts: TimelinePoints, hoverIdx: number | null
   if (steps) {
     const bandTop = u.valToPos(0, "y", true);
     const bandBottom = u.bbox.top + u.bbox.height;
-    ctx.font = `${Math.round(9 * dpr)}px 'JetBrains Mono', 'Cascadia Code', 'SF Mono', Consolas, monospace`;
+    ctx.font = `${Math.round(9 * dpr)}px 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif`;
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
     let prev: string | null = null;

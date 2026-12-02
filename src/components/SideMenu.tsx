@@ -105,12 +105,12 @@ function useBandOpen(key: string, initial: boolean): [boolean, () => void] {
 const MENU_STYLE: CSSProperties = {
   width: 218,
   flex: "none",
-  background: "var(--bg-secondary)",
-  borderRight: "1px solid var(--border)",
+  // A sheet laid on the window, 8px in from its top, bottom and left edges.
+  margin: "8px 0 8px 8px",
   display: "flex",
   flexDirection: "column",
   overflow: "hidden",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 11.5,
 };
 
@@ -123,7 +123,7 @@ const DEST_ROW: CSSProperties = {
   background: "none",
   border: "none",
   color: "var(--text-secondary)",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 11.5,
   textAlign: "left",
   cursor: "pointer",
@@ -138,7 +138,7 @@ export function SideMenu({ route, repos }: { route: Route; repos: readonly RepoC
   const shown = useActiveTabArtifact();
 
   return (
-    <div style={MENU_STYLE}>
+    <div className="ksheet ksheet-glass" style={MENU_STYLE}>
       <div style={{ flex: 1, minHeight: 0, overflowY: "auto", paddingBottom: 8 }}>
         {/* ── Band 1: destinations ── */}
         <div style={{ paddingTop: 6 }}>
@@ -309,6 +309,7 @@ function DestRow({
 }) {
   const [hover, setHover] = useState(false);
   return (
+    // raw-button: a side-menu destination row (the whole row is the target)
     <button
       type="button"
       onClick={onClick}

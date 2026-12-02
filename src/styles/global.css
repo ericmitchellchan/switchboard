@@ -1,3 +1,9 @@
+/* The layer order is fixed here, first, because this is the first stylesheet
+   both entries import: every later file (Tailwind in surfaces.css, the button
+   set in buttons.css) then lands in the order a layout utility needs to beat a
+   component, and a component to beat the reset. */
+@layer theme, base, components, utilities;
+
 @font-face {
   font-family: 'JetBrains Mono';
   font-style: normal;
@@ -30,10 +36,9 @@
   src: url('../assets/fonts/JetBrainsMono-Bold.woff2') format('woff2');
 }
 
-/* THE READING FACE (2026-09-09, Eric's decision on the Ky-pass thread:
-   "Bundle IBM Plex Sans for page and doc bodies"). Ky's rule (CC-555): sans
-   for reading, mono for chrome — labels, counts, addresses, stamps, codes.
-   Bundled (latin subset, OFL — IBMPlexSans-LICENSE.txt beside the files), never
+/* THE INTERFACE FACE (first bundled 2026-09-09 for page and doc bodies, now
+   the face of the whole interface like Ky's: sans for everything a person
+   reads, mono only where the text is code). Bundled (latin subset, OFL — IBMPlexSans-LICENSE.txt beside the files), never
    fetched: the app must paint the same offline. */
 @font-face {
   font-family: 'IBM Plex Sans';
@@ -71,7 +76,7 @@
   /* THE KY PALETTE (SWIT-72, 2026-09-02). Values re-pointed onto Ky's current
      theme (ky-desktop global.css, the newer block: bg #0a0a0a · pane #141414 ·
      raised #1a1a1a · hover #242424 · line #2e2e2e / #1e1e1e · txt #ededed /
-     #b4b4b4 / #888888 · accent #7dd3a8). Our ramp has more steps than Ky's, so
+     #b4b4b4 / #888888; Ky's accent has since moved to blue, see --accent). Our ramp has more steps than Ky's, so
      the in-between values (#0f0f0f, #6e6e6e, #565656, #3a3a3a) are warm-grey
      interpolations that keep the ramp monotonic. NAMES are unchanged — every
      component references the name, and tokens are the one source of truth. */
@@ -98,10 +103,33 @@
   --text-muted: #888888;
   --text-dim: #6e6e6e;
   --text-faint: #565656;
-  /* Ky's accent family — the green is THE accent; the tones are the calm
-     four-hue set every coloured thing draws from. */
-  --accent: #7dd3a8;
-  --accent-dim: #3a6450;
+  /* THE ACCENT IS BLUE (Ky's, dark values). It fills ONE shape per view, the
+     main button, and marks what is live and selected. Green is no longer the
+     accent: it is for meanings (up, done, running, healthy), and those read
+     --accent-green or --up, never --accent. --accent is the older name every
+     existing screen reads; --acc is the button set's. Both hold the same
+     colour. The tones below are the calm four-hue set every coloured thing
+     draws from. */
+  --accent: #0a84ff;
+  --accent-dim: #1f4a7a;
+  --acc: #0a84ff;
+  --on-acc: #ffffff;
+  /* GLASS is the layer of controls above content: buttons, the capsule that
+     groups them, popovers, the tab row. Cards, lists, text and the terminal
+     stay flat. The window itself stays opaque. These are the material under
+     every control; the sheet tokens are the translucent surfaces that carry
+     them. Components: src/components/Buttons.tsx, styles: buttons.css. */
+  --glass-bg: rgba(255, 255, 255, 0.07);
+  --glass-bg-hover: rgba(255, 255, 255, 0.14);
+  --glass-bg-on: rgba(255, 255, 255, 0.2);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-border-on: rgba(255, 255, 255, 0.3);
+  --glass-hi: rgba(255, 255, 255, 0.14);
+  --glass-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  --glass-pop-bg: rgba(30, 30, 34, 0.72);
+  --sheet: rgba(24, 24, 26, 0.6);
+  --sheet-border: rgba(255, 255, 255, 0.09);
+  --sheet-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
   --tone-blue: #7ab8e8;
   --tone-violet: #a99cf0;
   --tone-rose: #e88a8a;
@@ -114,14 +142,26 @@
   --accent-blue-light: #9ccaee;
   --accent-yellow: #e8b765;
   --accent-red: #e88a8a;
+  /* THE FACES. The interface is one sans face, IBM Plex Sans, like Ky: buttons,
+     menus, tabs, titles, labels, lists, dialogs, the status bar, tooltips,
+     empty states and page chrome all read `--font-ui`. Mono is only for text
+     that IS code or must line up: the terminal and what mirrors it, code
+     blocks and inline code, diffs, logs, JSON, stack traces, file paths,
+     branch names, commit hashes, command lines, environment variable names,
+     ids and keys shown as literal values, and keyboard-shortcut hints. A
+     number in a column or a counter takes the sans face with tabular-nums,
+     not mono. When a use is not clearly one of those, it is interface. Every
+     mono use in a .ts or .tsx file carries a `mono: <reason>` marker, which
+     src/styles/fontFamily.test.ts enforces. Weights: only 400, 500, 600 and
+     700 are bundled, so nothing asks for another. */
+  --font-ui: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', 'Cascadia Code', 'SF Mono', monospace;
-  /* The reading face: the ✦ page's and the markdown doc's BODIES, Ky's sans.
-     Named `--font-reading`, NOT `--font-sans`: surfaces.css pins a Tailwind
-     `--font-sans` for project pages under its own @theme, and an unlayered
-     `--font-sans` here would silently re-font every Lodestar page (the
-     decision covered page and doc bodies, nothing else). Chrome stays
-     `--font-mono`. */
-  --font-reading: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* The reading face is the interface face, kept as a name so the pages and
+     documents that already read it keep working. Named `--font-reading`, NOT
+     `--font-sans`: surfaces.css pins a Tailwind `--font-sans` for project
+     pages under its own @theme, and an unlayered `--font-sans` here would
+     silently re-font every project page. */
+  --font-reading: var(--font-ui);
   /* THE TYPE SCALE (SWIT-116, 2026-10-03 — Eric adopted Ky's as is: 13px body,
      16px docs, an 11px floor in both faces). Size + line height per token;
      face, weight, tracking and case live beside them in src/lib/typeScale.ts,
@@ -174,10 +214,18 @@
   to { transform: translateX(0); opacity: 1; }
 }
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+/* The universal reset lives in @layer base. Unlayered, its `margin: 0;
+   padding: 0` would beat every layered rule (an unlayered declaration wins over
+   a layered one), cancelling the padding and margins of the button set's
+   components and of every Tailwind spacing utility on the project pages.
+   Layered, it still zeroes an element nothing else styles, and anything in
+   components or utilities overrides it. */
+@layer base {
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
 }
 
 html, body, #root {
@@ -186,7 +234,7 @@ html, body, #root {
   overflow: hidden;
   background-color: var(--bg-primary);
   color: var(--text-primary);
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
 }
 
 ::-webkit-scrollbar {
@@ -274,7 +322,7 @@ html, body, #root {
   padding: 0 3px;
   background: none;
   border: none;
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   font-size: 11px;
   line-height: 1;
   color: var(--text-faint);

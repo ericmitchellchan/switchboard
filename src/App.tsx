@@ -189,6 +189,7 @@ import { NewThreadDialog } from "./components/NewThreadDialog";
 import { DocView } from "./components/kb/DocView";
 import { ExplorerView } from "./components/ExplorerView";
 import { BackButton } from "./components/BackButton";
+import { Button } from "./components/Buttons";
 import { ThreadsScreen } from "./components/ThreadsScreen";
 import { ProjectView } from "./components/ProjectView";
 import { findSurface } from "./surfaces/registry";
@@ -2988,7 +2989,6 @@ export default function App() {
             justifyContent: "center",
             padding: 24,
             textAlign: "center",
-            fontFamily: "var(--font-mono)",
             fontSize: 11,
             color: "var(--text-dim)",
           }}
@@ -4140,10 +4140,10 @@ function EmptyWorkspaceNote() {
         gap: 16,
       }}
     >
-      <span style={{ fontFamily: "var(--font-mono)", fontSize: 14, color: "var(--text-dim)" }}>
+      <span style={{ fontSize: 14, color: "var(--text-dim)" }}>
         No sessions open
       </span>
-      <span style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--text-faint)" }}>
+      <span style={{ fontSize: 12, color: "var(--text-faint)" }}>
         Press Ctrl+T to open a new terminal
       </span>
     </div>
@@ -4252,28 +4252,16 @@ class ScreenErrorBoundary extends Component<BoundaryProps, BoundaryState> {
             ...this.props.fallbackStyle,
           }}
         >
-          <span style={{ fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--text-secondary)" }}>
+          <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>
             This screen crashed.
           </span>
+          {/* mono: the error text is a literal message */}
           <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--text-dim)", maxWidth: 480, textAlign: "center" }}>
             {String(this.state.error)}
           </span>
-          <button
-            type="button"
-            onClick={() => this.setState({ error: null })}
-            style={{
-              fontFamily: "var(--font-mono)",
-              fontSize: 11,
-              color: "var(--text-primary)",
-              background: "var(--bg-active)",
-              border: "1px solid var(--border-subtle)",
-              borderRadius: 4,
-              padding: "4px 10px",
-              cursor: "pointer",
-            }}
-          >
+          <Button kind="standard" onClick={() => this.setState({ error: null })}>
             Retry
-          </button>
+          </Button>
         </div>
       );
     }
@@ -4310,6 +4298,7 @@ function KnowledgeBaseScreen({ active, doc, menuHidden }: { active: boolean; doc
           gap: 6,
           padding: "0 14px",
           borderBottom: "1px solid var(--border)",
+          // mono: the breadcrumb is a file path
           fontFamily: "var(--font-mono)",
           fontSize: 11.5,
           color: "var(--text-dim)",
@@ -4347,7 +4336,6 @@ function KnowledgeBaseScreen({ active, doc, menuHidden }: { active: boolean; doc
               alignItems: "center",
               justifyContent: "center",
               gap: 8,
-              fontFamily: "var(--font-mono)",
               fontSize: 11,
               color: "var(--text-dim)",
             }}

@@ -105,16 +105,23 @@ describe("the type scale", () => {
       const spec = TYPE_SCALE[name];
       expect(T[name].fontSize).toBe(`var(--t-${spec.css}-size)`);
       expect(T[name].lineHeight).toBe(`var(--t-${spec.css}-line)`);
-      expect(T[name].fontFamily).toBe(spec.face === "mono" ? "var(--font-mono)" : "var(--font-reading)");
+      expect(T[name].fontFamily).toBe(spec.face === "mono" ? "var(--font-mono)" : "var(--font-ui)");
       expect(T[name].fontWeight).toBe(spec.weight);
     }
   });
 
-  it("nothing is under the 11px floor, in either face — and both faces reach it", () => {
+  it("nothing is under the 11px floor, in either face — and the floor is reached", () => {
     const specs = Object.values(TYPE_SCALE);
     for (const spec of specs) expect(spec.size).toBeGreaterThanOrEqual(TYPE_FLOOR_PX);
     expect(specs.some((s) => s.face === "reading" && s.size === TYPE_FLOOR_PX)).toBe(true);
-    expect(specs.some((s) => s.face === "mono" && s.size === TYPE_FLOOR_PX)).toBe(true);
+  });
+
+  it("only the mono token is mono; counters and metrics take tabular figures in the interface face", () => {
+    const mono = (Object.keys(TYPE_SCALE) as TypeTokenName[]).filter((n) => TYPE_SCALE[n].face === "mono");
+    expect(mono).toEqual(["mono"]);
+    for (const name of ["label", "metric", "metricLg"] as const) {
+      expect(T[name].fontVariantNumeric, name).toBe("tabular-nums");
+    }
   });
 
   it("Ky's anchors: body 13, docs 16, kicker uppercase, the label tracked", () => {

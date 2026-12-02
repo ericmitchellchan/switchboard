@@ -11,10 +11,10 @@
 import type { CSSProperties } from "react";
 import { factItems, type Fact } from "../../lib/facts";
 
-const MONO = "var(--font-mono)";
+const UI = "var(--font-ui)";
 
 const LABEL: CSSProperties = {
-  fontFamily: MONO,
+  fontFamily: UI,
   fontSize: 9.5,
   textTransform: "uppercase",
   letterSpacing: "0.08em",

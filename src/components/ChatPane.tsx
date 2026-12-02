@@ -17,6 +17,7 @@
 
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { MarkdownBody, MarkdownDocStyles } from "./kb/MarkdownDoc";
+import { Button, ButtonGroup } from "./Buttons";
 import { T } from "../lib/typeScale";
 import { readClaudeTranscript } from "../lib/ipc";
 import {
@@ -150,17 +151,6 @@ const COLUMN: CSSProperties = {
   gap: 10,
 };
 
-const QUIET_LINK: CSSProperties = {
-  ...T.caption,
-  background: "none",
-  border: "none",
-  padding: 0,
-  color: "var(--text-muted)",
-  textDecoration: "underline",
-  textUnderlineOffset: 2,
-  cursor: "pointer",
-};
-
 interface ChatPaneProps {
   sessionId: string;
   target: ChatTarget;
@@ -247,26 +237,18 @@ export function ChatPane({ sessionId, target, visible }: ChatPaneProps) {
       }}
     >
       <MarkdownDocStyles />
-      <button
-        type="button"
-        onClick={() => setChatViewEnabled(false)}
-        title="Show the live terminal under this chat (the setting applies to every thread)"
-        style={{
-          ...T.caption,
-          position: "absolute",
-          top: 8,
-          right: 14,
-          zIndex: 1,
-          background: "var(--bg-active)",
-          border: "1px solid var(--border)",
-          borderRadius: 6,
-          padding: "2px 8px",
-          color: "var(--text-secondary)",
-          cursor: "pointer",
-        }}
-      >
-        terminal
-      </button>
+      {/* In a capsule, not alone: a lone glass button is see-through, and this
+          one floats over scrolling text. The capsule blurs what is behind it. */}
+      <ButtonGroup className="kgroup-sm absolute top-2 right-3.5 z-1">
+        <Button
+          kind="quiet"
+          size="sm"
+          onClick={() => setChatViewEnabled(false)}
+          title="Show the live terminal under this chat (the setting applies to every thread)"
+        >
+          terminal
+        </Button>
+      </ButtonGroup>
       <div ref={scrollerRef} onScroll={onScroll} onClick={onPaneClick} style={SCROLLER}>
         <div ref={columnRef} style={COLUMN}>
           {truncated && (
@@ -274,9 +256,9 @@ export function ChatPane({ sessionId, target, visible }: ChatPaneProps) {
               {windowBytes < CHAT_WINDOW_MAX ? (
                 <>
                   Earlier messages are not loaded ·{" "}
-                  <button type="button" style={QUIET_LINK} onClick={loadEarlier}>
+                  <Button kind="quiet" size="sm" onClick={loadEarlier}>
                     load earlier
-                  </button>
+                  </Button>
                 </>
               ) : (
                 "Earlier messages are in the terminal"
@@ -321,9 +303,9 @@ function StatusLine({ working, waiting, error }: { working: boolean; waiting: bo
     return (
       <div style={{ ...base, color: "var(--tone-amber)" }}>
         Claude may be waiting on you in the terminal.
-        <button type="button" style={{ ...QUIET_LINK, color: "var(--tone-amber)" }} onClick={() => setChatViewEnabled(false)}>
+        <Button kind="quiet" size="sm" onClick={() => setChatViewEnabled(false)}>
           open terminal
-        </button>
+        </Button>
       </div>
     );
   }
@@ -440,6 +422,7 @@ function Fold({
 }) {
   return (
     <div>
+      {/* raw-button: a whole clickable row (label, detail, state) that expands its body, not an action with a word on it */}
       <button
         type="button"
         onClick={onToggle}
@@ -481,25 +464,17 @@ function Fold({
 /** The way back in, drawn over the terminal while the chat view is off. */
 export function ChatChip() {
   return (
-    <button
-      type="button"
-      onClick={() => setChatViewEnabled(true)}
-      title="Read this thread as a chat (the setting applies to every thread)"
-      style={{
-        ...T.caption,
-        position: "absolute",
-        top: 8,
-        right: 14,
-        zIndex: 5,
-        background: "var(--bg-active)",
-        border: "1px solid var(--border)",
-        borderRadius: 6,
-        padding: "2px 8px",
-        color: "var(--text-secondary)",
-        cursor: "pointer",
-      }}
-    >
-      chat
-    </button>
+    // In a capsule for the same reason as the "terminal" control above: it
+    // floats over the live terminal, and the capsule blurs what is behind it.
+    <ButtonGroup className="kgroup-sm absolute top-2 right-3.5 z-5">
+      <Button
+        kind="quiet"
+        size="sm"
+        onClick={() => setChatViewEnabled(true)}
+        title="Read this thread as a chat (the setting applies to every thread)"
+      >
+        chat
+      </Button>
+    </ButtonGroup>
   );
 }

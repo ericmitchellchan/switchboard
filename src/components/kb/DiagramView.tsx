@@ -39,6 +39,7 @@ import {
 import type { Transform } from "../../lib/diagramZoom";
 import { parseDiagramMeta } from "../../lib/diagramMeta";
 import { log } from "../../lib/logger";
+import { Button, ButtonGroup, GroupSeparator } from "../Buttons";
 
 type MermaidApi = typeof import("mermaid").default;
 
@@ -77,7 +78,7 @@ const ROOT_STYLE: CSSProperties = {
   height: "100%",
   display: "flex",
   flexDirection: "column",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
 };
 
 const TOOLBAR_STYLE: CSSProperties = {
@@ -91,18 +92,6 @@ const TOOLBAR_STYLE: CSSProperties = {
   background: "var(--bg-secondary)",
   fontSize: 11,
   color: "var(--text-muted)",
-};
-
-const BTN_STYLE: CSSProperties = {
-  fontFamily: "var(--font-mono)",
-  fontSize: 11,
-  lineHeight: "18px",
-  padding: "0 8px",
-  background: "transparent",
-  color: "var(--text-secondary)",
-  border: "1px solid var(--border-subtle)",
-  borderRadius: 4,
-  cursor: "pointer",
 };
 
 const STRIP_STYLE: CSSProperties = {
@@ -270,18 +259,19 @@ export function DiagramView({ path, content }: { path: string; content: string }
           {docName}
         </span>
         <span style={{ flex: 1 }} />
-        <button type="button" style={BTN_STYLE} onClick={() => zoomAtCenter(1 / BUTTON_ZOOM_STEP)} title="Zoom out">
-          −
-        </button>
-        <span style={{ minWidth: 38, textAlign: "center", color: "var(--text-secondary)" }}>
-          {Math.round(transform.scale * 100)}%
-        </span>
-        <button type="button" style={BTN_STYLE} onClick={() => zoomAtCenter(BUTTON_ZOOM_STEP)} title="Zoom in">
-          +
-        </button>
-        <button type="button" style={BTN_STYLE} onClick={() => setTransform(IDENTITY)} title="Reset pan/zoom">
-          {"⟲"}
-        </button>
+        <ButtonGroup className="kgroup-sm">
+          <Button kind="quiet" size="sm" onClick={() => zoomAtCenter(1 / BUTTON_ZOOM_STEP)} title="Zoom out">
+            −
+          </Button>
+          <span className="kgroup-step">{Math.round(transform.scale * 100)}%</span>
+          <Button kind="quiet" size="sm" onClick={() => zoomAtCenter(BUTTON_ZOOM_STEP)} title="Zoom in">
+            +
+          </Button>
+          <GroupSeparator />
+          <Button kind="quiet" size="sm" onClick={() => setTransform(IDENTITY)} title="Reset pan/zoom">
+            {"⟲"}
+          </Button>
+        </ButtonGroup>
       </div>
 
       {/* Verification status strip — dim mono line; --accent-yellow ONLY for

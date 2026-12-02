@@ -36,6 +36,7 @@ import {
 import { STATUS_CONFIGS } from "../lib/statusConfig";
 import { ThreadLaneEditor, ThreadRowMenu, ThreadTitleEditor, threadMenuItems } from "./ThreadRowMenu";
 import { useThreadProject } from "./ThreadsSection";
+import { Button } from "./Buttons";
 
 /** Dead rows use the EXITED status colour — read from statusConfig, the
  *  single source of truth, so a palette change lands here too. */
@@ -53,7 +54,7 @@ const ROOT_STYLE: CSSProperties = {
   display: "flex",
   flexDirection: "column",
   overflow: "hidden",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
 };
 
 const HEAD_STYLE: CSSProperties = {
@@ -76,7 +77,7 @@ const FILTER_STYLE: CSSProperties = {
   borderRadius: 4,
   padding: "3px 8px",
   color: "var(--text-primary)",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 11,
   outline: "none",
 };
@@ -92,22 +93,9 @@ const ROW_STYLE: CSSProperties = {
   borderBottom: "1px solid var(--border-subtle)",
   boxShadow: "none",
   color: "var(--text-secondary)",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 11.5,
   textAlign: "left",
-  cursor: "pointer",
-};
-
-const CHIP_STYLE: CSSProperties = {
-  flex: "none",
-  fontSize: 9,
-  border: "1px solid var(--border-subtle)",
-  borderRadius: 4,
-  padding: "1px 6px",
-  color: "var(--text-muted)",
-  whiteSpace: "nowrap",
-  background: "none",
-  fontFamily: "var(--font-mono)",
   cursor: "pointer",
 };
 
@@ -157,13 +145,15 @@ export function ThreadsScreen({
     <div style={ROOT_STYLE}>
       <div style={HEAD_STYLE}>
         <span style={{ color: "var(--text-secondary)", fontWeight: 600 }}>threads</span>
-        <Tab label="active" count={activeList.length} on={tab === "active"} onClick={() => setTab("active")} />
-        <Tab
-          label="archived"
-          count={archivedList.length}
-          on={tab === "archived"}
-          onClick={() => setTab("archived")}
-        />
+        <div className="ktabs ktabs-flush" role="tablist">
+          <Tab label="active" count={activeList.length} on={tab === "active"} onClick={() => setTab("active")} />
+          <Tab
+            label="archived"
+            count={archivedList.length}
+            on={tab === "archived"}
+            onClick={() => setTab("archived")}
+          />
+        </div>
         <span>
           {rows.length === source.length ? "" : `${rows.length} of ${source.length}`}
         </span>
@@ -251,29 +241,14 @@ function Tab({
   on: boolean;
   onClick: () => void;
 }) {
-  const [hover, setHover] = useState(false);
   return (
+    // raw-button: a tab of the set's own `ktab` shape, which is a class on the element and not a component
     <button
       type="button"
       role="tab"
       aria-selected={on}
       onClick={onClick}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      style={{
-        background: "none",
-        border: "none",
-        borderBottom: on ? "2px solid var(--text-secondary)" : "2px solid transparent",
-        padding: "2px 2px 1px",
-        fontFamily: "var(--font-mono)",
-        fontSize: 11.5,
-        color: on
-          ? "var(--text-primary)"
-          : hover
-            ? "var(--text-secondary)"
-            : "var(--text-dim)",
-        cursor: "pointer",
-      }}
+      className={`ktab${on ? " is-on" : ""}`}
     >
       {label} <span style={{ color: "var(--text-dim)" }}>{count}</span>
     </button>
@@ -401,28 +376,24 @@ function HistoryRow({
           flex: "none",
           width: 56,
           textAlign: "right",
-          fontSize: 9.5,
+          fontSize: 11,
           color: "var(--text-dim)",
         }}
       >
         {archived ? "archived" : booting ? "booting…" : live ? "live" : "dead"}
       </span>
-      <button
-        type="button"
+      <Button
+        kind={archived || (dead && !booting) ? "standard" : "quiet"}
+        size="sm"
         onClick={(e) => {
           e.stopPropagation();
           if (booting && !archived) return;
           activateRow();
         }}
-        style={{
-          ...CHIP_STYLE,
-          color: archived || (dead && !booting) ? "var(--text-primary)" : "var(--text-muted)",
-          borderColor:
-            archived || (dead && !booting) ? "var(--text-secondary)" : "var(--border-subtle)",
-        }}
+        className="shrink-0"
       >
         {archived ? "unarchive" : booting ? "⟳ booting…" : dead ? "⟳ revive" : "open"}
-      </button>
+      </Button>
       {/* The `⋯` menu — the SAME items the rail's rows carry (Decision 2).
           The bare `×` that used to sit here is gone: Delete lives in the menu
           and asks first. */}
@@ -458,7 +429,7 @@ function CenteredNote({ children }: { children: ReactNode }) {
         alignItems: "center",
         justifyContent: "center",
         gap: 8,
-        fontFamily: "var(--font-mono)",
+        fontFamily: "var(--font-ui)",
         fontSize: 11,
         color: "var(--text-dim)",
         padding: 24,

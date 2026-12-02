@@ -58,16 +58,16 @@ const processor = unified()
 // Doc typography = Ky's KB reader (`ky-desktop/src/styles/global.css`
 // `.doc-md`, 2026-09-09) in our tokens: a real heading hierarchy (H2 carries
 // a hairline), dash bullets, amber inline code on the deepest ground, accent
-// links, bordered tables with a raised header row; the body is the READING
-// face (IBM Plex Sans, `--font-reading`), tables and code stay mono — Ky's
-// split. Plain CSS in a scoped <style> block — the repo has
+// links, bordered tables with a raised header row; the body and the tables are
+// the interface face (IBM Plex Sans, `--font-ui`, tabular figures in a table),
+// and only code stays mono. Plain CSS in a scoped <style> block — the repo has
 // no Tailwind and no CSS-modules pipeline, and element selectors (the
 // markdown HTML is generated, not JSX) need real CSS.
 const DOC_CSS = `
 .kb-doc {
   max-width: 72ch;
   padding: 18px 24px 48px;
-  font-family: var(--font-reading);
+  font-family: var(--font-ui);
   font-size: 13px;
   line-height: 1.7;
   color: var(--text-primary);
@@ -105,6 +105,7 @@ const DOC_CSS = `
 .kb-doc h1 a, .kb-doc h2 a, .kb-doc h3 a,
 .kb-doc h4 a, .kb-doc h5 a, .kb-doc h6 a { color: inherit; text-decoration: none; font-weight: inherit; }
 .kb-doc code {
+  /* mono: inline code */
   font-family: var(--font-mono);
   font-size: 0.9em;
   color: var(--tone-amber);
@@ -114,6 +115,7 @@ const DOC_CSS = `
   padding: 0.08em 0.34em;
 }
 .kb-doc pre {
+  /* mono: code blocks */
   font-family: var(--font-mono);
   background: var(--bg-secondary);
   border: 1px solid var(--border);
@@ -134,7 +136,8 @@ const DOC_CSS = `
 .kb-doc table {
   border-collapse: collapse;
   margin: 1.2em 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
   font-size: 0.88em;
   display: block;
   overflow-x: auto;

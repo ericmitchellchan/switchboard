@@ -8,6 +8,7 @@ import { getThreadActions, unpreparedThreadReason, useThreadsView } from "../lib
 import { navigate, getNavState } from "../lib/route";
 import { log } from "../lib/logger";
 import { Icon } from "./icons";
+import { Button, IconButton } from "./Buttons";
 
 interface SessionHeaderProps {
   session: Session;
@@ -127,8 +128,9 @@ export function DevServerOffer({
           : {}),
       }}
     >
-      <button
-        type="button"
+      <Button
+        kind="standard"
+        size="sm"
         onClick={take}
         // The verb matters: this does NOT hand the URL to a browser. It frames
         // the running app in the panel beside the shell that started it, which
@@ -142,32 +144,7 @@ export function DevServerOffer({
               `likely to be an app. The others are listed under +.`
             : "")
         }
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 5,
-          fontFamily: "var(--font-mono)",
-          fontSize: compact ? 9 : 10,
-          lineHeight: 1,
-          padding: compact ? "2px 5px" : "3px 7px",
-          background: "var(--bg-active)",
-          border: "1px solid var(--border-subtle)",
-          borderRadius: 3,
-          // Framed, the chip has to be READ, not merely noticed: it is the only
-          // way to reach the preview, and Eric walked past it. Primary text is
-          // the affordance saying "I am a control", not decoration.
-          color: framed ? "var(--text-primary)" : "var(--text-secondary)",
-          cursor: "pointer",
-          maxWidth: 240,
-          overflow: "hidden",
-          whiteSpace: "nowrap",
-        }}
-        onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-primary)")}
-        onMouseLeave={(e) =>
-          (e.currentTarget.style.color = framed
-            ? "var(--text-primary)"
-            : "var(--text-secondary)")
-        }
+        className="max-w-60 overflow-hidden"
       >
         {/* The globe is the localhost artifact's own mark (shared icon module),
             so the chip carries the same sign as the thing it opens. */}
@@ -180,25 +157,13 @@ export function DevServerOffer({
         {extras > 0 && (
           <span style={{ color: "var(--text-dim)", flex: "none" }}>{`+${extras}`}</span>
         )}
-      </button>
-      <span
-        role="button"
-        aria-label="Dismiss preview offer"
-        title="Not now"
+      </Button>
+      <IconButton
+        icon="close"
+        size="sm"
+        label="Dismiss preview offer"
         onClick={() => clearDevServerOffer(session.id)}
-        style={{
-          fontFamily: "var(--font-mono)",
-          fontSize: compact ? 10 : 11,
-          lineHeight: 1,
-          padding: "0 3px",
-          color: "var(--text-faint)",
-          cursor: "pointer",
-        }}
-        onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-secondary)")}
-        onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-faint)")}
-      >
-        ×
-      </span>
+      />
     </span>
   );
 }
@@ -219,37 +184,24 @@ export function DevServerOffer({
  *
  *  Subscribes on its own (useThreadsView) so SessionHeader's memo comparator
  *  needs no new prop — a store change re-renders this child directly. */
-function PrepChip({ sessionId, compact }: { sessionId: string; compact: boolean }) {
+function PrepChip({ sessionId }: { sessionId: string; compact: boolean }) {
   const view = useThreadsView();
   const hit = unpreparedThreadReason(sessionId, view.threads, view.launched, view.prepared);
   if (!hit) return null;
   return (
-    <button
-      type="button"
+    <Button
+      kind="standard"
+      size="sm"
       onClick={() => getThreadActions()?.relaunchWithPageTools(hit.threadId)}
       title={
         `${hit.reason}\n\n` +
         (hit.dropped ? "Or click to relaunch" : "Relaunch") +
         ` this thread's claude with page tools — the conversation resumes via --resume.`
       }
-      style={{
-        fontFamily: "var(--font-mono)",
-        fontSize: compact ? 9 : 10,
-        lineHeight: 1,
-        padding: compact ? "2px 5px" : "3px 7px",
-        background: "transparent",
-        border: "1px solid var(--border-subtle)",
-        borderRadius: 3,
-        color: "var(--text-dim)",
-        cursor: "pointer",
-        whiteSpace: "nowrap",
-        flex: "none",
-      }}
-      onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-secondary)")}
-      onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-dim)")}
+      className="shrink-0"
     >
       {hit.dropped ? "page tools dropped" : "no page — plain shell"}
-    </button>
+    </Button>
   );
 }
 
@@ -275,7 +227,7 @@ export const SessionHeader = memo(function SessionHeader({ session, compact }: S
       <div style={{ display: "flex", alignItems: "center", gap: compact ? 6 : 10 }}>
         <span
           style={{
-            fontFamily: "var(--font-mono)",
+            fontFamily: "var(--font-ui)",
             fontSize: compact ? 10 : 11,
             color: cfg.color,
             fontWeight: 600,
@@ -309,7 +261,7 @@ export const SessionHeader = memo(function SessionHeader({ session, compact }: S
               />
               <span
                 style={{
-                  fontFamily: "var(--font-mono)",
+                  fontFamily: "var(--font-ui)",
                   fontSize: compact ? 9 : 10,
                   color: repoColor,
                   opacity: 0.7,
@@ -324,7 +276,7 @@ export const SessionHeader = memo(function SessionHeader({ session, compact }: S
         )}
         <span
           style={{
-            fontFamily: "var(--font-mono)",
+            fontFamily: "var(--font-ui)",
             fontSize: compact ? 10 : 11,
             color: "var(--text-secondary)",
           }}
@@ -341,6 +293,7 @@ export const SessionHeader = memo(function SessionHeader({ session, compact }: S
       {!compact && (
         <div
           style={{
+            // mono: the session's working directory, a path
             fontFamily: "var(--font-mono)",
             fontSize: 9.5,
             color: "var(--text-dim)",

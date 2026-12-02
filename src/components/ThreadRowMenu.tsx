@@ -134,11 +134,8 @@ const MENU_STYLE: CSSProperties = {
   zIndex: 240,
   minWidth: 156,
   padding: "4px 0",
-  background: "var(--bg-active)",
-  border: "1px solid var(--border)",
-  borderRadius: 6,
-  boxShadow: "0 10px 30px rgba(0,0,0,0.55)",
-  fontFamily: "var(--font-mono)",
+  overflow: "hidden",
+  fontFamily: "var(--font-ui)",
   fontSize: 11.5,
   outline: "none",
 };
@@ -153,7 +150,7 @@ const ITEM_STYLE: CSSProperties = {
   border: "none",
   boxShadow: "none",
   color: "var(--text-secondary)",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 11.5,
   textAlign: "left",
   cursor: "pointer",
@@ -336,6 +333,7 @@ export function ThreadRowMenu({
               // null-but-inside, hence the containment test).
               if (!e.currentTarget.contains(e.relatedTarget as Node | null)) close();
             }}
+            className="kpop"
             style={{ ...MENU_STYLE, top: pos.top, left: pos.left, width: MENU_WIDTH }}
           >
             {items.map((item, i) => (
@@ -488,7 +486,7 @@ export function ThreadTitleEditor({
         borderRadius: 3,
         padding: "1px 5px",
         color: "var(--text-primary)",
-        fontFamily: "var(--font-mono)",
+        fontFamily: "var(--font-ui)",
         fontSize: "inherit",
         outline: "none",
         ...style,
@@ -637,7 +635,7 @@ export function ThreadLaneEditor({
           borderRadius: 3,
           padding: "1px 5px",
           color: "var(--text-primary)",
-          fontFamily: "var(--font-mono)",
+          fontFamily: "var(--font-ui)",
           fontSize: "inherit",
           outline: "none",
           ...style,
@@ -655,6 +653,7 @@ export function ThreadLaneEditor({
               e.stopPropagation();
             }}
             onClick={(e) => e.stopPropagation()}
+            className="kpop"
             style={{ ...MENU_STYLE, top: pos.top, left: pos.left, width: pos.width }}
           >
             {error && (

@@ -1,6 +1,7 @@
 import { Component } from "react";
 import type { ErrorInfo, ReactNode } from "react";
 import { log } from "../lib/logger";
+import { Button } from "./Buttons";
 
 // THE LAST BOUNDARY — "the window is never black".
 //
@@ -86,7 +87,7 @@ export class RootErrorBoundary extends Component<Props, State> {
           padding: 24,
           background: "var(--bg-primary, #0f0f0f)",
           color: "var(--text-primary, #ededed)",
-          fontFamily: "var(--font-mono, ui-monospace, monospace)",
+          fontFamily: "var(--font-ui, system-ui, sans-serif)",
         }}
       >
         <span style={{ fontSize: 14 }}>Switchboard hit an error while starting.</span>
@@ -108,6 +109,8 @@ export class RootErrorBoundary extends Component<Props, State> {
             overflow: "auto",
             margin: 0,
             padding: 12,
+            // mono: the error text and its stack trace
+            fontFamily: "var(--font-mono, ui-monospace, monospace)",
             fontSize: 11,
             lineHeight: 1.5,
             textAlign: "left",
@@ -122,25 +125,14 @@ export class RootErrorBoundary extends Component<Props, State> {
           {describe(error)}
         </pre>
         <div style={{ display: "flex", gap: 10 }}>
-          <button type="button" onClick={this.reload} style={BUTTON_STYLE}>
+          <Button kind="main" onClick={this.reload}>
             Reload
-          </button>
-          <button type="button" onClick={this.resetWorkspace} style={BUTTON_STYLE}>
+          </Button>
+          <Button kind="standard" onClick={this.resetWorkspace}>
             Clear saved workspace and reload
-          </button>
+          </Button>
         </div>
       </div>
     );
   }
 }
-
-const BUTTON_STYLE = {
-  padding: "6px 14px",
-  fontFamily: "inherit",
-  fontSize: 12,
-  color: "var(--text-primary, #ededed)",
-  background: "var(--bg-secondary, #141414)",
-  border: "1px solid var(--border, #2e2e2e)",
-  borderRadius: 4,
-  cursor: "pointer",
-} as const;

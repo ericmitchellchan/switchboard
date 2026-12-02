@@ -20,7 +20,7 @@ import { navigate } from "../lib/route";
 import { Fold } from "./kb/PageBlock";
 
 const HEADER_TEXT: CSSProperties = {
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 9.5,
   textTransform: "uppercase",
   letterSpacing: 1,
@@ -38,7 +38,7 @@ const ROW: CSSProperties = {
   border: "none",
   boxShadow: "none",
   color: "var(--text-secondary)",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 11.5,
   textAlign: "left",
   cursor: "pointer",
@@ -70,7 +70,7 @@ export function LanesSection({ route }: { route: Route }) {
             style={{
               padding: "4px 12px 1px",
               color: "var(--text-muted)",
-              fontFamily: "var(--font-mono)",
+              fontFamily: "var(--font-ui)",
               fontSize: 10.5,
               whiteSpace: "nowrap",
               overflow: "hidden",
@@ -114,6 +114,7 @@ function LaneRow({
   const total = waitingTotal(waiting);
   const words = laneWaitsLabel(waiting);
   return (
+    // raw-button: a side-menu destination row (the whole row is the target and it carries a count)
     <button
       type="button"
       onClick={() => navigate({ screen: "lane", project: lane.project, lane: lane.name })}
@@ -130,7 +131,7 @@ function LaneRow({
     >
       <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{lane.name}</span>
       {total > 0 && (
-        <span title={words ?? undefined} style={{ flex: "none", fontSize: 9.5, color: "var(--text-dim)", whiteSpace: "nowrap" }}>
+        <span title={words ?? undefined} style={{ flex: "none", fontSize: 11, color: "var(--text-dim)", whiteSpace: "nowrap" }}>
           · {total}
         </span>
       )}

@@ -37,6 +37,7 @@ import { artifactIdentity } from "../lib/panelStore";
 import { navigate } from "../lib/route";
 import { ArtifactBody } from "./kb/ArtifactBody";
 import { BackButton } from "./BackButton";
+import { Button } from "./Buttons";
 
 const ROOT_STYLE: CSSProperties = {
   flex: 1,
@@ -44,7 +45,7 @@ const ROOT_STYLE: CSSProperties = {
   display: "flex",
   flexDirection: "column",
   overflow: "hidden",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
 };
 
 const HEAD_STYLE: CSSProperties = {
@@ -59,17 +60,6 @@ const HEAD_STYLE: CSSProperties = {
   color: "var(--text-dim)",
   whiteSpace: "nowrap",
   overflow: "hidden",
-};
-
-const CRUMB_BTN_STYLE: CSSProperties = {
-  background: "none",
-  border: "none",
-  padding: 0,
-  fontFamily: "var(--font-mono)",
-  fontSize: 11.5,
-  cursor: "pointer",
-  overflow: "hidden",
-  textOverflow: "ellipsis",
 };
 
 export function ExplorerView({
@@ -116,25 +106,25 @@ export function ExplorerView({
         <BackButton />
         {project ? (
           <>
-            <button
-              type="button"
-              style={{ ...CRUMB_BTN_STYLE, color: "var(--text-secondary)", fontWeight: 600 }}
+            <Button
+              kind="quiet"
+              size="sm"
               onClick={closeFile}
               title={`Close file — back to ${project}`}
             >
               {project}
-            </button>
+            </Button>
             {dirSegments.map((seg, i) => (
               <span key={`${i}-${seg}`} style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
                 <span>/</span>
-                <button
-                  type="button"
-                  style={{ ...CRUMB_BTN_STYLE, color: "var(--text-dim)" }}
+                <Button
+                  kind="quiet"
+                  size="sm"
                   onClick={closeFile}
                   title={`Close file — back to ${project}`}
                 >
                   {seg}
-                </button>
+                </Button>
               </span>
             ))}
             {fileName !== undefined && (
@@ -223,6 +213,7 @@ function SourcePre({ content }: { content: string }) {
       style={{
         margin: 0,
         padding: "14px 18px",
+        // mono: a file's own source text
         fontFamily: "var(--font-mono)",
         fontSize: 11,
         lineHeight: 1.6,
@@ -250,7 +241,7 @@ function CenteredNote({ children }: { children: ReactNode }) {
         alignItems: "center",
         justifyContent: "center",
         gap: 8,
-        fontFamily: "var(--font-mono)",
+        fontFamily: "var(--font-ui)",
         fontSize: 11,
         color: "var(--text-dim)",
         padding: 24,

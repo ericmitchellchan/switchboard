@@ -120,6 +120,7 @@ import { useDirtyKeys } from "../lib/editor";
 import { STATUS_CONFIGS } from "../lib/statusConfig";
 import { ArtifactPicker } from "./ArtifactPicker";
 import { Icon } from "./icons";
+import { Button, ButtonGroup, IconButton } from "./Buttons";
 import { PulsingDot } from "./PulsingDot";
 import { ArtifactSurface } from "./kb/ArtifactSurface";
 
@@ -159,23 +160,12 @@ const HEAD_STYLE: CSSProperties = {
   gap: 6,
   padding: "0 10px 0 12px",
   borderBottom: "1px solid var(--border)",
+  // mono: the header crumbs are a file path
   fontFamily: "var(--font-mono)",
   fontSize: 11.5,
   color: "var(--text-dim)",
   whiteSpace: "nowrap",
   overflow: "hidden",
-};
-
-const ACTION_STYLE: CSSProperties = {
-  flex: "none",
-  background: "none",
-  border: "none",
-  padding: "0 2px",
-  fontFamily: "var(--font-mono)",
-  fontSize: 11.5,
-  lineHeight: 1,
-  color: "var(--text-dim)",
-  cursor: "pointer",
 };
 
 /** Tab strip — one row of artifact tabs plus the `+`.
@@ -309,8 +299,8 @@ function TabStrip({
                   : isHovered
                     ? "var(--text-secondary)"
                     : "var(--text-muted)",
-                fontFamily: "var(--font-mono)",
-                fontSize: 10.5,
+                fontFamily: "var(--font-ui)",
+                fontSize: 11,
                 fontWeight: isActive ? 600 : 400,
                 fontStyle: isPreview ? "italic" : "normal",
                 cursor: "pointer",
@@ -384,28 +374,13 @@ function TabStrip({
           );
         })}
       </div>
-      <button
-        type="button"
+      <IconButton
+        icon="plus"
+        size="sm"
         onClick={onAdd}
-        title="Open another artifact"
-        aria-label="Open another artifact"
-        style={{
-          flex: "none",
-          width: 24,
-          background: "none",
-          border: "none",
-          borderLeft: "1px solid var(--border)",
-          fontFamily: "var(--font-mono)",
-          fontSize: 13,
-          lineHeight: 1,
-          color: "var(--text-dim)",
-          cursor: "pointer",
-        }}
-        onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-primary)")}
-        onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-dim)")}
-      >
-        +
-      </button>
+        label="Open another artifact"
+        className="shrink-0 self-center mx-1"
+      />
     </div>
   );
 }
@@ -818,19 +793,18 @@ export function ArtifactPanel({
           {/* PREVIEW BACK (SWIT-47) — the preview tab replaced something; step
               back to it. Rendered only while the active tab IS the preview and
               there is somewhere to go, so it is never a dead affordance. */}
+          <ButtonGroup aria-label="Panel actions" className="shrink-0">
           {artifact !== null &&
             headPreviewIdentity === artifactIdentity(artifact) &&
             previewBackAvail && (
-              <button
-                type="button"
+              <Button
+                kind="quiet"
+                size="sm"
                 onClick={() => sessionId && goPreviewBack(sessionId)}
                 title="Back to the artifact this preview replaced"
-                style={ACTION_STYLE}
-                onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-primary)")}
-                onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-dim)")}
               >
                 ←
-              </button>
+              </Button>
             )}
           {/* SETS (SWIT-79, Ky's set tabs): `⧉ N` folds every tab of the
               active tab's kind into ONE set tab (rendered only while there
@@ -838,60 +812,52 @@ export function ArtifactPanel({
               restores them. Words, not narration: the count is the whole
               label, the tooltip says what the click does. */}
           {!isSet && foldable >= 2 && (
-            <button
-              type="button"
+            <Button
+              kind="quiet"
+              size="sm"
               onClick={() => foldActiveKind(sessionId)}
               title={`Fold the ${foldable} ${setNounFor(artifact.kind, foldable)} into one tab — step through them with ← → ([ ])`}
               aria-label={`Fold ${foldable} tabs into one set`}
-              style={ACTION_STYLE}
-              onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-primary)")}
-              onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-dim)")}
             >
               ⧉ {foldable}
-            </button>
+            </Button>
           )}
           {isSet && (
-            <button
-              type="button"
+            <Button
+              kind="quiet"
+              size="sm"
               onClick={() => unfoldSetAt(sessionId, state.artifacts.indexOf(artifact))}
               title="Split into one tab per item"
-              style={ACTION_STYLE}
-              onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-primary)")}
-              onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-dim)")}
             >
               split
-            </button>
+            </Button>
           )}
           {/* SIDE SWAP (SWIT-33) — Ky's SplitView "Swap", here: flips THIS
               TAB's panel to the other side of the pane tree. Per tab, kept
               with the workspace. Shown for every artifact kind — the side is
               the tab's, not the artifact's. */}
-          <button
-            type="button"
+          <Button
+            kind="quiet"
+            size="sm"
             onClick={() => togglePanelSide(sessionId)}
             title={onLeft ? "Move the panel to the right" : "Move the panel to the left"}
-            style={ACTION_STYLE}
-            onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-primary)")}
-            onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-dim)")}
           >
             ⇄ {onLeft ? "right" : "left"}
-          </button>
+          </Button>
           {/* PROMOTE TO TAB (increment H, Decision 2) — the panel's escape
               hatch. It MOVES the session to the tab bar (park → commit →
               release, App side), so at no point are there two views of it;
               this tab strip loses the tab in the same gesture. Only ever shown
               for a session artifact, and only when App is there to do it. */}
           {isSession && canHostTerminals && (
-            <button
-              type="button"
+            <Button
+              kind="quiet"
+              size="sm"
               onClick={() => promotePanelTerminal(artifact.sessionId)}
               title={`Move ${title} to the tab bar — same session, same scrollback, full width`}
-              style={ACTION_STYLE}
-              onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-primary)")}
-              onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-dim)")}
             >
               promote to tab
-            </button>
+            </Button>
           )}
           {/* `→ thread` NOW APPLIES TO A LIVE SHELL TOO (2026-08-02). Eric put
               a `pnpm dev` in the panel beside a claude thread and asked the
@@ -902,8 +868,9 @@ export function ArtifactPanel({
               session: one is a second live view, the other is what `promote to
               tab` already does. */}
           {canReference && (
-          <button
-            type="button"
+          <Button
+            kind="quiet"
+            size="sm"
             onClick={sendReference}
             disabled={!canSend}
             title={
@@ -911,18 +878,9 @@ export function ArtifactPanel({
                 ? `Type “${reference}” into the terminal — you press Enter`
                 : "No terminal session to type into"
             }
-            style={{
-              ...ACTION_STYLE,
-              opacity: canSend ? 1 : 0.35,
-              cursor: canSend ? "pointer" : "default",
-            }}
-            onMouseEnter={(e) => {
-              if (canSend) e.currentTarget.style.color = "var(--text-primary)";
-            }}
-            onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-dim)")}
           >
             → thread
-          </button>
+          </Button>
           )}
           {!isSession && artifact.kind !== "view" && !isSet && (
           <>
@@ -932,8 +890,10 @@ export function ArtifactPanel({
               discoverable entry point (this button and the status bar's).
               A VIEW never floats (SWIT-50 review): its pins + keep resolve
               through the thread record, which the PiP webview does not load. */}
-          <button
-            type="button"
+          <Button
+            kind="quiet"
+            size="sm"
+            pressed={isPoppedOut}
             onClick={() => {
               // Floating an artifact ends the full view first (SWIT-54): the
               // panel left behind shows the placeholder at its normal size.
@@ -949,97 +909,56 @@ export function ArtifactPanel({
                   ? `Bring ${title} back into the panel`
                   : `Show ${title} in the floating window`
             }
-            style={{
-              ...ACTION_STYLE,
-              color: isPoppedOut ? "var(--text-primary)" : "var(--text-dim)",
-              opacity: canPopOut ? 1 : 0.35,
-              cursor: canPopOut ? "pointer" : "default",
-            }}
-            onMouseEnter={(e) => {
-              if (canPopOut) e.currentTarget.style.color = "var(--text-primary)";
-            }}
-            onMouseLeave={(e) =>
-              (e.currentTarget.style.color = isPoppedOut ? "var(--text-primary)" : "var(--text-dim)")
-            }
           >
             {isPoppedOut ? "↙ back" : "↗ float"}
-          </button>
+          </Button>
           {/* "view" is already excluded by the float gate above. */}
           {artifact.kind !== "localhost" && artifact.kind !== "page" && (
             // OPEN FULL is an ICON now (increment G, Decision 5) — the `open`
             // mark from the shared module, which already means "go to it" in
             // the thread row menu. The words were the widest thing in a 36px
             // header on a 260px panel; the affordance is not.
-            <button
-              type="button"
-              onClick={openFull}
-              title={`Open ${title} full width`}
-              aria-label={`Open ${title} full width`}
-              style={{ ...ACTION_STYLE, display: "flex", alignItems: "center", padding: "0 3px" }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-primary)")}
-              onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-dim)")}
-            >
-              <Icon name="open" size={12} />
-            </button>
+            <IconButton icon="open" size="sm" label={`Open ${title} full width`} onClick={openFull} />
           )}
           </>
           )}
           {/* SWIT-107: a PROJECT view never floats (the view rule above) but it
               does have a full-width screen — the project route's `view`. */}
           {artifact.kind === "view" && artifact.project !== undefined && (
-            <button
-              type="button"
-              onClick={openFull}
-              title={`Open ${title} full width`}
-              aria-label={`Open ${title} full width`}
-              style={{ ...ACTION_STYLE, display: "flex", alignItems: "center", padding: "0 3px" }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-primary)")}
-              onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-dim)")}
-            >
-              <Icon name="open" size={12} />
-            </button>
+            <IconButton icon="open" size="sm" label={`Open ${title} full width`} onClick={openFull} />
           )}
           {/* FULL VIEW (SWIT-54) — maximize the PANEL over the workspace
               (table columns, wireframes and docs at full width, pins and
               comments live). A property of the panel, not the artifact, so it
               renders for every kind — sessions included. Esc restores. */}
-          <button
-            type="button"
+          <IconButton
+            icon={maximized ? "restore" : "maximize"}
+            size="sm"
+            label={maximized ? "restore the panel — or Esc" : "full view — Esc returns"}
             onClick={() => togglePanelMaximized(sessionId)}
-            title={maximized ? "restore the panel — or Esc" : "full view — Esc returns"}
-            aria-label={maximized ? "Restore the panel" : "Panel full view"}
-            style={{ ...ACTION_STYLE, display: "flex", alignItems: "center", padding: "0 3px" }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-primary)")}
-            onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-dim)")}
-          >
-            <Icon name={maximized ? "restore" : "maximize"} size={12} />
-          </button>
+          />
           {/* The ✦ page has no × anywhere (SWIT-48): it cannot close, and a
               button that silently refuses is a dead affordance. Ctrl+Shift+P
               still hides the whole panel. */}
           {artifact.kind !== "page" && (
-          <button
-            type="button"
+          <IconButton
+            icon="close"
+            size="sm"
             // The header `×` acts on the ACTIVE tab, and for a session that
             // means the guard, not a silent kill — same entry point the strip's
             // own `×` uses. (`closePanel` is exactly `closeArtifactAt` on the
             // active index, which is what this now spells out.)
             onClick={() => closeTabAt(state.artifacts.indexOf(artifact))}
-            title={
+            label={
               isSession
                 ? `Close ${title} — asks what to do with the process`
                 : state.artifacts.length > 1
                   ? `Close ${title} (Ctrl+Shift+P hides the panel)`
                   : "Close panel (Ctrl+Shift+P)"
             }
-            aria-label="Close artifact"
-            style={{ ...ACTION_STYLE, fontSize: 13, padding: "0 2px 2px" }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-primary)")}
-            onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-dim)")}
-          >
-            ×
-          </button>
+          />
           )}
+          </ButtonGroup>
         </header>
 
         {/* Body by kind — the SAME components the screens render, through the
@@ -1054,13 +973,9 @@ export function ArtifactPanel({
             <CenteredNote>
               showing in the floating window
               <br />
-              <button
-                type="button"
-                onClick={clearPoppedOutArtifact}
-                style={{ ...ACTION_STYLE, marginTop: 8, color: "var(--text-secondary)" }}
-              >
+              <Button kind="standard" onClick={clearPoppedOutArtifact} className="mt-2">
                 ↙ bring it back
-              </button>
+              </Button>
             </CenteredNote>
           </div>
         ) : isSession ? (
@@ -1132,7 +1047,7 @@ function CenteredNote({ children }: { children: ReactNode }) {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        fontFamily: "var(--font-mono)",
+        fontFamily: "var(--font-ui)",
         fontSize: 11,
         color: "var(--text-dim)",
         padding: 24,

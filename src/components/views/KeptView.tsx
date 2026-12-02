@@ -37,7 +37,7 @@ type ViewArtifact = Extract<Artifact, { kind: "view" }>;
 
 const ERROR_STYLE: CSSProperties = {
   padding: 24,
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 11,
   color: "var(--text-dim)",
   lineHeight: 1.6,

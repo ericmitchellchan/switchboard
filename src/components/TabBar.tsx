@@ -9,7 +9,7 @@ import type { Route, Session } from "../types";
 import { PulsingDot } from "./PulsingDot";
 import { STATUS_CONFIGS } from "../lib/statusConfig";
 import { tabRepoSuffix } from "../lib/tabLabel";
-import { Icon } from "./icons";
+import { Button, ButtonGroup, IconButton } from "./Buttons";
 import { TodosButton } from "./BacklogPanel";
 import { noteTitleEditor } from "../lib/threadStore";
 import { navigate } from "../lib/route";
@@ -98,34 +98,19 @@ export function TopBar({
           flexShrink: 0,
         }}
       >
-        <button
-          type="button"
-          onClick={onToggleSideMenu}
-          title="Toggle side menu (Ctrl+Shift+B)"
-          style={{
-            background: "none",
-            border: "none",
-            padding: 0,
-            fontFamily: "var(--font-mono)",
-            fontSize: 12.5,
-            fontWeight: 700,
-            color: "var(--text-primary)",
-            letterSpacing: "0.02em",
-            cursor: "pointer",
-          }}
-        >
+        <Button kind="quiet" onClick={onToggleSideMenu} title="Toggle side menu (Ctrl+Shift+B)">
           SWITCHBOARD
-        </button>
+        </Button>
         {waitingCount > 0 && (
           <span
             style={{
-              fontSize: 10,
+              fontSize: 11,
               fontWeight: 700,
               color: "var(--bg-secondary)",
               backgroundColor: "var(--accent-yellow)",
               borderRadius: 4,
               padding: "1px 5px",
-              fontFamily: "var(--font-mono)",
+              fontFamily: "var(--font-ui)",
             }}
           >
             {waitingCount}
@@ -144,7 +129,7 @@ export function TopBar({
           minWidth: 0,
           overflow: "hidden",
           whiteSpace: "nowrap",
-          fontFamily: "var(--font-mono)",
+          fontFamily: "var(--font-ui)",
           fontSize: 12,
         }}
       >
@@ -165,22 +150,26 @@ export function TopBar({
         {/* SWIT-64 — Ky's placement: the personal to-do list lives at the
             right end of the top bar, on every screen. */}
         <TodosButton defaultProject={backlogDefaultProject} projectOptions={backlogProjects} />
-        {panelOpen && onTogglePanelSide && (
-          <TextAction
-            label={`⇄ ${panelSide === "left" ? "right" : "left"}`}
-            title={`Move the artifact panel to the ${panelSide === "left" ? "right" : "left"} side of this tab`}
-            onClick={onTogglePanelSide}
-          />
-        )}
-        {onFloat && (
-          <TextAction
-            label="float"
-            title="Open or close the floating always-on-top window (Ctrl+Shift+O)"
-            onClick={onFloat}
-          />
-        )}
-        {onPanelButton && (
-          <PanelButton onClick={onPanelButton} open={panelOpen} toggles={panelToggleAvailable} />
+        {(onTogglePanelSide || onFloat || onPanelButton) && (
+          <ButtonGroup aria-label="Window actions">
+            {panelOpen && onTogglePanelSide && (
+              <TextAction
+                label={`⇄ ${panelSide === "left" ? "right" : "left"}`}
+                title={`Move the artifact panel to the ${panelSide === "left" ? "right" : "left"} side of this tab`}
+                onClick={onTogglePanelSide}
+              />
+            )}
+            {onFloat && (
+              <TextAction
+                label="float"
+                title="Open or close the floating always-on-top window (Ctrl+Shift+O)"
+                onClick={onFloat}
+              />
+            )}
+            {onPanelButton && (
+              <PanelButton onClick={onPanelButton} open={panelOpen} toggles={panelToggleAvailable} />
+            )}
+          </ButtonGroup>
         )}
       </div>
     </div>
@@ -250,27 +239,15 @@ function Breadcrumb({
 /** SWIT-108: `<lane> /` in place of `Thread /` for a thread in a lane — the
  *  lane's name is the link to its page (requirement 2.1). */
 function LaneCrumb({ lane }: { lane: LaneRef }) {
-  const [hover, setHover] = useState(false);
   return (
-    <button
-      type="button"
+    <Button
+      kind="quiet"
+      size="sm"
       onClick={() => navigate({ screen: "lane", project: lane.project, lane: lane.name })}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
       title={`Open the lane ${lane.name} (${lane.project})`}
-      style={{
-        background: "none",
-        border: "none",
-        padding: 0,
-        fontFamily: "var(--font-mono)",
-        fontSize: 12,
-        color: hover ? "var(--text-primary)" : "var(--text-dim)",
-        cursor: "pointer",
-        whiteSpace: "nowrap",
-      }}
     >
       {lane.name} /
-    </button>
+    </Button>
   );
 }
 
@@ -321,7 +298,7 @@ function SessionName({
           if (e.key === "Escape") setEditing(false);
         }}
         style={{
-          fontFamily: "var(--font-mono)",
+          fontFamily: "var(--font-ui)",
           fontSize: 12,
           color: "var(--text-primary)",
           backgroundColor: "var(--border-subtle)",
@@ -360,28 +337,10 @@ function TextAction({
   title: string;
   onClick: () => void;
 }) {
-  const [hover, setHover] = useState(false);
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      title={title}
-      style={{
-        background: hover ? "var(--bg-elevated)" : "transparent",
-        border: "none",
-        borderRadius: 4,
-        padding: "4px 8px",
-        fontFamily: "var(--font-mono)",
-        fontSize: 10.5,
-        color: hover ? "var(--text-primary)" : "var(--text-muted)",
-        cursor: "pointer",
-        transition: "background-color 0.15s ease, color 0.15s ease",
-      }}
-    >
+    <Button kind="quiet" onClick={onClick} title={title}>
       {label}
-    </button>
+    </Button>
   );
 }
 
@@ -398,41 +357,10 @@ function PanelButton({
   open: boolean;
   toggles: boolean;
 }) {
-  const [hover, setHover] = useState(false);
   const title = open
     ? "Hide the artifact panel (Ctrl+Shift+P)"
     : toggles
       ? "Show the artifact panel (Ctrl+Shift+P)"
       : "Open an artifact in the panel — Ctrl+Shift+P toggles it once something is open";
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      title={title}
-      aria-label={title}
-      aria-pressed={open}
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        width: 24,
-        height: 24,
-        padding: 0,
-        borderRadius: 4,
-        border: "none",
-        background: open
-          ? "var(--bg-active)"
-          : hover
-            ? "var(--bg-elevated)"
-            : "transparent",
-        color: open || hover ? "var(--text-primary)" : "var(--text-muted)",
-        cursor: "pointer",
-        transition: "background-color 0.15s ease, color 0.15s ease",
-      }}
-    >
-      <Icon name="panel" size={14} />
-    </button>
-  );
+  return <IconButton icon="panel" label={title} pressed={open} onClick={onClick} />;
 }

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import type { SearchAddon } from "@xterm/addon-search";
+import { Button } from "./Buttons";
 
 interface SearchBarProps {
   searchAddon: SearchAddon;
@@ -77,6 +78,7 @@ export function SearchBar({ searchAddon, onClose }: SearchBarProps) {
 
   return (
     <div
+      className="kpop"
       style={{
         position: "absolute",
         top: 8,
@@ -84,12 +86,9 @@ export function SearchBar({ searchAddon, onClose }: SearchBarProps) {
         display: "flex",
         alignItems: "center",
         gap: 4,
-        backgroundColor: "var(--bg-active)",
-        border: "1px solid var(--border)",
-        borderRadius: 6,
         padding: "4px 6px",
         zIndex: 10,
-        fontFamily: "var(--font-mono)",
+        fontFamily: "var(--font-ui)",
         fontSize: 11,
       }}
     >
@@ -101,7 +100,7 @@ export function SearchBar({ searchAddon, onClose }: SearchBarProps) {
         placeholder="Find..."
         style={{
           width: 160,
-          fontFamily: "var(--font-mono)",
+          fontFamily: "var(--font-ui)",
           fontSize: 11,
           color: "var(--text-primary)",
           backgroundColor: "var(--bg-primary)",
@@ -114,7 +113,7 @@ export function SearchBar({ searchAddon, onClose }: SearchBarProps) {
       {matchLabel && (
         <span
           style={{
-            fontSize: 10,
+            fontSize: 11,
             color: matchCount && matchCount.resultCount > 0 ? "var(--text-muted)" : "var(--accent-red)",
             minWidth: 42,
             textAlign: "center",
@@ -123,54 +122,15 @@ export function SearchBar({ searchAddon, onClose }: SearchBarProps) {
           {matchLabel}
         </span>
       )}
-      <button
-        onClick={findPrev}
-        title="Previous (Shift+Enter)"
-        style={{
-          background: "none",
-          border: "none",
-          cursor: "pointer",
-          fontFamily: "var(--font-mono)",
-          fontSize: 12,
-          color: "var(--text-muted)",
-          padding: "1px 4px",
-          borderRadius: 3,
-        }}
-      >
+      <Button kind="quiet" size="sm" onClick={findPrev} title="Previous (Shift+Enter)" aria-label="Previous match">
         {"\u2191"}
-      </button>
-      <button
-        onClick={findNext}
-        title="Next (Enter)"
-        style={{
-          background: "none",
-          border: "none",
-          cursor: "pointer",
-          fontFamily: "var(--font-mono)",
-          fontSize: 12,
-          color: "var(--text-muted)",
-          padding: "1px 4px",
-          borderRadius: 3,
-        }}
-      >
+      </Button>
+      <Button kind="quiet" size="sm" onClick={findNext} title="Next (Enter)" aria-label="Next match">
         {"\u2193"}
-      </button>
-      <button
-        onClick={handleClose}
-        title="Close (Escape)"
-        style={{
-          background: "none",
-          border: "none",
-          cursor: "pointer",
-          fontFamily: "var(--font-mono)",
-          fontSize: 11,
-          color: "var(--text-dim)",
-          padding: "1px 4px",
-          borderRadius: 3,
-        }}
-      >
+      </Button>
+      <Button kind="quiet" size="sm" onClick={handleClose} title="Close (Escape)" aria-label="Close search">
         {"\u2715"}
-      </button>
+      </Button>
     </div>
   );
 }

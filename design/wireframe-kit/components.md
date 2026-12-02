@@ -11,12 +11,17 @@ Ground rules that apply to every entry (conventions.md has the dated receipts):
 
 - Tokens are `src/styles/global.css` (shell) / `src/styles/surfaces.css` (surfaces).
   No new colour, ever. Status colours come from `statusConfig.ts` and mean status.
-- Two faces since 2026-09-09 (Eric: "Bundle IBM Plex Sans for page and doc bodies"),
-  Ky's split: `var(--font-reading)` (IBM Plex Sans, bundled) for BODIES — the ✦ page's
-  title/rows/turns/questions/input/button, the markdown doc, a stat card's label and
-  figure; `var(--font-mono)` (JetBrains Mono) for CHROME — bars, menus, trees, counts,
-  owner columns, addresses, stamps, wire text, tables, code. Hierarchy = size 9–17px,
-  weight 400–700, the zinc text ramp. Newsreader does not come across.
+- One interface face (Eric, 2026-12: "use sans like Ky … for all the font on Switchboard"):
+  `var(--font-ui)` (IBM Plex Sans, bundled in 400, 500, 600 and 700; `--font-reading` is its
+  alias) sets everything a person reads — buttons, menus, tabs, bars, trees, titles,
+  labels, rows, dialogs, the ✦ page, the markdown doc, a stat card's label and figure.
+  `var(--font-mono)` (JetBrains Mono) is only for text that IS code or must line up:
+  the terminal, code, diffs, logs, JSON, file paths, branch names, hashes, command
+  lines, ids and keys shown as values, shortcut hints. A number that must not jump
+  takes the sans face with `font-variant-numeric: tabular-nums`. Where a line below
+  says "mono" for a label, a count or a stamp, it describes the earlier look; those are
+  sans now. Hierarchy = size 9–17px, weight 400–700, the zinc text ramp. Newsreader
+  does not come across.
 - Square where Ky is round: Ky's `rounded-lg` rows and `rounded-md` buttons become
   radius 0 (rows) / 3 (controls) / 4 (chips) — terminal-grade density, 1px hairlines.
 - Ky's `--accent` (mint) hover becomes `--text-primary`. Emphasis is white/zinc.
@@ -262,30 +267,50 @@ The ROW is the click target; nothing inside it is a second button except the res
 
 ## Button
 
-Three ranks. One primary per surface; when a second action feels important it is quiet.
+One button set, Ky's, drawn by `components/Buttons.tsx` and styled by
+`styles/buttons.css`. Same names and props as Ky's (`ky/components/Buttons.tsx`), so a
+part copied from Ky is a copy. Three kinds, and the kind says how much the button matters.
 
-- **Ky:** `ky/components/Buttons.tsx` — `PrimaryButton` `px-3 py-1 rounded-md
-  bg-accent text-[12px] font-semibold text-[#0f1115] hover:opacity-90
-  disabled:opacity-40`; `SecondaryButton` `px-3 py-1 rounded-md border border-txt-dim
-  text-[12px] text-txt hover:bg-bg-hover disabled:opacity-40`. Icon buttons:
-  `ky/main/Topbar.tsx` (~370–376) `h-7 w-7 rounded-md text-txt-faint hover:bg-bg-hover
-  hover:text-txt-dim`; `ky/chat/ChatTerminal.tsx` composer `+` (~1392) `w-7 h-7 rounded
-  text-[15px]`.
-- **Ours — primary:** Ky's PrimaryButton verbatim since 2026-09-09 — `--accent`
-  fill, text `--bg-primary` (near-black, as Ky's `#0f1115`), 12px weight 600, padding
-  `4px 12px`, radius 6, no border; hover `opacity: .9`; disabled `opacity: .4`. The
-  ✦ page's `Send decisions ▸` is this, and (SWIT-91) so is the confirm dialog's
-  confirm button — the same shape in `--tone-rose` fill when the action is
-  destructive.
-- **Ours — quiet:** transparent, 1px `--border-subtle`, `--text-secondary`, 11px,
-  padding `3px 10px`, radius 3; hover `--text-primary` + border `--text-secondary`;
-  disabled `opacity: .4`. Destructive quiet: text + border `--accent-red`.
-- **Ours — icon:** 24×24, radius 4, transparent; `--text-muted` → hover `--text-primary`
-  on `--bg-elevated`; "on" state `--text-primary` on `--bg-active` (TabBar PanelButton,
-  design-state.md). Text glyph 13–14px `line-height: 1`, or a 14px `icons.tsx` SVG.
-- **Ours — text link button** (a verb in a header or footer: `See all`, `earlier (3) ▸`,
-  `clear done`): no box at all — 9.5–10px `--text-dim` → `--text-primary` on hover,
-  padding 0. Ky: `TodoPanel.tsx` `clear done · N` (~95–101).
+- **Main:** the one thing the view is for. `--acc` fill, white text (`--on-acc`), a 28px
+  pill (32px at `size="lg"`), weight 600, a soft top highlight; hover `opacity: .9`.
+  **One per view** — the only accent-filled shape. When a second action feels important
+  it is standard, because two filled shapes on one screen say nothing. The ✦ page's
+  `Send decisions ▸` is this, and so is the confirm dialog's confirm button.
+- **Standard:** every other action that has a word. A glass pill: `--glass-bg`, a 1px
+  `--glass-border`, the inset highlight; hover `--glass-bg-hover`; pressed
+  (`pressed` sets `aria-pressed`) `--glass-bg-on` with `--glass-border-on`.
+- **Quiet:** low-stakes, inside a row or a sentence: no shape until hover.
+  `--text-secondary` text, the `--bg-hover` fill on hover. `size="sm"` (20px, 11px
+  type) is for an action inside a sentence, a chip or a dense row; it exists for all
+  three kinds.
+- **Icon button:** a 28px glass circle with a 15px stroked icon (`size="sm"` is 20px and
+  has no shape until hover, for a remove mark inside a chip or a row). **`label` is
+  required**: it is the tooltip and the accessible name, since there is no text. A
+  disabled button keeps its pointer events so its tooltip can still say why.
+- **The capsule** (`ButtonGroup`, with `GroupSeparator`): several buttons on one glass
+  shape, which blurs what is behind it. Buttons inside give up their own fill and
+  border (the main button keeps its accent). A capsule inside a capsule is one capsule:
+  the inner one drops its shape and its blur. The stepper (`Stepper`: previous,
+  "2 of 5", next), the refresh button (`RefreshButton`: an icon whose corner dot says
+  live, loading or paused) and the on/off `Switch` complete the set; `.kpop` is the
+  popover surface, `.kseg` a segmented switch and `.ktabs` a row of tabs.
+- **Rules.** Glass is the layer of controls above content: buttons, the capsule, popovers,
+  the tab row. Cards, lists, text and the terminal stay flat, and the window stays
+  opaque. The accent (`--accent` / `--acc`, `#0a84ff`) fills one shape per view and marks
+  what is live or selected; it is never the colour of a positive thing. **Green is for
+  meanings** (up, done, running, healthy) and reads `--accent-green` or `--up`, never the
+  accent. `className` is for layout only (`ml-auto`, `w-full`), never for restyling, and
+  `style` is not accepted. One focus ring (2px `--text-primary`, offset 2px) serves every
+  button and switch.
+- **Hand-made buttons fail the guard.** `lib/buttonGuard.test.ts` fails on a raw
+  `<button` in `components/`, `surfaces/`, `App.tsx` or `pip.tsx` unless the file is
+  `Buttons.tsx`, is listed with a reason in `buttonGuard.exempt.shell.ts` or
+  `buttonGuard.exempt.views.ts` (the files not yet moved; the lists only shrink), or the
+  line carries `raw-button: <reason>`. It also fails on a button-style constant of a
+  file's own (`BUTTON_STYLE`, `TOOL_BTN`). `kit.ts` holds no button style any more; a
+  button is `Buttons.tsx`, and a lone `×` or `+` is an `IconButton` with the `close` or
+  `plus` icon. Every kind and state is on one
+  screen at `?gallery=buttons` (Vite dev server).
 
 ## Input + textarea
 

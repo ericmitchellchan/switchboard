@@ -95,9 +95,9 @@ import {
 const THEME = {
   background: "#0f0f0f",
   foreground: "#ededed",
-  cursor: "#7dd3a8",
+  cursor: "#0a84ff",
   cursorAccent: "#0f0f0f",
-  selectionBackground: "rgba(125, 211, 168, 0.3)",
+  selectionBackground: "rgba(10, 132, 255, 0.3)",
   selectionForeground: "#ededed",
   black: "#1a1a1a",
   red: "#EF4444",
@@ -290,11 +290,13 @@ export function registerDisposeCleanup(fn: (sessionId: string) => void): void {
 // Module-level config for font settings — set once from App after config loads
 let terminalConfig = {
   fontSize: 13,
+  // mono: the terminal's own stack, set explicitly; xterm never reads the page's face
   fontFamily: "'JetBrains Mono', 'Cascadia Code', 'SF Mono', monospace",
 };
 
 export function setTerminalConfig(cfg: { fontSize?: number; fontFamily?: string }) {
   if (cfg.fontSize !== undefined) terminalConfig.fontSize = cfg.fontSize;
+  // mono: the terminal's font from the user's config, with a mono fallback
   if (cfg.fontFamily !== undefined) terminalConfig.fontFamily = `'${cfg.fontFamily}', 'Cascadia Code', 'SF Mono', monospace`;
 }
 

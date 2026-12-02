@@ -23,7 +23,7 @@ import {
   type DocHeading,
 } from "../../lib/docRail";
 
-const MONO = "var(--font-mono)";
+const UI = "var(--font-ui)";
 
 /** Collect the document's headings by their stamped anchors, in order,
  *  with their offsets from the DOC's top. */
@@ -171,6 +171,7 @@ export function DocTickRail({
           {ticks.map((t) => (
             <li key={t.key} style={{ height: 14, display: "flex", alignItems: "center", gap: 8, lineHeight: 1 }}>
               <span style={tickStyle(t)} />
+              {/* raw-button: a heading link in a 14px tick rail; the set's smallest button is 20px */}
               <button
                 type="button"
                 onClick={() => jump(t.key)}
@@ -185,8 +186,8 @@ export function DocTickRail({
                   background: "none",
                   border: "none",
                   padding: 0,
-                  fontFamily: MONO,
-                  fontSize: 10,
+                  fontFamily: UI,
+                  fontSize: 11,
                   lineHeight: 1,
                   color: t.active ? "var(--text-primary)" : "var(--text-dim)",
                   cursor: "pointer",
@@ -198,7 +199,7 @@ export function DocTickRail({
               </button>
               {t.pins > 0 && (
                 <span
-                  style={{ flex: "none", fontFamily: MONO, fontSize: 9, lineHeight: 1, color: "var(--tone-amber)" }}
+                  style={{ flex: "none", fontFamily: UI, fontSize: 9, lineHeight: 1, color: "var(--tone-amber)" }}
                   title={`${t.pins} ${t.pins === 1 ? "pin" : "pins"}`}
                 >
                   {"\u{1F4CC}"}

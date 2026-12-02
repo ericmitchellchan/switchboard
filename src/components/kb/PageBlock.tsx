@@ -18,9 +18,10 @@ import { useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { ago, statusTone, titleCase } from "../../lib/statusPill";
 import type { PillTone } from "../../lib/statusPill";
+import { Button } from "../Buttons";
+import { Icon } from "../icons";
 
-const MONO = "var(--font-mono)";
-const READING = "var(--font-reading)";
+const READING = "var(--font-ui)";
 
 const HEADER: CSSProperties = {
   display: "flex",
@@ -49,7 +50,7 @@ const NOTE: CSSProperties = {
   overflow: "hidden",
   textOverflow: "ellipsis",
   whiteSpace: "nowrap",
-  fontFamily: MONO,
+  fontFamily: READING,
   fontSize: 10,
   color: "var(--text-faint)",
 };
@@ -102,34 +103,15 @@ export function PageBlock({
       >
         <h2 style={TITLE}>
           {fold ? (
-            <button
-              type="button"
+            <Button
+              kind="quiet"
               onClick={fold.onToggle}
               aria-expanded={open}
               title={open ? "Fold this section" : "Unfold this section"}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                background: "none",
-                border: "none",
-                padding: 0,
-                font: "inherit",
-                color: "inherit",
-                cursor: "pointer",
-              }}
             >
-              <svg
-                width="8"
-                height="8"
-                viewBox="0 0 8 8"
-                aria-hidden
-                style={{ flex: "none", color: "var(--text-faint)", transform: open ? "rotate(90deg)" : undefined }}
-              >
-                <path d="M2.5 1 L6 4 L2.5 7" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              <Icon name="chevron-down" />
               {title}
-            </button>
+            </Button>
           ) : (
             title
           )}
@@ -159,7 +141,7 @@ export function ColumnHeads({ grid, labels }: { grid: CSSProperties; labels: rea
         columnGap: 11,
         borderBottom: "1px solid var(--border)",
         padding: "7px 0 5px",
-        fontFamily: MONO,
+        fontFamily: READING,
         fontSize: 9,
         textTransform: "uppercase",
         letterSpacing: "0.06em",
@@ -200,7 +182,7 @@ const PILL_BASE: CSSProperties = {
   whiteSpace: "nowrap",
   justifyContent: "center",
   borderRadius: 11,
-  fontFamily: MONO,
+  fontFamily: READING,
   fontSize: 10,
   fontWeight: 600,
   padding: "2px 8px",
@@ -208,7 +190,9 @@ const PILL_BASE: CSSProperties = {
 
 const PILL_TONE: Record<PillTone, CSSProperties> = {
   amber: { background: "var(--tone-amber)", color: "var(--bg-primary)" },
-  green: { background: "var(--accent)", color: "var(--bg-primary)" },
+  // The meaning token, not the accent: done, merged and decided stay green
+  // now that the accent is blue.
+  green: { background: "var(--accent-green)", color: "var(--bg-primary)" },
   blue: { background: "var(--tone-blue)", color: "var(--bg-primary)" },
   neutral: { background: "var(--bg-hover)", color: "var(--text-secondary)", border: "1px solid var(--border)" },
   dim: { background: "transparent", color: "var(--text-faint)", border: "1px solid var(--border)" },
@@ -228,7 +212,7 @@ export function StatusPill({ word, tone }: { word: string; tone?: PillTone }) {
   );
 }
 
-const AGE: CSSProperties = { whiteSpace: "nowrap", textAlign: "right", fontFamily: MONO, fontSize: 10, color: "var(--text-faint)" };
+const AGE: CSSProperties = { whiteSpace: "nowrap", textAlign: "right", fontFamily: READING, fontSize: 10, color: "var(--text-faint)" };
 
 /** A row's age, dim at the right, with the new dot in front of it when the
  *  row moved since the reader last looked (Ky's Age). */
@@ -242,50 +226,21 @@ export function Age({ at, isNew = false }: { at: string | null | undefined; isNe
   );
 }
 
-const FOLD_LINK: CSSProperties = {
-  display: "block",
-  width: "100%",
-  textAlign: "left",
-  background: "none",
-  border: "none",
-  padding: "6px 0",
-  fontFamily: MONO,
-  fontSize: 10,
-  color: "var(--text-faint)",
-  cursor: "pointer",
-};
-
 /** "N finished · show" / "hide" — the one row folded rows sit behind
  *  (Decided, Dropped, This turn's earlier turns). */
 export function Fold({ label, count, children }: { label: string; count: number; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <div>
-      <button type="button" className="page-textlink" onClick={() => setOpen((v) => !v)} style={FOLD_LINK}>
+      <Button kind="quiet" size="sm" className="w-full justify-start" onClick={() => setOpen((v) => !v)}>
         {open ? "hide" : `${count} ${label} · show`}
-      </button>
+      </Button>
       {open && children}
     </div>
   );
 }
 
-const TABS: CSSProperties = { display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: 16, borderBottom: "1px solid var(--border)", paddingTop: 4, marginBottom: 4 };
-
-function tabStyle(on: boolean): CSSProperties {
-  return {
-    marginBottom: -1,
-    padding: "4px 0 6px",
-    background: "none",
-    border: "none",
-    borderBottom: `1.5px solid ${on ? "var(--text-primary)" : "transparent"}`,
-    fontFamily: MONO,
-    fontSize: 10.5,
-    color: on ? "var(--text-primary)" : "var(--text-faint)",
-    whiteSpace: "nowrap",
-    flex: "none",
-    cursor: "pointer",
-  };
-}
+const TABS: CSSProperties = { display: "flex", paddingTop: 4, marginBottom: 4 };
 
 /** A block's filter by kind — one tab per present group, each with its own
  *  count (Ky's TypeTabs; our groups already include an aggregate `recent`
@@ -301,12 +256,22 @@ export function TypeTabs({
   onSelect: (id: string) => void;
 }) {
   return (
-    <div style={TABS} role="tablist">
-      {tabs.map((t) => (
-        <button key={t.id} type="button" role="tab" aria-selected={selected === t.id} onClick={() => onSelect(t.id)} style={tabStyle(selected === t.id)}>
-          {t.label} <span style={{ color: "var(--text-faint)" }}>{t.count}</span>
-        </button>
-      ))}
+    <div style={TABS}>
+      <div className="kseg" role="tablist">
+        {tabs.map((t) => (
+          // raw-button: a segmented-switch item (the set's own control for a filter inside a page), which needs role="tab"
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={selected === t.id}
+            className={selected === t.id ? "kseg-item is-on" : "kseg-item"}
+            onClick={() => onSelect(t.id)}
+          >
+            {t.label} <span style={{ color: "var(--text-faint)" }}>{t.count}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
