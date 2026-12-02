@@ -154,7 +154,11 @@ $json = $latest | ConvertTo-Json -Depth 5
     (New-Object System.Text.UTF8Encoding $false)
 )
 
-$firstByte = [System.IO.File]::ReadAllBytes($latestPath)[0]
+# Resolved to a full path, like the write above. A .NET call resolves a
+# relative path against the folder the PowerShell PROCESS started in, not the
+# folder the session has since moved to; run after a `cd`, the short path
+# pointed at a folder that does not exist and the release stopped here.
+$firstByte = [System.IO.File]::ReadAllBytes((Resolve-Path $latestPath).Path)[0]
 if ($firstByte -eq 0xEF) {
     Write-Error "latest.json still starts with a BOM - the updater will not parse it."
     exit 1
