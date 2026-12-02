@@ -441,7 +441,7 @@ export function ArtifactPanel({
     const isActive = i === state.activeIndex;
     const identity = artifactIdentity(a);
     const full = describeArtifact(a).title;
-    // The PREVIEW tab (SWIT-47) renders italic — the next plain open
+    // The PREVIEW tab renders italic — the next plain open
     // replaces it; double-click pins it (the VS Code gesture).
     const isPreview = identity === headPreviewIdentity;
     // `\n`-delimited on both ends so `kb-doc:a.md` cannot match inside
@@ -476,7 +476,7 @@ export function ArtifactPanel({
   // ── The "…" menu: what acts on the active tab and used to sit in a second
   // row of small buttons. Each entry keeps the condition it was shown under. ──
   const menu: PanelMenuItem[] = [
-    // SIDE SWAP (SWIT-33) — flips THIS TAB's panel to the other side of the
+    // SIDE SWAP — flips THIS TAB's panel to the other side of the
     // pane tree. Per tab, kept with the workspace; offered for every kind.
     {
       label: onLeft ? "Move to the right" : "Move to the left",
@@ -498,7 +498,7 @@ export function ArtifactPanel({
                 : `Show ${title} in the floating window`,
             disabled: !canPopOut,
             onSelect: () => {
-              // Floating a document ends the full view first (SWIT-54): the
+              // Floating a document ends the full view first: the
               // panel left behind shows the placeholder at its normal size.
               setPanelMaximized(sessionId, false);
               if (isPoppedOut) clearPoppedOutArtifact();
@@ -534,7 +534,7 @@ export function ArtifactPanel({
           },
         ]
       : []),
-    // OPEN FULL: documents with a full-width screen, and (SWIT-107) a PROJECT
+    // OPEN FULL: documents with a full-width screen, and a PROJECT
     // view's report; never the page, a local server, a thread's view or a set.
     ...((!isSession && artifact.kind !== "view" && !isSet && artifact.kind !== "localhost" && artifact.kind !== "page") ||
     (artifact.kind === "view" && artifact.project !== undefined)
@@ -610,11 +610,11 @@ export function ArtifactPanel({
           onPin={() => pinPreview(sessionId)}
           onClose={closeTabAt}
           onAdd={() => openArtifactPicker(sessionId)}
-          // PREVIEW BACK (SWIT-47) — the preview tab replaced something; step
+          // PREVIEW BACK — the preview tab replaced something; step
           // back to it. Offered only while the active tab IS the preview and
           // there is somewhere to go, so it is never a dead affordance.
           onBack={headPreviewIdentity === artifactIdentity(artifact) && previewBackAvail ? () => goPreviewBack(sessionId) : undefined}
-          // SETS (SWIT-79, Ky's set tabs): `⧉ N` folds every tab of the active
+          // SETS (Ky's set tabs): `⧉ N` folds every tab of the active
           // tab's kind into ONE set tab (offered only with two or more); on a
           // set, `split` restores them.
           fold={
@@ -627,7 +627,7 @@ export function ArtifactPanel({
               : undefined
           }
           onSplit={isSet ? () => unfoldSetAt(sessionId, state.artifacts.indexOf(artifact)) : undefined}
-          // FULL VIEW (SWIT-54) — maximize the PANEL over the workspace. A
+          // FULL VIEW — maximize the PANEL over the workspace. A
           // property of the panel, not the document, so it is offered for every
           // kind, shells included. Esc restores.
           maximized={maximized}

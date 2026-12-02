@@ -674,10 +674,10 @@ export function questionMarkerTitle(open: number, unsent: number): string | null
 }
 
 /** Home's Needs you row for a thread with decisions saved and not sent:
- *  `2 decisions unsent · send from the page` (ONE row per thread — the page
- *  is where the batch is sent; the row opens the thread). Pure. */
+ *  `2 decisions unsent · send from the panel` (ONE row per thread — the panel's
+ *  page is where the batch is sent; the row opens the thread). Pure. */
 export function unsentDecisionsLine(n: number): string {
-  return `${n} decision${n === 1 ? "" : "s"} unsent · send from the page`;
+  return `${n} decision${n === 1 ? "" : "s"} unsent · send from the panel`;
 }
 
 /** SWIT-77 review fix (F6): the `convention` answers in a batch — what the
@@ -1124,7 +1124,7 @@ export type AnswerNote = { kind: "success" | "error"; text: string };
  *  card shows it in place of the form; the page needs no note — the decided
  *  row IS the outcome. */
 export function answerSuccessNote(): AnswerNote {
-  return { kind: "success", text: "saved · send from the page" };
+  return { kind: "success", text: "saved · send from the panel" };
 }
 
 export function answerErrorNote(err: unknown): AnswerNote {
@@ -1146,7 +1146,7 @@ export function sendErrorNote(err: unknown): AnswerNote {
 /** Review of c178f2f, nit: Home's `not needed` SAVED — the card says so in
  *  place of its form until the poll takes it off Home. */
 export function dismissSuccessNote(): AnswerNote {
-  return { kind: "success", text: "not needed · off the page" };
+  return { kind: "success", text: "not needed · off the panel" };
 }
 
 /** SWIT-105: a `not needed` did not save — the question stays on the page

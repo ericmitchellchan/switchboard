@@ -5,7 +5,7 @@ import { createElement } from "react";
 import type { ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { PageSheet, pageTitleFor } from "./PageView";
+import { NoPanelYet, PageSheet, pageTitleFor } from "./PageView";
 import { EMPTY_PAGE, mergePage, setDecideNote } from "../../lib/pageStore";
 import type { PageFile } from "../../lib/pageStore";
 import { groupEvidence } from "../../lib/evidenceModel";
@@ -252,6 +252,17 @@ describe("the page in Ky's shape", () => {
     const opened = sheet({ theme: "just started" }, { notesOpen: true });
     // plus Where things stand, What I'm doing, Findings, Decided, History, Done and Dropped
     expect(count(opened, "Nothing yet.")).toBe(10);
+  });
+
+  it("calls the right-hand area the panel on screen, and keeps the Page tab's name", () => {
+    expect(renderToStaticMarkup(createElement(NoPanelYet))).toContain("No panel yet.");
+    const html = sheet(FULL);
+    expect(html).toContain('title="Take this row off the panel"');
+    expect(html).toContain('aria-label="Take specs/plan.md off the panel"');
+    expect(html).toContain("Take this question off the panel");
+    for (const old of ["off the page", "No page yet", "on the page", "✦ page"]) {
+      expect(html, old).not.toContain(old);
+    }
   });
 
   it("draws the artifacts as rows, and the menu closed", () => {

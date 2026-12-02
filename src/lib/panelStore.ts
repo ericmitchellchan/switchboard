@@ -542,7 +542,7 @@ export function describeArtifact(artifact: Artifact): ArtifactDescription {
       };
     }
     case "page":
-      // The thread's page (SWIT-48). The thread's TITLE is what the breadcrumb
+      // The thread's page. The thread's TITLE is what the breadcrumb
       // bar above already prints — the header stays generic and short. The
       // title is the page tab's hover text.
       return {

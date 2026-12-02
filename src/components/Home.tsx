@@ -541,7 +541,7 @@ function QuestionCard({ digest, question }: { digest: ThreadDigest; question: Pa
             size="sm"
             onClick={() => void dismiss()}
             disabled={busy || dismissing}
-            title="Take this question off the page — you do not need it answered. The agent can ask again if it comes to matter."
+            title="Take this question off the panel — you do not need it answered. The agent can ask again if it comes to matter."
             className="shrink-0"
           >
             not needed

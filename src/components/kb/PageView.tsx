@@ -1,4 +1,4 @@
-// THE PAGE (SWIT-48; re-cut SWIT-67/68/69/77/78) — a thread's one living
+// THE PAGE — a thread's one living
 // page, rendered from pageStore's merge. Ky's thread panel is the reference,
 // in Ky's order: the thread's name with a "…" menu, ONE status line with a dot
 // (`pageStatusLine`: whose move it is), the newest turn under it, an optional
@@ -24,7 +24,7 @@
 // box). Picking or typing SAVES to answers.json through the same
 // `answerQuestion` bridge Home uses — nothing reaches the agent yet. A
 // decided card folds to one line (`N · question → answer · not sent yet ·
-// Change` — the amber word is SWIT-78's, Ky's CC-705). Under
+// Change` — the amber word is Ky's). Under
 // the list: the `Add anything else` box (its text rides the message as ONE
 // optional trailing `Note:` line), a preview box printing the exact wire text,
 // and ONE `Send Answer` / `Send N Answers` with a hint beside it that sends `decisionsMessage` through
@@ -239,7 +239,7 @@ const OWNER_LABEL: Record<PageItem["owner"], string> = { agent: "claude", user: 
  *  Every answer still in the batch is unsent by construction (a sent one
  *  leaves it), so the word rides the decided card and its folded row. */
 const UNSENT_WORD = "not sent yet";
-const UNSENT_TITLE = "decided on the page; the agent hears it when you send";
+const UNSENT_TITLE = "decided in the panel; the agent hears it when you send";
 const UNSENT: CSSProperties = {
   ...T.caption,
   flex: "none",
@@ -532,29 +532,7 @@ export function PageView({ threadId, active }: { threadId: string; active: boole
     return batchSendTarget(thread, threadsView.launched.has(threadId), status !== undefined && status !== "exited");
   }, [threadsView, threadId]);
 
-  if (page.isEmpty && evidence.length === 0) {
-    return (
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 8,
-          padding: 24,
-          textAlign: "center",
-          fontFamily: READING,
-          fontSize: 12.5,
-          color: "var(--text-faint)",
-          lineHeight: 1.6,
-        }}
-      >
-        <span style={{ fontSize: 14, color: "var(--text-muted)" }}>✦</span>
-        <span>No page yet.</span>
-      </div>
-    );
-  }
+  if (page.isEmpty && evidence.length === 0) return <NoPanelYet />;
 
   // SWIT-95 (Ky's LedgerPanel refColor): an address's colour reads off its
   // KIND, not off whether it happens to be the page's own "next" line — a
@@ -898,8 +876,8 @@ export function PageSheet({
                       disabled={retracting !== null}
                       data-retracting={retracting === e.address ? "" : undefined}
                       onClick={(ev) => onRetract(e.address, ev.currentTarget.closest<HTMLElement>(".page-evidence-row"))}
-                      title="Take this row off the page"
-                      aria-label={`Take ${e.address} off the page`}
+                      title="Take this row off the panel"
+                      aria-label={`Take ${e.address} off the panel`}
                     >
                       ×
                     </Button>
@@ -1053,6 +1031,27 @@ export function PageSheet({
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+/** The panel's page before the agent has written anything. */
+export function NoPanelYet() {
+  return (
+    <div
+      style={{
+        ...T.body,
+        flex: 1,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 24,
+        textAlign: "center",
+        color: "var(--text-faint)",
+      }}
+    >
+      <span>No panel yet.</span>
     </div>
   );
 }
@@ -1573,7 +1572,7 @@ function DecisionsBlock({
                     disabled={frozen || retracting !== null}
                     onMouseDown={keepFocus}
                     onClick={(e) => void dismiss(q, e.currentTarget)}
-                    title="Take this question off the page — you do not need it answered. The agent can ask again if it comes to matter."
+                    title="Take this question off the panel — you do not need it answered. The agent can ask again if it comes to matter."
                   >
                     not needed
                   </Button>
