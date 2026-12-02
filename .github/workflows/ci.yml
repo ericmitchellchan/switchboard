@@ -16,7 +16,7 @@ jobs:
       matrix:
         platform:
           - windows-latest
-          - macos-14
+          - macos-15
     runs-on: ${{ matrix.platform }}
 
     steps:
