@@ -16,13 +16,17 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { Artifact } from "../../types";
 import { stepPosition, type SetArtifact } from "../../lib/artifactSets";
 import { artifactIdentity, artifactShortTitle, describeArtifact, setSetPosition, useSetPosition } from "../../lib/panelStore";
+import { Button, ButtonGroup, IconButton } from "../Buttons";
+import { Icon } from "../icons";
 import { ArtifactSurface } from "./ArtifactSurface";
 
 const MONO = "var(--font-mono)";
 
-/** kit: the toolbar row — 24px, hairline under, 10.5px `--text-dim`. */
+/** The toolbar row: 32px so the small button capsule (28px) fits, hairline
+ *  under, 11px `--text-dim`. */
+const BAR_HEIGHT = 32;
 const BAR: CSSProperties = {
-  height: 24,
+  height: BAR_HEIGHT,
   flex: "none",
   display: "flex",
   alignItems: "center",
@@ -30,25 +34,12 @@ const BAR: CSSProperties = {
   padding: "0 8px 0 10px",
   borderBottom: "1px solid var(--border)",
   fontFamily: MONO,
-  fontSize: 10.5,
+  fontSize: 11,
   color: "var(--text-dim)",
   whiteSpace: "nowrap",
   overflow: "visible",
   position: "relative",
   background: "transparent",
-};
-
-/** kit: text glyph button — `--text-dim` → `--text-primary` on hover. */
-const STEP: CSSProperties = {
-  flex: "none",
-  background: "none",
-  border: "none",
-  padding: "0 3px",
-  fontFamily: MONO,
-  fontSize: 12,
-  lineHeight: 1,
-  color: "var(--text-dim)",
-  cursor: "pointer",
 };
 
 /** kit: list row (dense, 5px 8px, hover `--bg-active`). */
@@ -128,60 +119,45 @@ export function SetFrame({ set, active }: { set: SetArtifact; active: boolean })
       style={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column", outline: "none" }}
     >
       <div style={BAR}>
-        <button type="button" style={STEP} onClick={() => step(-1)} title="Previous in the set ([)" aria-label="Previous item">
-          ←
-        </button>
-        <span style={{ flex: "none", color: "var(--text-secondary)" }} data-testid="set-counter">
-          {pos + 1} / {size}
-        </span>
-        <button type="button" style={STEP} onClick={() => step(1)} title="Next in the set (])" aria-label="Next item">
-          →
-        </button>
-        <button
-          type="button"
+        <ButtonGroup className="kgroup-sm">
+          <IconButton icon="chevron-left" label="Previous in the set ([)" onClick={() => step(-1)} />
+          <span className="kgroup-step" data-testid="set-counter">
+            {pos + 1} / {size}
+          </span>
+          <IconButton icon="chevron-right" label="Next in the set (])" onClick={() => step(1)} />
+        </ButtonGroup>
+        <Button
+          kind="quiet"
+          size="sm"
+          className="min-w-0 overflow-hidden"
           onClick={() => setOpen((v) => !v)}
           aria-haspopup="listbox"
           aria-expanded={open}
           title={current.title}
-          style={{
-            flex: "0 1 auto",
-            minWidth: 0,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            background: "none",
-            border: "none",
-            padding: 0,
-            fontFamily: MONO,
-            fontSize: 11,
-            color: "var(--text-primary)",
-            cursor: "pointer",
-            textAlign: "left",
-          }}
         >
-          {artifactShortTitle(item)} <span style={{ color: "var(--text-dim)", fontSize: 10 }}>▾</span>
-        </button>
-        <span style={{ marginLeft: "auto", flex: "none", color: "var(--text-faint)", fontSize: 9.5 }}>{set.label}</span>
+          <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{artifactShortTitle(item)}</span>
+          <Icon name="chevron-down" />
+        </Button>
+        <span style={{ marginLeft: "auto", flex: "none", color: "var(--text-faint)" }}>{set.label}</span>
         {open && (
           <ul
             role="listbox"
+            className="kpop"
             style={{
               position: "absolute",
               left: 0,
-              top: 24,
+              top: BAR_HEIGHT + 2,
               zIndex: 20,
               margin: 0,
-              padding: "4px 0",
               listStyle: "none",
               width: "100%",
               maxHeight: "50vh",
               overflowY: "auto",
-              background: "var(--bg-active)",
-              border: "1px solid var(--border)",
-              borderTop: "none",
             }}
           >
             {set.items.map((it, i) => (
               <li key={artifactIdentity(it)}>
+                {/* raw-button: a listbox option row that spans the popover, not an action button */}
                 <button
                   type="button"
                   role="option"
@@ -192,7 +168,7 @@ export function SetFrame({ set, active }: { set: SetArtifact; active: boolean })
                   onMouseEnter={(e) => (e.currentTarget.style.background = "var(--bg-elevated)")}
                   onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
                 >
-                  <span style={{ flex: "none", width: 16, fontSize: 10, color: "var(--text-dim)" }}>{i + 1}</span>
+                  <span style={{ flex: "none", width: 16, color: "var(--text-dim)" }}>{i + 1}</span>
                   <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{artifactShortTitle(it)}</span>
                 </button>
               </li>

@@ -19,7 +19,7 @@
 // The pins file is the shared refcounted store (pinsStore) — the same page
 // open in the panel AND the floating window edits one record. Notes,
 // deletion and the rail's collapse preference use the same PinsRail the other
-// two hosts use; the row chrome is a deliberate local copy (see BTN_STYLE).
+// two hosts use; the row buttons come from the shared button set.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, MouseEvent as ReactMouseEvent, ReactNode } from "react";
@@ -41,6 +41,7 @@ import { mutatePins as mutateSharedPins, refreshPins, usePinsFile } from "../lib
 import { artifactIdentity, sendToThread, useSendToThreadAvailable } from "../lib/panelStore";
 import { buildSendReference, refOptions } from "../lib/agentContext";
 import { PinsRail } from "../components/kb/PinsRail";
+import { Button } from "../components/Buttons";
 import { anchorSelector, isAnchorKey } from "./anchors";
 import type { SurfaceAnchorProvider } from "./anchors";
 import type { SurfaceArtifact } from "./registry";
@@ -70,21 +71,6 @@ const MARK_STYLE: CSSProperties = {
   pointerEvents: "auto",
   cursor: "default",
   userSelect: "none",
-};
-
-// Mirrors LocalhostView's rail row chrome (same tokens, same sizes) — kept
-// local rather than exported from there so a live-preview tweak does not
-// silently restyle a surface's rail, and vice versa.
-const BTN_STYLE: CSSProperties = {
-  background: "transparent",
-  border: "1px solid transparent",
-  borderRadius: 3,
-  color: "var(--text-dim)",
-  fontFamily: "var(--font-mono)",
-  fontSize: 10.5,
-  lineHeight: "16px",
-  padding: "0 5px",
-  cursor: "pointer",
 };
 
 const NOTE_CARD_STYLE: CSSProperties = {
@@ -345,9 +331,9 @@ export function useAnchoredPins(
                 >
                   {surfacePinLabel(pin)}
                 </span>
-                <button
-                  type="button"
-                  style={{ ...BTN_STYLE, opacity: canSend ? 1 : 0.35, cursor: canSend ? "pointer" : "default" }}
+                <Button
+                  kind="quiet"
+                  size="sm"
                   disabled={!canSend}
                   title={
                     canSend
@@ -357,10 +343,10 @@ export function useAnchoredPins(
                   onClick={() => sendPin(i + 1, pin)}
                 >
                   → thread
-                </button>
-                <button
-                  type="button"
-                  style={{ ...BTN_STYLE, padding: "0 5px" }}
+                </Button>
+                <Button
+                  kind="quiet"
+                  size="sm"
                   title="Delete pin"
                   onClick={() => {
                     if (editingId === pin.id) setEditingId(null);
@@ -368,7 +354,7 @@ export function useAnchoredPins(
                   }}
                 >
                   ×
-                </button>
+                </Button>
               </div>
               {editingId === pin.id ? (
                 <textarea

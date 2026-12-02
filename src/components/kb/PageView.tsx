@@ -130,7 +130,7 @@ import {
 } from "../../lib/pageStore";
 import { nextThingFor, openableAddressIn, resolveOpenable } from "../../lib/nextThing";
 import type { AnswerNote, DismissedQuestion, InboxPost, PageAnswer, PageBrief, PageItem, PageQuestion, RenderedPage, SettledQuestion } from "../../lib/pageStore";
-import { TEXT_LINK } from "../kit";
+import { Button } from "../Buttons";
 import { answerQuestion, openArtifact, openInPanel, getActiveTabSession, submitToThread } from "../../lib/panelStore";
 import type { OpenableArtifact } from "../../lib/panelStore";
 import { batchSendTarget, BATCH_NOT_LIVE } from "../../lib/viewNotes";
@@ -215,20 +215,6 @@ const FIELD: CSSProperties = {
   lineHeight: 1.45,
   padding: "6px 10px",
   outline: "none",
-};
-
-/** Ky's PrimaryButton (`Buttons.tsx`: `bg-accent text-[12px] font-semibold
- *  rounded-md px-3 py-1`) — ONE per surface (the batch's `Send decisions ▸`). */
-const PRIMARY: CSSProperties = {
-  background: "var(--accent)",
-  border: "none",
-  borderRadius: 6,
-  color: "var(--bg-primary)",
-  fontFamily: READING,
-  fontSize: 12,
-  fontWeight: 600,
-  padding: "4px 12px",
-  cursor: "pointer",
 };
 
 /** Owner column reads claude · you · team (Ky's OWNER_LABEL, 2026-08-31). */
@@ -768,8 +754,9 @@ export function PageView({ threadId, active }: { threadId: string; active: boole
                 {/* Only the user's own finding comes off here; the agent's
                     is the agent's to drop. */}
                 {f.by === "user" && (
-                  <button
-                    type="button"
+                  <Button
+                    kind="quiet"
+                    size="sm"
                     className="page-evidence-x"
                     disabled={retracting !== null}
                     data-retracting={retracting === `finding:${f.id}` ? "" : undefined}
@@ -778,7 +765,7 @@ export function PageView({ threadId, active }: { threadId: string; active: boole
                     aria-label={`Take finding ${f.id} off`}
                   >
                     ×
-                  </button>
+                  </Button>
                 )}
               </span>
             </div>
@@ -820,8 +807,9 @@ export function PageView({ threadId, active }: { threadId: string; active: boole
               <span>
                 {/* A decision row is corrected on its question (`change`), not taken off. */}
                 {!e.address.startsWith(DECISION_ADDRESS_PREFIX) && (
-                  <button
-                    type="button"
+                  <Button
+                    kind="quiet"
+                    size="sm"
                     className="page-evidence-x"
                     disabled={retracting !== null}
                     data-retracting={retracting === e.address ? "" : undefined}
@@ -830,7 +818,7 @@ export function PageView({ threadId, active }: { threadId: string; active: boole
                     aria-label={`Take ${e.address} off the page`}
                   >
                     ×
-                  </button>
+                  </Button>
                 )}
               </span>
             </div>
@@ -1260,6 +1248,7 @@ function DecisionsBlock({
           const isNew = isNewSince(q.askedAt, seenAt);
           if (chosen !== null && !reopened[q.id]) {
             return (
+              // raw-button: a whole decided row that is the click target (it reopens the question), not an action button
               <button
                 key={q.id}
                 type="button"
@@ -1318,24 +1307,17 @@ function DecisionsBlock({
                     one is corrected with `change`. keepFocus: a click must
                     not blur (and so save) a box being typed in. */}
                 {!chosen && (
-                  <button
-                    type="button"
-                    className="page-textlink"
+                  <Button
+                    kind="quiet"
+                    size="sm"
                     data-dismiss={q.id}
                     disabled={frozen || retracting !== null}
                     onMouseDown={keepFocus}
                     onClick={(e) => void dismiss(q, e.currentTarget)}
                     title="Take this question off the page — you do not need it answered. The agent can ask again if it comes to matter."
-                    style={{
-                      ...TEXT_LINK,
-                      flex: "none",
-                      marginTop: 0,
-                      opacity: retracting === questionAddress(q.id) ? 0.4 : 1,
-                      cursor: frozen || retracting !== null ? "default" : "pointer",
-                    }}
                   >
                     not needed
-                  </button>
+                  </Button>
                 )}
               </div>
               {rec && (
@@ -1428,8 +1410,9 @@ function DecisionsBlock({
         <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 10, fontFamily: MONO, fontSize: 10.5, color: "var(--text-faint)" }}>
           <span>{decisionsFooter(decided, visible.length)}</span>
           {note?.kind === "error" && <span style={{ color: "var(--text-muted)" }}>{note.text}</span>}
-          <button
-            type="button"
+          <Button
+            kind="main"
+            className="ml-auto"
             data-send=""
             disabled={cannotSend}
             onMouseDown={keepFocus}
@@ -1441,10 +1424,9 @@ function DecisionsBlock({
                   ? "pick an option or type an answer first"
                   : "send every decision to the thread as one message"
             }
-            style={{ ...PRIMARY, marginLeft: "auto", opacity: cannotSend ? 0.4 : 1, cursor: cannotSend ? "default" : "pointer" }}
           >
             {sending ? "Sending…" : notLive ? BATCH_NOT_LIVE : "Send decisions ▸"}
-          </button>
+          </Button>
         </div>
       </div>
     </PageBlock>
@@ -1570,6 +1552,7 @@ export function AddressButton({
   fontSize?: number;
 }) {
   return (
+    // raw-button: an inline address link whose colour carries the artifact kind; the set's buttons take no colour
     <button
       type="button"
       className={accent ? "page-next" : "page-address"}
@@ -1591,7 +1574,7 @@ export function AddressButton({
         margin: 0,
         font: "inherit",
         fontFamily: MONO,
-        fontSize,
+        fontSize: Math.max(fontSize, 11),
         color: color ?? (accent ? "var(--accent)" : "var(--text-primary)"),
         cursor: "pointer",
       }}

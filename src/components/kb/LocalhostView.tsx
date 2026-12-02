@@ -163,6 +163,7 @@ import {
 import { useSiblingServers } from "../../lib/devServer";
 import type { DevServerHit } from "../../lib/devServer";
 import { buildSendReference, refOptions } from "../../lib/agentContext";
+import { Button, ButtonGroup, GroupSeparator, RefreshButton } from "../Buttons";
 import { PinsRail } from "./PinsRail";
 
 type LocalhostArtifact = Extract<Artifact, { kind: "localhost" }>;
@@ -240,18 +241,6 @@ const TOOLBAR_STYLE: CSSProperties = {
   background: "var(--bg-secondary)",
   fontSize: 11,
   color: "var(--text-muted)",
-};
-
-const BTN_STYLE: CSSProperties = {
-  fontFamily: "var(--font-mono)",
-  fontSize: 11,
-  lineHeight: "18px",
-  padding: "0 8px",
-  background: "transparent",
-  color: "var(--text-secondary)",
-  border: "1px solid var(--border-subtle)",
-  borderRadius: 4,
-  cursor: "pointer",
 };
 
 const FRAME_BOX_STYLE: CSSProperties = {
@@ -401,6 +390,7 @@ function SiblingServer({
         : "checking…";
 
   return (
+    // raw-button: a status chip (health dot and address) that shows state more than it acts
     <button
       type="button"
       onClick={() => {
@@ -428,7 +418,7 @@ function SiblingServer({
         background: "transparent",
         border: "none",
         fontFamily: "var(--font-mono)",
-        fontSize: 10,
+        fontSize: 11,
         lineHeight: "18px",
         color: "var(--text-faint)",
         cursor: "pointer",
@@ -622,27 +612,20 @@ export function LocalhostView({
               See SiblingServers for what the dot does and does not claim. */}
           <SiblingServers url={url} project={project} active={active} />
           <span style={{ flex: 1, minWidth: 0 }} />
-          <button
-            type="button"
-            style={{
-              ...BTN_STYLE,
-              ...(pinMode ? { color: "var(--text-primary)", borderColor: "var(--text-secondary)" } : {}),
-            }}
-            disabled={pinsFile === null}
-            onClick={() => setPinMode((m) => !m)}
-            title={`Pin mode: click on the preview to drop a numbered pin — notes are stored in the KB (${sidecarPath}), never in the repo. A live pin marks a place on SCREEN, not in the document.`}
-          >
-            {"\u{1F4CC}"} pin
-          </button>
-          <button
-            type="button"
-            style={BTN_STYLE}
-            onClick={reload}
-            title="Reload the preview"
-            aria-label="Reload"
-          >
-            ⟳
-          </button>
+          <ButtonGroup className="kgroup-sm">
+            <Button
+              kind="quiet"
+              size="sm"
+              pressed={pinMode}
+              disabled={pinsFile === null}
+              onClick={() => setPinMode((m) => !m)}
+              title={`Pin mode: click on the preview to drop a numbered pin — notes are stored in the KB (${sidecarPath}), never in the repo. A live pin marks a place on SCREEN, not in the document.`}
+            >
+              {"\u{1F4CC}"} pin
+            </Button>
+            <GroupSeparator />
+            <RefreshButton state={health === "up" ? "live" : "paused"} onClick={reload} label="Reload the preview" />
+          </ButtonGroup>
         </div>
 
         <div style={FRAME_BOX_STYLE}>
@@ -762,15 +745,9 @@ export function LocalhostView({
                   {i + 1}
                 </span>
                 <span style={{ flex: 1 }} />
-                <button
-                  type="button"
-                  style={{
-                    ...BTN_STYLE,
-                    padding: "0 5px",
-                    color: "var(--text-dim)",
-                    opacity: canSend ? 1 : 0.35,
-                    cursor: canSend ? "pointer" : "default",
-                  }}
+                <Button
+                  kind="quiet"
+                  size="sm"
                   disabled={!canSend}
                   title={
                     canSend
@@ -780,10 +757,10 @@ export function LocalhostView({
                   onClick={() => sendPin(i + 1, pin.note)}
                 >
                   → thread
-                </button>
-                <button
-                  type="button"
-                  style={{ ...BTN_STYLE, padding: "0 5px", color: "var(--text-dim)" }}
+                </Button>
+                <Button
+                  kind="quiet"
+                  size="sm"
                   title="Delete pin"
                   onClick={() => {
                     if (editingId === pin.id) setEditingId(null);
@@ -791,7 +768,7 @@ export function LocalhostView({
                   }}
                 >
                   ×
-                </button>
+                </Button>
               </div>
               {editingId === pin.id ? (
                 <textarea
@@ -871,9 +848,11 @@ function ServerGone({
         <span style={{ color: "var(--text-secondary)" }}>{project}</span> — this preview reconnects
         on its own within a few seconds.
       </div>
-      <button type="button" style={{ ...BTN_STYLE, marginTop: 2 }} onClick={onRetry}>
-        retry now
-      </button>
+      <div style={{ marginTop: 2 }}>
+        <Button kind="standard" onClick={onRetry}>
+          retry now
+        </Button>
+      </div>
     </div>
   );
 }

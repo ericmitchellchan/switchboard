@@ -73,6 +73,7 @@ export function OptionRow({
   const [focus, setFocus] = useState(false);
   const lit = hover || focus || chosen;
   return (
+    // raw-button: a listbox option row that spans the question card, not an action button
     <button
       type="button"
       role="option"
@@ -103,7 +104,7 @@ export function OptionRow({
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>{label}</span>
       {isDefault && (
-        <span style={{ flex: "none", fontSize: 9.5, color: "var(--text-dim)" }}>default</span>
+        <span style={{ flex: "none", fontSize: 11, color: "var(--text-dim)" }}>default</span>
       )}
     </button>
   );
