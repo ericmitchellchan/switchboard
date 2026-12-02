@@ -13,6 +13,24 @@ import { Button, IconButton } from "./Buttons";
 
 const MENU_WIDTH = 288;
 
+/** The menu's items, the ones the arrow keys walk. */
+const MENU_ITEMS = '[role="menuitem"]:not(:disabled)';
+
+/** Where an arrow key sends focus among the items: the next or previous one,
+ *  wrapping; Home and End go to the ends. Null for any other key or no items.
+ *  With focus on none of them (the box itself) Down lands on the first and Up
+ *  on the last. */
+export function menuKeyTarget<T>(key: string, items: ArrayLike<T>, active: unknown): T | null {
+  const n = items.length;
+  if (n === 0) return null;
+  const at = Array.prototype.indexOf.call(items, active) as number;
+  if (key === "ArrowDown") return items[at < 0 ? 0 : (at + 1) % n];
+  if (key === "ArrowUp") return items[at < 0 ? n - 1 : (at - 1 + n) % n];
+  if (key === "Home") return items[0];
+  if (key === "End") return items[n - 1];
+  return null;
+}
+
 /** The menu's content, with no portal and no position, so a static render can
  *  show what a person reads in it. */
 export function ThreadHeaderMenuBody({
@@ -48,13 +66,14 @@ export function ThreadHeaderMenuBody({
           {workingDir}
         </div>
       </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 2, paddingTop: 4 }}>
-        <Button kind="quiet" onClick={onCopyPath} className="w-full justify-start">
+      <div role="menu" aria-label="Thread actions" style={{ display: "flex", flexDirection: "column", gap: 2, paddingTop: 4 }}>
+        <Button kind="quiet" role="menuitem" onClick={onCopyPath} className="w-full justify-start">
           Copy folder path
         </Button>
         {onFloat && (
           <Button
             kind="quiet"
+            role="menuitem"
             onClick={onFloat}
             title="Open or close the floating always-on-top window (Ctrl+Shift+O)"
             className="w-full justify-start"
@@ -96,8 +115,12 @@ function MenuPopover({
     return () => window.removeEventListener("resize", measure);
   }, [anchor]);
 
+  // Focus the first action once the menu is on screen (the box itself when it
+  // has none).
   useEffect(() => {
-    if (pos) boxRef.current?.focus();
+    if (!pos) return;
+    const first = boxRef.current?.querySelector<HTMLElement>(MENU_ITEMS);
+    (first ?? boxRef.current)?.focus();
   }, [pos]);
 
   useEffect(() => {
@@ -115,14 +138,23 @@ function MenuPopover({
     <div
       ref={boxRef}
       tabIndex={-1}
-      role="menu"
-      aria-label="Thread actions"
+      // The popover holds the repo and folder as text and the actions as a menu.
+      role="dialog"
+      aria-label="Thread details"
       onKeyDown={(e) => {
-        // Esc here closes the menu, not the app's Esc (full view, search).
-        if (e.key !== "Escape") return;
+        // Esc here closes the menu, not the app's Esc (full view, search), and
+        // hands focus back to the button that opened it.
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          onClose();
+          anchor.current?.focus();
+          return;
+        }
+        const to = menuKeyTarget(e.key, e.currentTarget.querySelectorAll<HTMLElement>(MENU_ITEMS), document.activeElement);
+        if (!to) return;
         e.preventDefault();
-        e.stopPropagation();
-        onClose();
+        to.focus();
       }}
       className="kpop"
       style={{

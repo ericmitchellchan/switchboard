@@ -6,6 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PanelHeader, tabKeyAction, type PanelTab } from "./PanelHeader";
+import { scrollClosesMenu } from "./PanelMenu";
 
 const tab = (over: Partial<PanelTab>): PanelTab => ({
   identity: "x",
@@ -130,5 +131,24 @@ describe("the keys on a focused tab", () => {
   it("ignores every other key, and an empty strip", () => {
     expect(tabKeyAction("a", 1, kinds)).toBeNull();
     expect(tabKeyAction("ArrowRight", 0, [])).toBeNull();
+  });
+});
+
+describe("what closes the panel menu on a scroll", () => {
+  const inMenu = { contains: (n: unknown) => n === inside };
+  const inside = { closest: () => null };
+
+  it("closes for a scroll of the page", () => {
+    expect(scrollClosesMenu({ closest: () => null }, inMenu as never)).toBe(true);
+    expect(scrollClosesMenu({}, null)).toBe(true); // the document itself has no closest
+  });
+
+  it("stays open for a scroll inside the menu", () => {
+    expect(scrollClosesMenu(inside, inMenu as never)).toBe(false);
+  });
+
+  it("stays open for a terminal's own scroll (an xterm viewport)", () => {
+    const viewport = { closest: (selector: string) => (selector === ".xterm" ? {} : null) };
+    expect(scrollClosesMenu(viewport, inMenu as never)).toBe(false);
   });
 });

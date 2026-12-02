@@ -11,7 +11,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 // runtime provides the real module (typeScale.test.ts's convention).
 import { createRequire } from "node:module";
 import { ThreadHeaderView, panelToggleLabel } from "./ThreadHeaderView";
-import { ThreadHeaderMenu, ThreadHeaderMenuBody } from "./ThreadHeaderMenu";
+import { ThreadHeaderMenu, ThreadHeaderMenuBody, menuKeyTarget } from "./ThreadHeaderMenu";
 import { TopBar } from "./TabBar";
 
 // To-dos reads the backlog store, which a static render cannot subscribe to;
@@ -138,6 +138,27 @@ describe("the thread header's `…` menu", () => {
 
   it("offers no float when no session is focused", () => {
     expect(visibleText(body({ onFloat: undefined }))).not.toContain("Float the terminal");
+  });
+
+  it("makes its actions real menu items inside one menu", () => {
+    const html = body();
+    expect(count(html, 'role="menu"')).toBe(1);
+    expect(count(html, 'role="menuitem"')).toBe(2);
+    expect(count(body({ onFloat: undefined }), 'role="menuitem"')).toBe(1);
+  });
+
+  it("the arrow keys walk the items and wrap; Home and End go to the ends", () => {
+    const items = ["copy", "float"];
+    expect(menuKeyTarget("ArrowDown", items, "copy")).toBe("float");
+    expect(menuKeyTarget("ArrowDown", items, "float")).toBe("copy");
+    expect(menuKeyTarget("ArrowUp", items, "copy")).toBe("float");
+    // Focus on the box itself: Down lands on the first, Up on the last.
+    expect(menuKeyTarget("ArrowDown", items, "the box")).toBe("copy");
+    expect(menuKeyTarget("ArrowUp", items, "the box")).toBe("float");
+    expect(menuKeyTarget("Home", items, "float")).toBe("copy");
+    expect(menuKeyTarget("End", items, "copy")).toBe("float");
+    expect(menuKeyTarget("a", items, "copy")).toBeNull();
+    expect(menuKeyTarget("ArrowDown", [], null)).toBeNull();
   });
 
   it("is closed until the `…` is pressed, and opens through a portal to document.body", () => {

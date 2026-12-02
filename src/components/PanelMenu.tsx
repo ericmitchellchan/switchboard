@@ -25,6 +25,20 @@ export type PanelMenuItem = {
 const MENU_WIDTH = 224;
 const ITEM_HEIGHT = 28;
 
+/** Does a scroll (seen in the capture phase, from anywhere) close the open
+ *  menu? Not when it came from inside the menu, and not from a terminal: an
+ *  xterm viewport scrolls with every line of output and moves nothing the
+ *  menu floats over. */
+export function scrollClosesMenu(
+  target: unknown,
+  menu: { contains(node: Node): boolean } | null
+): boolean {
+  const el = target as { closest?: (selector: string) => unknown } | null;
+  if (menu && target && menu.contains(target as Node)) return false;
+  if (el && typeof el.closest === "function" && el.closest(".xterm") !== null) return false;
+  return true;
+}
+
 export function PanelMenu({
   items,
   label,
@@ -74,10 +88,10 @@ export function PanelMenu({
       if (menuRef.current?.contains(target) || triggerRef.current?.contains(target)) return;
       close();
     };
-    // A scroll anywhere would leave the menu floating over an unrelated row.
+    // A scroll of the page would leave the menu floating over an unrelated
+    // row; one inside the menu or a terminal's output does not move its place.
     const onScroll = (e: Event) => {
-      if (menuRef.current?.contains(e.target as Node)) return;
-      close();
+      if (scrollClosesMenu(e.target, menuRef.current)) close();
     };
     document.addEventListener("mousedown", onDown, true);
     document.addEventListener("scroll", onScroll, true);
