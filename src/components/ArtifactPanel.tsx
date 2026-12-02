@@ -26,19 +26,13 @@
 // Layout rules live in panelStore.ts (panelLayoutFor / panelWidthFromDrag) so
 // they are pure and tested; this file only measures the container and paints.
 //
-// INCREMENT B — the panel holds a STRIP of artifacts, not one. Chrome is two
-// rows, in IDE order:
-//   1. the TAB STRIP (24px): one tab per open artifact, short title + `×`,
-//      plus a trailing `+` that opens the ArtifactPicker. It sits ON TOP
-//      because that is what a tab strip means everywhere else — the row below
-//      it describes the SELECTED tab, rather than a title the tabs contradict.
-//   2. the existing 36px header, unchanged in behaviour: its breadcrumb,
-//      `open full`, `→ thread` and `×` all act on the ACTIVE artifact.
-// The header is kept rather than replaced: it carries the full breadcrumb and
-// the three actions, none of which fit a 150px tab. 60px of vertical chrome is
-// affordable in a full-height column; horizontal room is the scarce axis, and
-// the strip spends none of it (the `+` lives OUTSIDE the scroller, so it stays
-// reachable at the 260px floor no matter how many tabs are open).
+// THE PANEL IS ONE GLASS SHEET with ONE header row (components/PanelHeader):
+// the tabs — the thread's "Page" first, then one tab per open document — and a
+// single capsule at the right (+, fold, full view, "…"). The "…" menu holds
+// what used to crowd a second row: side swap, float, → thread, promote to tab,
+// open full. All of it acts on the ACTIVE tab, except side swap, which is the
+// tab's own. The `+` lives OUTSIDE the tab scroller, so it stays reachable at
+// the 260px floor no matter how many tabs are open.
 //
 // INCREMENT H — the panel can host a LIVE PTY SESSION as an artifact, and it
 // is the ONLY host that ever will. The terminal is CREATED here (`+ → new
@@ -55,12 +49,6 @@
 // `promote to tab` therefore MOVES the session (park → commit → release) and
 // `×` on a live one ASKS first. The terminal itself is App's `renderSession`
 // prop: this file stays chrome + lifecycle and mounts no xterm of its own.
-//
-// ICONS (2026-08-02): the header's kind mark is an SVG from components/icons,
-// like both trees and the picker. The TAB STRIP deliberately stays text-only —
-// a tab caps at 150px and horizontal room is the scarce axis, so 14px spent on
-// a mark that is identical on every tab (one file icon now) would buy nothing
-// the header directly beneath it does not already say.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
@@ -118,9 +106,12 @@ import { terminalCellWidth } from "../lib/terminal";
 import { buildSendReference, refOptions } from "../lib/agentContext";
 import { useDirtyKeys } from "../lib/editor";
 import { STATUS_CONFIGS } from "../lib/statusConfig";
+import { useThreadsView } from "../lib/threadStore";
 import { ArtifactPicker } from "./ArtifactPicker";
 import { Icon } from "./icons";
-import { Button, ButtonGroup, IconButton } from "./Buttons";
+import { Button } from "./Buttons";
+import { PanelHeader, type PanelTab } from "./PanelHeader";
+import type { PanelMenuItem } from "./PanelMenu";
 import { PulsingDot } from "./PulsingDot";
 import { ArtifactSurface } from "./kb/ArtifactSurface";
 
@@ -133,257 +124,6 @@ export const CRUMB_TONE: Record<ArtifactCrumb["tone"], CSSProperties> = {
   dim: { color: "var(--text-dim)", fontWeight: 400 },
   bright: { color: "var(--text-primary)", fontWeight: 400 },
 };
-
-/** The panel's surface value (Increment B, Decision 4 / acceptance 6;
- *  re-pointed 2026-09-09).
- *
- *  The terminal side is `--bg-primary` #0f0f0f; the panel is `--bg-panel`,
- *  now Ky's pane #141414 (= `--bg-elevated`). Increment B chose #1e1e1e so
- *  the panel read as a second surface (~1.15:1) without leaning on the
- *  divider; Eric's verdict on it in use was "this weird gray", and Ky —
- *  the reference — separates its terminal from its page with a hairline
- *  and the same near-black on both sides. So the edge hairline + the 4px
- *  divider carry the separation, and the panel is a surface, not a slab.
- *
- *  Applied to the STRIP, the header (by inheritance) and the body together —
- *  the panel's own viewers paint `transparent` so they take whichever surface
- *  hosts them (--bg-panel here, --bg-primary on the full-width screens). Anything
- *  painting `--bg-primary` inside the panel punches a terminal-coloured hole
- *  in it. */
-const PANEL_SURFACE = "var(--bg-panel)";
-
-const HEAD_STYLE: CSSProperties = {
-  height: 36,
-  flex: "none",
-  display: "flex",
-  alignItems: "center",
-  gap: 6,
-  padding: "0 10px 0 12px",
-  borderBottom: "1px solid var(--border)",
-  // mono: the header crumbs are a file path
-  fontFamily: "var(--font-mono)",
-  fontSize: 11.5,
-  color: "var(--text-dim)",
-  whiteSpace: "nowrap",
-  overflow: "hidden",
-};
-
-/** Tab strip — one row of artifact tabs plus the `+`.
- *
- *  The tab list SCROLLS horizontally; the `+` is its sibling, not its last
- *  child, so it never scrolls out of reach on a 260px panel with eight tabs
- *  open.
- *
- *  Tab ramp (raised with the panel surface): an INACTIVE tab is recessed to
- *  `--bg-primary` — deliberately the terminal's value, i.e. "not this
- *  document" — hover lifts it to `--bg-active`, and the ACTIVE tab is the
- *  panel surface itself, continuous with the header and body beneath it, plus
- *  a 2px zinc rule on top and weight 600. That is the IDE reading (the active
- *  tab belongs to the document) and it keeps the whole panel one surface. No
- *  new accent (Decision 4 keeps colour functional-only). */
-function TabStrip({
-  sessionId,
-  state,
-  onAdd,
-  onClose,
-}: {
-  sessionId: string;
-  state: PanelState;
-  onAdd: () => void;
-  /** Closing a tab is NOT always `closeArtifactAt` any more (increment H): a
-   *  live terminal's tab goes through App's guard first. One entry point, so
-   *  the `×` and the middle-click cannot diverge. */
-  onClose: (index: number) => void;
-}) {
-  const listRef = useRef<HTMLDivElement>(null);
-  const [hovered, setHovered] = useState<number | null>(null);
-  // WHICH documents hold unsaved edits (increment G). A newline-joined string
-  // snapshot, so the strip re-renders when the dirty SET changes and never on
-  // a keystroke inside one buffer.
-  const dirtyKeys = useDirtyKeys();
-  // WHICH tab is the preview (SWIT-47) — "" when every tab is pinned.
-  const previewIdentity = usePreviewIdentity(sessionId);
-
-  // Follow the active tab when it changes or the strip grows past the edge —
-  // an opened artifact whose tab is off-screen reads as "nothing happened".
-  useEffect(() => {
-    const item = listRef.current?.children[state.activeIndex] as HTMLElement | undefined;
-    item?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [state.activeIndex, state.artifacts.length]);
-
-  return (
-    <div
-      role="tablist"
-      aria-label="Open artifacts"
-      style={{
-        height: 24,
-        flex: "none",
-        display: "flex",
-        alignItems: "stretch",
-        borderBottom: "1px solid var(--border)",
-        // The strip, the header and the body are ONE surface (--bg-elevated):
-        // the panel is distinguished from the terminal side by its own value
-        // in the zinc ramp, not by internal banding. See PANEL_SURFACE.
-        background: PANEL_SURFACE,
-      }}
-    >
-      <div
-        ref={listRef}
-        style={{
-          flex: 1,
-          minWidth: 0,
-          display: "flex",
-          alignItems: "stretch",
-          overflowX: "auto",
-          overflowY: "hidden",
-          scrollbarWidth: "none",
-        }}
-      >
-        {state.artifacts.map((artifact, i) => {
-          const isActive = i === state.activeIndex;
-          const isHovered = hovered === i;
-          const { title } = describeArtifact(artifact);
-          const identity = artifactIdentity(artifact);
-          // The PREVIEW tab (SWIT-47) renders italic — the next plain open
-          // replaces it; double-click pins it (the VS Code gesture).
-          const isPreview = identity === previewIdentity;
-          // `\n`-delimited on both ends so `kb-doc:a.md` cannot match inside
-          // `kb-doc:a.md.bak`.
-          const isDirtyTab = `\n${dirtyKeys}\n`.includes(`\n${identity}\n`);
-          return (
-            <div
-              // Keyed by CONTENT, not position: the dedupe invariant makes it
-              // unique, and closing a middle tab then re-keys nothing (a
-              // positional key would re-map every tab's DOM to its neighbour's).
-              key={identity}
-              role="tab"
-              aria-selected={isActive}
-              title={
-                isDirtyTab
-                  ? `${title} — unsaved changes`
-                  : isPreview
-                    ? `${title} — preview (the next open replaces it; double-click keeps it)`
-                    : title
-              }
-              onClick={() => activateArtifact(sessionId, i)}
-              onDoubleClick={() => {
-                if (isPreview) pinPreview(sessionId);
-              }}
-              onMouseEnter={() => setHovered(i)}
-              onMouseLeave={() => setHovered((prev) => (prev === i ? null : prev))}
-              // Middle-click closes, as everywhere else tabs exist.
-              onAuxClick={(e) => {
-                if (e.button === 1) {
-                  e.preventDefault();
-                  onClose(i);
-                }
-              }}
-              style={{
-                flex: "none",
-                maxWidth: 150,
-                display: "flex",
-                alignItems: "center",
-                gap: 4,
-                padding: "0 4px 0 9px",
-                borderRight: "1px solid var(--border)",
-                boxShadow: isActive ? "inset 0 2px 0 var(--text-muted)" : "none",
-                // active = the panel surface (transparent over the strip);
-                // inactive recesses to the terminal value; hover lifts halfway.
-                background: isActive
-                  ? "transparent"
-                  : isHovered
-                    ? "var(--bg-active)"
-                    : "var(--bg-primary)",
-                color: isActive
-                  ? "var(--text-primary)"
-                  : isHovered
-                    ? "var(--text-secondary)"
-                    : "var(--text-muted)",
-                fontFamily: "var(--font-ui)",
-                fontSize: 11,
-                fontWeight: isActive ? 600 : 400,
-                fontStyle: isPreview ? "italic" : "normal",
-                cursor: "pointer",
-                whiteSpace: "nowrap",
-                transition: "background-color 0.15s ease, color 0.15s ease",
-              }}
-            >
-              {/* UNSAVED marker (increment G): the tab strip is where you see
-                  that a document you switched away from still holds work. Same
-                  dot the markdown surface's own toolbar draws, from the same
-                  predicate. */}
-              {isDirtyTab && (
-                <span
-                  aria-label="unsaved changes"
-                  style={{
-                    flex: "none",
-                    width: 5,
-                    height: 5,
-                    borderRadius: "50%",
-                    background: isActive ? "var(--text-primary)" : "var(--text-muted)",
-                  }}
-                />
-              )}
-              {/* A LIVE SHELL gets a mark and a status dot (increment H) —
-                  the one place the text-only rule bends, and it earns it: the
-                  glyph says "this tab is a process, not a document" and the dot
-                  is the same statusConfig colour the tab bar shows, so a dev
-                  server going red is visible without opening the tab. */}
-              {artifact.kind === "session" && (
-                <SessionTabMark sessionId={artifact.sessionId} active={isActive} />
-              )}
-              <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
-                {artifactShortTitle(artifact)}
-              </span>
-              <span
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onClose(i);
-                }}
-                title={`Close ${title}`}
-                style={{
-                  flex: "none",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  width: 13,
-                  height: 13,
-                  borderRadius: 2,
-                  fontSize: 11,
-                  lineHeight: 1,
-                  color: "var(--text-dim)",
-                  // Reserved space, not conditional rendering: a tab must not
-                  // resize under the cursor as you sweep the strip. The ✦
-                  // PAGE never shows a × (SWIT-48 — the store refuses the
-                  // close; the affordance must not promise one).
-                  visibility:
-                    artifact.kind !== "page" && (isActive || isHovered) ? "visible" : "hidden",
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = "var(--border-subtle)";
-                  e.currentTarget.style.color = "var(--text-primary)";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = "transparent";
-                  e.currentTarget.style.color = "var(--text-dim)";
-                }}
-              >
-                ×
-              </span>
-            </div>
-          );
-        })}
-      </div>
-      <IconButton
-        icon="plus"
-        size="sm"
-        onClick={onAdd}
-        label="Open another artifact"
-        className="shrink-0 self-center mx-1"
-      />
-    </div>
-  );
-}
 
 /** A session tab's leading mark: the terminal glyph plus its LIVE status dot.
  *  Subscribes narrowly (useSessionLabel) so a status flip repaints this span
@@ -541,6 +281,13 @@ export function ArtifactPanel({
   // preview and it has replaced something. Hooks before the early return.
   const previewBackAvail = usePreviewBackAvailable(sessionId);
   const headPreviewIdentity = usePreviewIdentity(sessionId);
+  // WHICH documents hold unsaved edits (increment G). A newline-joined string
+  // snapshot, so the strip re-renders when the dirty SET changes and never on
+  // a keystroke inside one buffer.
+  const dirtyKeys = useDirtyKeys();
+  // The page tab's count: the questions waiting on the reader, as App's pass
+  // counts them for the side menu (open ones plus decided-but-unsent).
+  const threadsView = useThreadsView();
   // Pop-out (increment F, Decision 2). `canPopOut` is App's handler being
   // registered; `poppedIdentity` is WHICH artifact the floating window is
   // holding, so this tab can show a placeholder instead of a second live copy.
@@ -611,7 +358,7 @@ export function ArtifactPanel({
   const layout = panelLayoutFor(containerWidth, requestedWidth, maximized);
   const overlay = layout.mode === "overlay";
   const isMax = layout.mode === "maximized";
-  const { icon, crumbs, title } = describeArtifact(artifact);
+  const { title } = describeArtifact(artifact);
   // PANEL SIDE (SWIT-33): the pane tree + panel row is App's flex container —
   // `row-reverse` for a left panel, so this fragment (`[divider][aside]`)
   // reads aside | divider | panes with no re-ordering here. What this
@@ -622,7 +369,7 @@ export function ArtifactPanel({
   // Crossover to the full-width screen. Shares panelStore's `fullWidthRoute`
   // with the routing helper's navigate branch, so "open full" and a
   // full-width click can never drift to different routes for the same
-  // artifact. (localhost and session have no full-width screen — the button is
+  // artifact. (localhost and session have no full-width screen — the action is
   // hidden for both below, and the type reflects that. For a session,
   // `promote to tab` IS the full-width move, and it is a different thing: it
   // relocates the live view rather than opening a second look at content.)
@@ -676,7 +423,7 @@ export function ArtifactPanel({
   const isSession = artifact.kind === "session";
   /** Closing a tab: a session's close goes through App's guard (which asks when
    *  the process is alive), everything else closes immediately. ONE function,
-   *  used by the strip's `×`, the middle-click and the header's `×`. */
+   *  used by the tab's `×` and the middle-click. */
   const closeTabAt = (index: number) => {
     // A close is a "done looking" gesture — it ends the full view first
     // (SWIT-54), so the surviving tabs land back in the normal panel.
@@ -688,6 +435,112 @@ export function ArtifactPanel({
     }
     closeArtifactAt(sessionId, index);
   };
+
+  // ── The tabs: one per open artifact, in the strip's order. ──
+  const tabs: PanelTab[] = state.artifacts.map((a, i) => {
+    const isActive = i === state.activeIndex;
+    const identity = artifactIdentity(a);
+    const full = describeArtifact(a).title;
+    // The PREVIEW tab (SWIT-47) renders italic — the next plain open
+    // replaces it; double-click pins it (the VS Code gesture).
+    const isPreview = identity === headPreviewIdentity;
+    // `\n`-delimited on both ends so `kb-doc:a.md` cannot match inside
+    // `kb-doc:a.md.bak`.
+    const isDirtyTab = `\n${dirtyKeys}\n`.includes(`\n${identity}\n`);
+    return {
+      // Keyed by CONTENT, not position: the dedupe invariant makes it unique,
+      // and closing a middle tab then re-keys nothing.
+      identity,
+      label: artifactShortTitle(a),
+      title: isDirtyTab
+        ? `${full} — unsaved changes`
+        : isPreview
+          ? `${full} — preview (the next open replaces it; double-click keeps it)`
+          : full,
+      kind: a.kind,
+      active: isActive,
+      preview: isPreview,
+      dirty: isDirtyTab,
+      waiting:
+        a.kind === "page"
+          ? (threadsView.openQuestions[a.threadId] ?? 0) + (threadsView.unsentDecisions[a.threadId] ?? 0)
+          : undefined,
+      // A LIVE SHELL gets a mark and a status dot (increment H): the glyph
+      // says "this tab is a process, not a document", and the dot is the same
+      // statusConfig colour the tab bar shows, so a dev server going red is
+      // visible without opening the tab.
+      lead: a.kind === "session" ? <SessionTabMark sessionId={a.sessionId} active={isActive} /> : undefined,
+    };
+  });
+
+  // ── The "…" menu: what acts on the active tab and used to sit in a second
+  // row of small buttons. Each entry keeps the condition it was shown under. ──
+  const menu: PanelMenuItem[] = [
+    // SIDE SWAP (SWIT-33) — flips THIS TAB's panel to the other side of the
+    // pane tree. Per tab, kept with the workspace; offered for every kind.
+    {
+      label: onLeft ? "Move to the right" : "Move to the left",
+      hint: onLeft ? "Move the panel to the right" : "Move the panel to the left",
+      onSelect: () => togglePanelSide(sessionId),
+    },
+    // POP OUT (increment F, Decision 2) — hand this document to the floating
+    // window, the same one the Ctrl+Shift+O terminal mirror uses. A VIEW never
+    // floats (its pins and keep resolve through the thread record, which the
+    // floating webview does not load), nor does a shell or a set.
+    ...(!isSession && artifact.kind !== "view" && !isSet
+      ? [
+          {
+            label: isPoppedOut ? "Bring back" : "Float",
+            hint: !canPopOut
+              ? "Floating window unavailable"
+              : isPoppedOut
+                ? `Bring ${title} back into the panel`
+                : `Show ${title} in the floating window`,
+            disabled: !canPopOut,
+            onSelect: () => {
+              // Floating a document ends the full view first (SWIT-54): the
+              // panel left behind shows the placeholder at its normal size.
+              setPanelMaximized(sessionId, false);
+              if (isPoppedOut) clearPoppedOutArtifact();
+              else popOutArtifact(artifact);
+            },
+          },
+        ]
+      : []),
+    // `→ thread` types a reference to this document into the terminal, no
+    // Enter. It applies to a live shell too (its transcript mirror is the
+    // reference).
+    ...(canReference
+      ? [
+          {
+            label: "→ thread",
+            hint: canSend
+              ? `Type “${reference}” into the terminal — you press Enter`
+              : "No terminal session to type into",
+            disabled: !canSend,
+            onSelect: sendReference,
+          },
+        ]
+      : []),
+    // PROMOTE TO TAB (increment H, Decision 2) — MOVES the session to the tab
+    // bar (park → commit → release, App side), so at no point are there two
+    // views of it. Only for a shell, and only when App is there to do it.
+    ...(isSession && canHostTerminals
+      ? [
+          {
+            label: "Promote to tab",
+            hint: `Move ${title} to the tab bar — same session, same scrollback, full width`,
+            onSelect: () => promotePanelTerminal(artifact.sessionId),
+          },
+        ]
+      : []),
+    // OPEN FULL: documents with a full-width screen, and (SWIT-107) a PROJECT
+    // view's report; never the page, a local server, a thread's view or a set.
+    ...((!isSession && artifact.kind !== "view" && !isSet && artifact.kind !== "localhost" && artifact.kind !== "page") ||
+    (artifact.kind === "view" && artifact.project !== undefined)
+      ? [{ label: "Open full", hint: `Open ${title} full width`, onSelect: openFull }]
+      : []),
+  ];
 
   return (
     <>
@@ -704,7 +557,11 @@ export function ArtifactPanel({
       )}
       <aside
         ref={asideRef}
-        aria-label="Artifact panel"
+        aria-label="Panel"
+        // The panel is one glass sheet. The sheet class carries no position,
+        // filter or transform (a menu opened inside would be laid out against
+        // it); the overlay and full-view modes below set `position` inline.
+        className="ksheet ksheet-glass"
         // Esc restores from full view — a handler on the panel root, NOT
         // window, so the pane tree's terminal never sees it. A panel TERMINAL
         // keeps its own Esc (TUIs navigate with it): a key aimed inside an
@@ -719,18 +576,6 @@ export function ArtifactPanel({
         style={{
           display: "flex",
           flexDirection: "column",
-          overflow: "hidden",
-          background: PANEL_SURFACE,
-          // A hairline at the panel's own edge, in BOTH modes. Docked, it sits
-          // just inside the 4px divider and gives the surface change a crisp
-          // boundary instead of letting two near-blacks meet on a soft edge;
-          // `--border-subtle` is the brighter of the two hairline
-          // tokens, which is the "slightly stronger border" this needs. The
-          // global border-box means it costs 1px of `layout.width`, not an
-          // extra pixel of layout.
-          ...(onLeft
-            ? { borderRight: "1px solid var(--border-subtle)" }
-            : { borderLeft: "1px solid var(--border-subtle)" }),
           // FULL VIEW (SWIT-54): an overlay pinned to BOTH edges of the
           // workspace container (which still excludes the TaskSidebar —
           // App.tsx owns that nesting), so no `width` — left+right are the
@@ -759,211 +604,40 @@ export function ArtifactPanel({
               : { width: layout.width, flex: "none", minWidth: 0 }),
         }}
       >
-        <TabStrip
-          sessionId={sessionId}
-          state={state}
-          onAdd={() => openArtifactPicker(sessionId)}
+        <PanelHeader
+          tabs={tabs}
+          onActivate={(i) => activateArtifact(sessionId, i)}
+          onPin={() => pinPreview(sessionId)}
           onClose={closeTabAt}
+          onAdd={() => openArtifactPicker(sessionId)}
+          // PREVIEW BACK (SWIT-47) — the preview tab replaced something; step
+          // back to it. Offered only while the active tab IS the preview and
+          // there is somewhere to go, so it is never a dead affordance.
+          onBack={headPreviewIdentity === artifactIdentity(artifact) && previewBackAvail ? () => goPreviewBack(sessionId) : undefined}
+          // SETS (SWIT-79, Ky's set tabs): `⧉ N` folds every tab of the active
+          // tab's kind into ONE set tab (offered only with two or more); on a
+          // set, `split` restores them.
+          fold={
+            !isSet && foldable >= 2
+              ? {
+                  count: foldable,
+                  title: `Fold the ${foldable} ${setNounFor(artifact.kind, foldable)} into one tab — step through them with ← → ([ ])`,
+                  onFold: () => foldActiveKind(sessionId),
+                }
+              : undefined
+          }
+          onSplit={isSet ? () => unfoldSetAt(sessionId, state.artifacts.indexOf(artifact)) : undefined}
+          // FULL VIEW (SWIT-54) — maximize the PANEL over the workspace. A
+          // property of the panel, not the document, so it is offered for every
+          // kind, shells included. Esc restores.
+          maximized={maximized}
+          onToggleMaximized={() => togglePanelMaximized(sessionId)}
+          menu={menu}
         />
-        <header style={HEAD_STYLE}>
-          <Icon name={icon} style={{ color: "var(--text-faint)" }} />
-          <span
-            title={title}
-            style={{
-              flex: 1,
-              minWidth: 0,
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              overflow: "hidden",
-            }}
-          >
-            {crumbs.map((crumb, i) => (
-              <span
-                key={`${i}-${crumb.text}`}
-                style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}
-              >
-                {i > 0 && <span style={{ flex: "none", color: "var(--text-faint)" }}>/</span>}
-                <span style={{ ...CRUMB_TONE[crumb.tone], overflow: "hidden", textOverflow: "ellipsis" }}>
-                  {crumb.text}
-                </span>
-              </span>
-            ))}
-          </span>
-          {/* PREVIEW BACK (SWIT-47) — the preview tab replaced something; step
-              back to it. Rendered only while the active tab IS the preview and
-              there is somewhere to go, so it is never a dead affordance. */}
-          <ButtonGroup aria-label="Panel actions" className="shrink-0">
-          {artifact !== null &&
-            headPreviewIdentity === artifactIdentity(artifact) &&
-            previewBackAvail && (
-              <Button
-                kind="quiet"
-                size="sm"
-                onClick={() => sessionId && goPreviewBack(sessionId)}
-                title="Back to the artifact this preview replaced"
-              >
-                ←
-              </Button>
-            )}
-          {/* SETS (SWIT-79, Ky's set tabs): `⧉ N` folds every tab of the
-              active tab's kind into ONE set tab (rendered only while there
-              are two or more — never a dead affordance); on a set, `split`
-              restores them. Words, not narration: the count is the whole
-              label, the tooltip says what the click does. */}
-          {!isSet && foldable >= 2 && (
-            <Button
-              kind="quiet"
-              size="sm"
-              onClick={() => foldActiveKind(sessionId)}
-              title={`Fold the ${foldable} ${setNounFor(artifact.kind, foldable)} into one tab — step through them with ← → ([ ])`}
-              aria-label={`Fold ${foldable} tabs into one set`}
-            >
-              ⧉ {foldable}
-            </Button>
-          )}
-          {isSet && (
-            <Button
-              kind="quiet"
-              size="sm"
-              onClick={() => unfoldSetAt(sessionId, state.artifacts.indexOf(artifact))}
-              title="Split into one tab per item"
-            >
-              split
-            </Button>
-          )}
-          {/* SIDE SWAP (SWIT-33) — Ky's SplitView "Swap", here: flips THIS
-              TAB's panel to the other side of the pane tree. Per tab, kept
-              with the workspace. Shown for every artifact kind — the side is
-              the tab's, not the artifact's. */}
-          <Button
-            kind="quiet"
-            size="sm"
-            onClick={() => togglePanelSide(sessionId)}
-            title={onLeft ? "Move the panel to the right" : "Move the panel to the left"}
-          >
-            ⇄ {onLeft ? "right" : "left"}
-          </Button>
-          {/* PROMOTE TO TAB (increment H, Decision 2) — the panel's escape
-              hatch. It MOVES the session to the tab bar (park → commit →
-              release, App side), so at no point are there two views of it;
-              this tab strip loses the tab in the same gesture. Only ever shown
-              for a session artifact, and only when App is there to do it. */}
-          {isSession && canHostTerminals && (
-            <Button
-              kind="quiet"
-              size="sm"
-              onClick={() => promotePanelTerminal(artifact.sessionId)}
-              title={`Move ${title} to the tab bar — same session, same scrollback, full width`}
-            >
-              promote to tab
-            </Button>
-          )}
-          {/* `→ thread` NOW APPLIES TO A LIVE SHELL TOO (2026-08-02). Eric put
-              a `pnpm dev` in the panel beside a claude thread and asked the
-              thread to look at it: "that's the whole point — seeing the same
-              surface." It cannot see the process, but it can read the
-              transcript this app already mirrors, and that is what the
-              reference names. `float` and `open full` stay hidden for a
-              session: one is a second live view, the other is what `promote to
-              tab` already does. */}
-          {canReference && (
-          <Button
-            kind="quiet"
-            size="sm"
-            onClick={sendReference}
-            disabled={!canSend}
-            title={
-              canSend
-                ? `Type “${reference}” into the terminal — you press Enter`
-                : "No terminal session to type into"
-            }
-          >
-            → thread
-          </Button>
-          )}
-          {!isSession && artifact.kind !== "view" && !isSet && (
-          <>
-          {/* POP OUT (increment F, Decision 2) — hand this artifact to the
-              floating PiP window. The same window the Ctrl+Shift+O terminal
-              mirror uses: one window lifecycle, and it finally has a
-              discoverable entry point (this button and the status bar's).
-              A VIEW never floats (SWIT-50 review): its pins + keep resolve
-              through the thread record, which the PiP webview does not load. */}
-          <Button
-            kind="quiet"
-            size="sm"
-            pressed={isPoppedOut}
-            onClick={() => {
-              // Floating an artifact ends the full view first (SWIT-54): the
-              // panel left behind shows the placeholder at its normal size.
-              setPanelMaximized(sessionId, false);
-              if (isPoppedOut) clearPoppedOutArtifact();
-              else popOutArtifact(artifact);
-            }}
-            disabled={!canPopOut}
-            title={
-              !canPopOut
-                ? "Floating window unavailable"
-                : isPoppedOut
-                  ? `Bring ${title} back into the panel`
-                  : `Show ${title} in the floating window`
-            }
-          >
-            {isPoppedOut ? "↙ back" : "↗ float"}
-          </Button>
-          {/* "view" is already excluded by the float gate above. */}
-          {artifact.kind !== "localhost" && artifact.kind !== "page" && (
-            // OPEN FULL is an ICON now (increment G, Decision 5) — the `open`
-            // mark from the shared module, which already means "go to it" in
-            // the thread row menu. The words were the widest thing in a 36px
-            // header on a 260px panel; the affordance is not.
-            <IconButton icon="open" size="sm" label={`Open ${title} full width`} onClick={openFull} />
-          )}
-          </>
-          )}
-          {/* SWIT-107: a PROJECT view never floats (the view rule above) but it
-              does have a full-width screen — the project route's `view`. */}
-          {artifact.kind === "view" && artifact.project !== undefined && (
-            <IconButton icon="open" size="sm" label={`Open ${title} full width`} onClick={openFull} />
-          )}
-          {/* FULL VIEW (SWIT-54) — maximize the PANEL over the workspace
-              (table columns, wireframes and docs at full width, pins and
-              comments live). A property of the panel, not the artifact, so it
-              renders for every kind — sessions included. Esc restores. */}
-          <IconButton
-            icon={maximized ? "restore" : "maximize"}
-            size="sm"
-            label={maximized ? "restore the panel — or Esc" : "full view — Esc returns"}
-            onClick={() => togglePanelMaximized(sessionId)}
-          />
-          {/* The ✦ page has no × anywhere (SWIT-48): it cannot close, and a
-              button that silently refuses is a dead affordance. Ctrl+Shift+P
-              still hides the whole panel. */}
-          {artifact.kind !== "page" && (
-          <IconButton
-            icon="close"
-            size="sm"
-            // The header `×` acts on the ACTIVE tab, and for a session that
-            // means the guard, not a silent kill — same entry point the strip's
-            // own `×` uses. (`closePanel` is exactly `closeArtifactAt` on the
-            // active index, which is what this now spells out.)
-            onClick={() => closeTabAt(state.artifacts.indexOf(artifact))}
-            label={
-              isSession
-                ? `Close ${title} — asks what to do with the process`
-                : state.artifacts.length > 1
-                  ? `Close ${title} (Ctrl+Shift+P hides the panel)`
-                  : "Close panel (Ctrl+Shift+P)"
-            }
-          />
-          )}
-          </ButtonGroup>
-        </header>
 
         {/* Body by kind — the SAME components the screens render, through the
             SAME surface the floating window renders (kb/ArtifactSurface), so a
-            popped-out artifact and a panelled one can never diverge.
+            popped-out document and a panelled one can never diverge.
             While it is popped out the panel deliberately renders a PLACEHOLDER
             rather than a second live copy: two frames on one dev server, two
             health polls and two mounts of one pin sidecar is not co-presence,
@@ -1048,7 +722,7 @@ function CenteredNote({ children }: { children: ReactNode }) {
         alignItems: "center",
         justifyContent: "center",
         fontFamily: "var(--font-ui)",
-        fontSize: 11,
+        fontSize: "var(--t-caption-size)",
         color: "var(--text-dim)",
         padding: 24,
         textAlign: "center",
