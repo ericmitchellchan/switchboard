@@ -152,7 +152,7 @@ export function DevServerOffer({
         // is the whole point of the surface — and is also why nothing happens
         // to any window you already have open.
         title={
-          `Frame ${offer} in the artifact panel, beside this shell.\n` +
+          `Frame ${offer} in the panel, beside this shell.\n` +
           `Nothing opens in a browser and no window of yours is touched.` +
           (extras > 0
             ? `\n\nThis shell announced ${extras + 1} servers; this is the one most ` +
@@ -215,7 +215,7 @@ function PrepChip({ sessionId }: { sessionId: string; compact: boolean }) {
       }
       className="shrink-0"
     >
-      {hit.dropped ? "page tools dropped" : "no page — plain shell"}
+      {hit.dropped ? "page tools dropped" : "no panel — plain shell"}
     </Button>
   );
 }
