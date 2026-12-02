@@ -12,7 +12,8 @@ import { jobPill, jobStateAt, publishJobs, parseJobsSnapshot, threadJobs, useJob
 import type { JobRow } from "../lib/jobs";
 import { jobLogTail, jobStopId, jobsSnapshot } from "../lib/ipc";
 import { Age, ColumnHeads, JOB_GRID, PageBlock, StatusPill } from "./kb/PageBlock";
-import { MONO, TEXT_LINK } from "./kit";
+import { MONO } from "./kit";
+import { Button } from "./Buttons";
 
 const ARM_MS = 5_000;
 
@@ -59,8 +60,10 @@ export function ArmButton({
     }
   };
   return (
-    <button
-      type="button"
+    <Button
+      kind="quiet"
+      size="sm"
+      pressed={armed}
       onClick={(e) => {
         e.stopPropagation();
         void click();
@@ -68,17 +71,10 @@ export function ArmButton({
       disabled={busy}
       title={error ?? (armed ? armedTitle : title)}
       aria-label={armed ? `Confirm: ${title}` : title}
-      style={{
-        ...TEXT_LINK,
-        marginTop: 0,
-        justifySelf: "end",
-        flex: "none",
-        color: armed ? "var(--tone-rose)" : error ? "var(--tone-amber)" : "var(--text-faint)",
-        cursor: busy ? "default" : "pointer",
-      }}
+      className="justify-self-end shrink-0"
     >
       {busy ? busyLabel : armed ? "confirm" : error ? "failed" : label}
-    </button>
+    </Button>
   );
 }
 
@@ -108,7 +104,7 @@ const TAIL: CSSProperties = {
   borderRadius: 6,
   padding: "6px 8px",
   fontFamily: MONO,
-  fontSize: 10.5,
+  fontSize: 11,
   lineHeight: 1.45,
   color: "var(--text-secondary)",
   whiteSpace: "pre-wrap",
@@ -138,7 +134,7 @@ function LogTail({ row }: { row: JobRow }) {
   }, [row.id, row.lastLine, row.state]);
   return (
     <div>
-      <div style={{ fontFamily: MONO, fontSize: 10, color: "var(--text-faint)", padding: "4px 0 2px", overflowWrap: "anywhere" }}>
+      <div style={{ fontFamily: MONO, fontSize: 11, color: "var(--text-faint)", padding: "4px 0 2px", overflowWrap: "anywhere" }}>
         {row.command} · in {row.cwd}
       </div>
       <pre style={TAIL}>{error ?? (lines === null ? "…" : lines.length > 0 ? lines.join("\n") : "(no output yet)")}</pre>
@@ -152,32 +148,19 @@ function JobLine({ row }: { row: JobRow }) {
   return (
     <div style={{ borderBottom: "1px solid var(--border)" }}>
       <div className="page-block-row" style={{ display: "grid", ...JOB_GRID, columnGap: 11, alignItems: "center", padding: "7px 0" }}>
-        <button
-          type="button"
-          className="page-textlink"
+        <Button
+          kind="quiet"
+          size="sm"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           title={open ? "Hide its output" : "Show the last lines of its output"}
-          style={{
-            minWidth: 0,
-            textAlign: "left",
-            background: "none",
-            border: "none",
-            padding: 0,
-            fontFamily: MONO,
-            fontSize: 11,
-            color: "var(--text-primary)",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-            cursor: "pointer",
-          }}
+          className="min-w-0 max-w-full justify-self-start overflow-hidden"
         >
           {row.name}
-        </button>
+        </Button>
         <span
           title={row.lastLine || undefined}
-          style={{ minWidth: 0, fontFamily: MONO, fontSize: 10.5, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+          style={{ minWidth: 0, fontFamily: MONO, fontSize: 11, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
         >
           {row.lastLine}
         </span>

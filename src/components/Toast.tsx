@@ -1,4 +1,5 @@
 import type { ToastItem } from "../hooks/useToasts";
+import { Button } from "./Buttons";
 
 interface ToastStackProps {
   toasts: ToastItem[];
@@ -69,31 +70,25 @@ export function ToastStack({ toasts, onDismiss, onClickToast }: ToastStackProps)
             </span>
             <span
               style={{
-                fontSize: 10,
+                fontSize: 11,
                 color: "var(--accent-yellow)",
               }}
             >
               {toast.message}
             </span>
           </div>
-          <button
+          <Button
+            kind="quiet"
+            size="sm"
+            aria-label="Dismiss"
             onClick={(e) => {
               e.stopPropagation();
               onDismiss(toast.id);
             }}
-            style={{
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              color: "var(--text-dim)",
-              fontSize: 12,
-              padding: "0 2px",
-              marginLeft: "auto",
-              flexShrink: 0,
-            }}
+            className="ml-auto shrink-0"
           >
             {"\u2715"}
-          </button>
+          </Button>
         </div>
       ))}
     </div>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Task, SidebarState, TaskCategory } from "../types";
+import { Button, IconButton } from "./Buttons";
 
 interface TaskSidebarProps {
   state: SidebarState;
@@ -64,10 +65,10 @@ export function TaskSidebar({
     return (
       <div
         onClick={onExpand}
+        className="ksheet ksheet-glass"
         style={{
           width: 38,
-          backgroundColor: "var(--bg-secondary)",
-          borderLeft: "1px solid var(--border)",
+          margin: "8px 8px 8px 0",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -136,10 +137,11 @@ export function TaskSidebar({
 
   return (
     <div
+      className="ksheet ksheet-glass"
       style={{
         width: 280,
-        backgroundColor: "var(--bg-secondary)",
-        borderLeft: "1px solid var(--border)",
+        // A sheet laid on the window, 8px in from its top, bottom and right edges.
+        margin: "8px 8px 8px 0",
         display: "flex",
         flexDirection: "column",
         flexShrink: 0,
@@ -188,94 +190,45 @@ export function TaskSidebar({
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
           {activeTasks.length > 0 && !confirmClearActive && (
-            <button
-              onClick={() => setConfirmClearActive(true)}
-              style={{
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                fontFamily: "var(--font-mono)",
-                fontSize: 9,
-                color: "var(--text-faint)",
-                padding: "0 2px",
-              }}
-            >
+            <Button kind="quiet" size="sm" onClick={() => setConfirmClearActive(true)}>
               Clear
-            </button>
+            </Button>
           )}
           {confirmClearActive && (
             <span style={{ display: "flex", gap: 3, alignItems: "center" }}>
               {autoTasks.length > 0 && (
-                <button
+                <Button
+                  kind="standard"
+                  size="sm"
                   onClick={() => {
                     onClearAutoTasks();
                     setConfirmClearActive(false);
                   }}
-                  style={{
-                    background: "none",
-                    border: "1px solid var(--accent-yellow)",
-                    borderRadius: 3,
-                    cursor: "pointer",
-                    fontFamily: "var(--font-mono)",
-                    fontSize: 8,
-                    color: "var(--accent-yellow)",
-                    padding: "1px 4px",
-                    whiteSpace: "nowrap",
-                  }}
                 >
                   Auto
-                </button>
+                </Button>
               )}
-              <button
+              <Button
+                kind="standard"
+                size="sm"
                 onClick={() => {
                   onClearAll();
                   setConfirmClearActive(false);
                 }}
-                style={{
-                  background: "none",
-                  border: "1px solid var(--accent-red)",
-                  borderRadius: 3,
-                  cursor: "pointer",
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 8,
-                  color: "var(--accent-red)",
-                  padding: "1px 4px",
-                  whiteSpace: "nowrap",
-                }}
               >
                 All
-              </button>
-              <button
-                onClick={() => setConfirmClearActive(false)}
-                style={{
-                  background: "none",
-                  border: "1px solid var(--text-faint)",
-                  borderRadius: 3,
-                  cursor: "pointer",
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 8,
-                  color: "var(--text-dim)",
-                  padding: "1px 4px",
-                }}
-              >
+              </Button>
+              <Button kind="quiet" size="sm" aria-label="Cancel clearing" onClick={() => setConfirmClearActive(false)}>
                 {"\u00D7"}
-              </button>
+              </Button>
             </span>
           )}
-          <button
+          <IconButton
+            icon="chevron-right"
+            size="sm"
+            label="Collapse the task list (Ctrl+B)"
             onClick={onExpand}
-            style={{
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              fontFamily: "var(--font-mono)",
-              fontSize: 14,
-              color: "var(--text-dim)",
-              padding: "0 2px",
-            }}
-          >
-            {"\u203A"}
-          </button>
+          />
         </div>
       </div>
 
@@ -373,55 +326,24 @@ export function TaskSidebar({
               </span>
               {confirmClear ? (
                 <span style={{ display: "flex", gap: 4 }}>
-                  <button
+                  <Button
+                    kind="standard"
+                    size="sm"
                     onClick={() => {
                       onClearCompleted();
                       setConfirmClear(false);
                     }}
-                    style={{
-                      background: "none",
-                      border: "1px solid var(--accent-red)",
-                      borderRadius: 3,
-                      cursor: "pointer",
-                      fontFamily: "var(--font-mono)",
-                      fontSize: 9,
-                      color: "var(--accent-red)",
-                      padding: "1px 6px",
-                    }}
                   >
                     Yes, clear
-                  </button>
-                  <button
-                    onClick={() => setConfirmClear(false)}
-                    style={{
-                      background: "none",
-                      border: "1px solid var(--text-faint)",
-                      borderRadius: 3,
-                      cursor: "pointer",
-                      fontFamily: "var(--font-mono)",
-                      fontSize: 9,
-                      color: "var(--text-dim)",
-                      padding: "1px 6px",
-                    }}
-                  >
+                  </Button>
+                  <Button kind="quiet" size="sm" onClick={() => setConfirmClear(false)}>
                     No
-                  </button>
+                  </Button>
                 </span>
               ) : (
-                <button
-                  onClick={() => setConfirmClear(true)}
-                  style={{
-                    background: "none",
-                    border: "none",
-                    cursor: "pointer",
-                    fontFamily: "var(--font-mono)",
-                    fontSize: 9,
-                    color: "var(--text-faint)",
-                    padding: 0,
-                  }}
-                >
+                <Button kind="quiet" size="sm" onClick={() => setConfirmClear(true)}>
                   Clear
-                </button>
+                </Button>
               )}
             </div>
             {completedTasks.map((task) => (
@@ -519,40 +441,21 @@ function AutoTaskRow({
           {task.text}
         </span>
         {task.sessionId && onSwitchToSession && (
-          <button
-            onClick={() => onSwitchToSession(task.sessionId!)}
-            style={{
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              fontFamily: "var(--font-mono)",
-              fontSize: 9,
-              color: "var(--text-dim)",
-              padding: 0,
-              marginTop: 1,
-            }}
-          >
+          <Button kind="quiet" size="sm" onClick={() => onSwitchToSession(task.sessionId!)}>
             {"\u2192"} go to session
-          </button>
+          </Button>
         )}
       </div>
       {/* Remove */}
-      <button
+      <Button
+        kind="quiet"
+        size="sm"
+        aria-label="Remove task"
         onClick={() => onRemove(task.id)}
-        style={{
-          background: "none",
-          border: "none",
-          cursor: "pointer",
-          fontFamily: "var(--font-mono)",
-          fontSize: 10,
-          color: "var(--border-subtle)",
-          padding: 0,
-          flexShrink: 0,
-          marginTop: 1,
-        }}
+        className="shrink-0"
       >
         {"\u2715"}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -618,25 +521,18 @@ function ManualTaskRow({
         )}
       </span>
       {/* Remove */}
-      <button
+      <Button
+        kind="quiet"
+        size="sm"
+        aria-label="Remove note"
         onClick={(e) => {
           e.stopPropagation();
           onRemove(task.id);
         }}
-        style={{
-          background: "none",
-          border: "none",
-          cursor: "pointer",
-          fontFamily: "var(--font-mono)",
-          fontSize: 10,
-          color: "var(--border-subtle)",
-          padding: 0,
-          flexShrink: 0,
-          marginTop: 1,
-        }}
+        className="shrink-0"
       >
         {"\u2715"}
-      </button>
+      </Button>
     </div>
   );
 }

@@ -189,6 +189,7 @@ import { NewThreadDialog } from "./components/NewThreadDialog";
 import { DocView } from "./components/kb/DocView";
 import { ExplorerView } from "./components/ExplorerView";
 import { BackButton } from "./components/BackButton";
+import { Button } from "./components/Buttons";
 import { ThreadsScreen } from "./components/ThreadsScreen";
 import { ProjectView } from "./components/ProjectView";
 import { findSurface } from "./surfaces/registry";
@@ -4258,22 +4259,9 @@ class ScreenErrorBoundary extends Component<BoundaryProps, BoundaryState> {
           <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--text-dim)", maxWidth: 480, textAlign: "center" }}>
             {String(this.state.error)}
           </span>
-          <button
-            type="button"
-            onClick={() => this.setState({ error: null })}
-            style={{
-              fontFamily: "var(--font-mono)",
-              fontSize: 11,
-              color: "var(--text-primary)",
-              background: "var(--bg-active)",
-              border: "1px solid var(--border-subtle)",
-              borderRadius: 4,
-              padding: "4px 10px",
-              cursor: "pointer",
-            }}
-          >
+          <Button kind="standard" onClick={() => this.setState({ error: null })}>
             Retry
-          </button>
+          </Button>
         </div>
       );
     }

@@ -1,6 +1,7 @@
 import type { Session, AgentStatus } from "../types";
 import { STATUS_CONFIGS } from "../lib/statusConfig";
 import { UpdateChip } from "./UpdateChip";
+import { Button } from "./Buttons";
 
 interface StatusBarProps {
   sessions: Session[];
@@ -34,18 +35,19 @@ export function StatusBar({ sessions, taskCount, onToggleSidebar, onToggleSideMe
 
   return (
     <div
+      className="ksheet ksheet-glass"
       style={{
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        padding: "4px 14px",
-        backgroundColor: "var(--bg-secondary)",
-        borderTop: "1px solid var(--border)",
+        padding: "0 14px",
+        // A sheet laid on the window, 8px in from its sides and bottom.
+        margin: "0 8px 8px",
         fontFamily: "var(--font-mono)",
-        fontSize: 10,
+        fontSize: 11,
         color: "var(--text-dim)",
         flexShrink: 0,
-        height: 26,
+        height: 28,
       }}
     >
       <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
@@ -65,79 +67,43 @@ export function StatusBar({ sessions, taskCount, onToggleSidebar, onToggleSideMe
       <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
         {onToggleSideMenu && (
           <>
-            <button
-              onClick={onToggleSideMenu}
-              style={{
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                fontFamily: "var(--font-mono)",
-                fontSize: 10,
-                color: "var(--text-dim)",
-                padding: 0,
-              }}
-            >
+            <Button kind="quiet" size="sm" onClick={onToggleSideMenu}>
               <span>Ctrl+Shift+B menu</span>
-            </button>
+            </Button>
             <span style={{ color: "var(--text-faint)" }}>{"│"}</span>
           </>
         )}
         {onTogglePanel && (
           <>
-            <button
-              onClick={onTogglePanel}
-              style={{
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                fontFamily: "var(--font-mono)",
-                fontSize: 10,
-                color: "var(--text-dim)",
-                padding: 0,
-              }}
-            >
+            <Button kind="quiet" size="sm" onClick={onTogglePanel}>
               <span>Ctrl+Shift+P panel</span>
-            </button>
+            </Button>
             <span style={{ color: "var(--text-faint)" }}>{"│"}</span>
           </>
         )}
         {onTogglePip && (
           <>
-            <button
+            <Button
+              kind="quiet"
+              size="sm"
               onClick={onTogglePip}
               title="Open or close the floating always-on-top window — it mirrors the focused terminal, or hosts an artifact popped out of the panel"
-              style={{
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                fontFamily: "var(--font-mono)",
-                fontSize: 10,
-                color: "var(--text-dim)",
-                padding: 0,
-              }}
             >
               <span>Ctrl+Shift+O float</span>
-            </button>
+            </Button>
             <span style={{ color: "var(--text-faint)" }}>{"│"}</span>
           </>
         )}
         {onToggleComposer && (
           <>
-            <button
+            <Button
+              kind="quiet"
+              size="sm"
               onClick={onToggleComposer}
               title="Show or hide the prose composer at the bottom of the focused pane"
-              style={{
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                fontFamily: "var(--font-mono)",
-                fontSize: 10,
-                color: "var(--text-dim)",
-                padding: 0,
-              }}
             >
               <span>Ctrl+Shift+M composer</span>
-            </button>
+            </Button>
             <span style={{ color: "var(--text-faint)" }}>{"│"}</span>
           </>
         )}
@@ -153,26 +119,12 @@ export function StatusBar({ sessions, taskCount, onToggleSidebar, onToggleSideMe
         {onToggleSidebar && (
           <>
             <span style={{ color: "var(--text-faint)" }}>{"\u2502"}</span>
-            <button
-              onClick={onToggleSidebar}
-              style={{
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                fontFamily: "var(--font-mono)",
-                fontSize: 10,
-                color: "var(--text-muted)",
-                padding: "0 2px",
-                display: "flex",
-                alignItems: "center",
-                gap: 4,
-              }}
-            >
+            <Button kind="quiet" size="sm" onClick={onToggleSidebar}>
               <span>Ctrl+B tasks</span>
               {taskCount !== undefined && taskCount > 0 && (
                 <span
                   style={{
-                    fontSize: 9,
+                    fontSize: 11,
                     fontWeight: 700,
                     color: "var(--text-primary)",
                     backgroundColor: "var(--bg-active)",
@@ -184,7 +136,7 @@ export function StatusBar({ sessions, taskCount, onToggleSidebar, onToggleSideMe
                   {taskCount}
                 </span>
               )}
-            </button>
+            </Button>
           </>
         )}
       </div>

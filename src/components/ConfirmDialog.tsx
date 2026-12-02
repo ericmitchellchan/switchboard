@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { READING, PRIMARY, QUIET_BUTTON } from "./kit";
+import { useEffect, useRef } from "react";
+import { READING } from "./kit";
+import { Button } from "./Buttons";
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -7,6 +8,8 @@ interface ConfirmDialogProps {
   message: string;
   confirmLabel?: string;
   cancelLabel?: string;
+  /** Kept so callers do not change; the set has one main button, and a
+   *  destructive confirm is drawn the same way (the wording says what it does). */
   destructive?: boolean;
   /** Does Enter fire the confirm button? Default TRUE — that is right for the
    *  session-close callers, where the dialog stands between the user and a
@@ -34,7 +37,6 @@ export function ConfirmDialog({
   message,
   confirmLabel = "Close",
   cancelLabel = "Cancel",
-  destructive = true,
   enterConfirms = true,
   extraActions,
   onConfirm,
@@ -64,11 +66,6 @@ export function ConfirmDialog({
 
   if (!open) return null;
 
-  // Ky's shapes (SWIT-91): the confirm button is the page's PRIMARY (accent
-  // fill) for a non-destructive outcome, the same shape in `--tone-rose`
-  // for a destructive one — both take `--bg-primary` text, both readable.
-  const confirmStyle = destructive ? { ...PRIMARY, background: "var(--tone-rose)" } : PRIMARY;
-
   return (
     <>
       <div
@@ -84,6 +81,7 @@ export function ConfirmDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
+        className="kpop"
         style={{
           position: "fixed",
           top: "50%",
@@ -93,11 +91,7 @@ export function ConfirmDialog({
           // row need the room, and the footer wraps below that.
           width: extraActions && extraActions.length > 0 ? 420 : 360,
           maxWidth: "calc(100vw - 32px)",
-          backgroundColor: "var(--bg-panel)",
-          border: "1px solid var(--border)",
-          borderRadius: 8,
           zIndex: 200,
-          boxShadow: "0 12px 40px rgba(0,0,0,0.6)",
           padding: 16,
           display: "flex",
           flexDirection: "column",
@@ -143,27 +137,16 @@ export function ConfirmDialog({
               {action.label}
             </QuietButton>
           ))}
-          <button
-            onClick={onConfirm}
-            style={confirmStyle}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.opacity = "0.9";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.opacity = "1";
-            }}
-          >
+          <Button kind="main" onClick={onConfirm}>
             {confirmLabel}
-          </button>
+          </Button>
         </div>
       </div>
     </>
   );
 }
 
-/** The quiet/cancel shape (kit.QUIET_BUTTON): transparent, a hairline,
- *  `--text-secondary` — brightens to `--text-primary` on hover/focus, the
- *  same affordance the old form gave. */
+/** The cancel and extra-choice shape: a standard button of the set. */
 function QuietButton({
   onClick,
   buttonRef,
@@ -173,23 +156,9 @@ function QuietButton({
   buttonRef?: React.RefObject<HTMLButtonElement>;
   children: React.ReactNode;
 }) {
-  const [hot, setHot] = useState(false);
   return (
-    <button
-      ref={buttonRef}
-      onClick={onClick}
-      onMouseEnter={() => setHot(true)}
-      onMouseLeave={() => setHot(false)}
-      onFocus={() => setHot(true)}
-      onBlur={() => setHot(false)}
-      style={{
-        ...QUIET_BUTTON,
-        outline: "none",
-        color: hot ? "var(--text-primary)" : QUIET_BUTTON.color,
-        borderColor: hot ? "var(--text-secondary)" : "var(--border-subtle)",
-      }}
-    >
+    <Button ref={buttonRef} kind="standard" onClick={onClick}>
       {children}
-    </button>
+    </Button>
   );
 }

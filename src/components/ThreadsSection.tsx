@@ -70,6 +70,7 @@ import { getHomeDir } from "../lib/ipc";
 import { useShellMode } from "../lib/shellMode";
 import { tabRepoSuffix } from "../lib/tabLabel";
 import { ThreadLaneEditor, ThreadRowMenu, ThreadTitleEditor, threadMenuItems } from "./ThreadRowMenu";
+import { Button } from "./Buttons";
 
 /** SWIT-108: the reason a thread cannot join a lane (its folder is in no
  *  registry project), or null. Unknown while the registry has not loaded —
@@ -142,16 +143,6 @@ const HEADER_TEXT: CSSProperties = {
   whiteSpace: "nowrap",
 };
 
-const HEADER_BUTTON: CSSProperties = {
-  ...HEADER_TEXT,
-  background: "none",
-  border: "none",
-  boxShadow: "none",
-  padding: 0,
-  cursor: "pointer",
-  color: "var(--text-dim)",
-};
-
 export function ThreadsSection({ repos }: { repos: readonly RepoConfig[] }) {
   const view = useThreadsView();
   const bare = useShellMode() === "bare";
@@ -215,8 +206,6 @@ export function ThreadsSection({ repos }: { repos: readonly RepoConfig[] }) {
  *  ACTIVE count (the history screen's Active tab), dim so the word leads.
  *  `+` creates directly through the actions bridge; nothing here knows how. */
 function BandHeader({ total, repos }: { total: number; repos: readonly RepoConfig[] }) {
-  const [seeAllHover, setSeeAllHover] = useState(false);
-  const [plusHover, setPlusHover] = useState(false);
   const [chooserOpen, setChooserOpen] = useState(false);
   const plusRef = useRef<HTMLButtonElement>(null);
   const openHistory = () => navigate({ screen: "threads" });
@@ -236,38 +225,27 @@ function BandHeader({ total, repos }: { total: number; repos: readonly RepoConfi
       >
         Threads
       </span>
-      <button
-        type="button"
+      <Button
+        kind="quiet"
+        size="sm"
         onClick={openHistory}
-        onMouseEnter={() => setSeeAllHover(true)}
-        onMouseLeave={() => setSeeAllHover(false)}
         title={`${total} active thread${total === 1 ? "" : "s"} — open the full history`}
-        style={{ ...HEADER_BUTTON, color: seeAllHover ? "var(--text-primary)" : "var(--text-dim)" }}
       >
         See all <span style={{ color: "var(--text-faint)", letterSpacing: 0 }}>({total})</span>
-      </button>
-      <button
+      </Button>
+      <Button
         ref={plusRef}
-        type="button"
+        kind="quiet"
+        size="sm"
+        pressed={chooserOpen}
         onClick={() => setChooserOpen((v) => !v)}
-        onMouseEnter={() => setPlusHover(true)}
-        onMouseLeave={() => setPlusHover(false)}
         title="New thread — choose a repo"
         aria-label="New thread"
         aria-haspopup="listbox"
         aria-expanded={chooserOpen}
-        style={{
-          ...HEADER_BUTTON,
-          textTransform: "none",
-          letterSpacing: 0,
-          fontSize: 13,
-          lineHeight: 1,
-          padding: "0 2px",
-          color: chooserOpen || plusHover ? "var(--text-primary)" : "var(--text-dim)",
-        }}
       >
         +
-      </button>
+      </Button>
       {chooserOpen && (
         <NewThreadChooser anchor={plusRef} repos={repos} onClose={() => setChooserOpen(false)} />
       )}
@@ -306,6 +284,7 @@ function ShellRow({ session, active }: { session: MenuSession; active: boolean }
   const [hover, setHover] = useState(false);
   const cfg = STATUS_CONFIGS[session.status] ?? STATUS_CONFIGS.idle;
   return (
+    // raw-button: a side-menu row (status dot, name, folder) that switches to the shell's tab
     <button
       type="button"
       onClick={() => getExplorerActions()?.showSession(session.id)}
@@ -435,6 +414,7 @@ function ThreadRow({
   const menuVisible = hover || focusWithin || menuOpen;
 
   return (
+    // raw-button: a side-menu thread row (dot, title, chips, a hover menu), not an action with a word on it
     <button
       type="button"
       onClick={handleClick}
@@ -683,6 +663,7 @@ function NewThreadChooser({
       role="listbox"
       aria-label="New thread — choose a repo"
       onKeyDown={onKeyDown}
+      className="kpop"
       style={{
         position: "fixed",
         top: pos.top,
@@ -691,10 +672,6 @@ function NewThreadChooser({
         maxHeight: "60vh",
         zIndex: 230,
         overflowY: "auto",
-        background: "var(--bg-secondary)",
-        border: "1px solid var(--border-subtle)",
-        borderRadius: 6,
-        boxShadow: "0 10px 30px rgba(0,0,0,0.55)",
         fontFamily: "var(--font-mono)",
         padding: "4px 0",
         outline: "none",

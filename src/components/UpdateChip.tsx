@@ -7,6 +7,8 @@ import {
   subscribeUpdater,
 } from "../lib/updater";
 import { chipLabel, isChipClickable } from "../lib/updaterState";
+import { T } from "../lib/typeScale";
+import { IconButton } from "./Buttons";
 
 // Self-update control for the status bar. Soft white/zinc palette per the kit —
 // never a modal, never blocking.
@@ -22,9 +24,7 @@ const BTN: React.CSSProperties = {
   border: "1px solid var(--border-subtle)",
   borderRadius: 3,
   padding: "1px 6px",
-  fontFamily: "var(--font-mono)",
-  fontSize: 10,
-  lineHeight: "14px",
+  ...T.label,
   color: "var(--text-secondary)",
   whiteSpace: "nowrap",
 };
@@ -41,6 +41,7 @@ export function UpdateChip() {
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
       {label ? (
+        // raw-button: a status chip that mostly shows the update's phase and progress (disabled while it only reports), not an action
         <button
           onClick={() => {
             if (state.phase === "available") void installUpdate();
@@ -58,14 +59,7 @@ export function UpdateChip() {
         </button>
       ) : null}
       {canCheck ? (
-        <button
-          onClick={() => void checkNow()}
-          title="Check for updates"
-          aria-label="Check for updates"
-          style={{ ...BTN, cursor: "pointer", padding: "1px 5px" }}
-        >
-          ↻
-        </button>
+        <IconButton icon="refresh" size="sm" label="Check for updates" onClick={() => void checkNow()} />
       ) : null}
     </span>
   );

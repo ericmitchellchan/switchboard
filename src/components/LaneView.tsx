@@ -23,7 +23,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import type { CSSProperties, ReactNode } from "react";
 import type { Thread } from "../types";
 import { BackButton } from "./BackButton";
-import { MONO, READING, PRIMARY, TEXT_LINK, FIELD } from "./kit";
+import { MONO, READING, FIELD } from "./kit";
+import { Button } from "./Buttons";
 import { PageBlock, ColumnHeads, StatusPill, Age, Fold, FINDING_GRID } from "./kb/PageBlock";
 import { BriefBlock, AddressButton, EvidenceAddress } from "./kb/PageView";
 import { STATUS_CONFIGS } from "../lib/statusConfig";
@@ -53,7 +54,7 @@ import { navigate } from "../lib/route";
 const LANE_POLL_MS = 5_000;
 const EXITED_COLOR = STATUS_CONFIGS.exited.color;
 
-const DIM: CSSProperties = { fontFamily: MONO, fontSize: 10, color: "var(--text-faint)" };
+const DIM: CSSProperties = { fontFamily: MONO, fontSize: 11, color: "var(--text-faint)" };
 const ROW: CSSProperties = {
   display: "flex",
   alignItems: "baseline",
@@ -174,6 +175,7 @@ export function LaneView({ project, lane: laneName, active }: { project: string;
           {reports.map((r) => {
             const thread = view.threads.find((t) => t.id === r.threadId);
             return (
+              // raw-button: a whole list row (title, thread, kind, age) that opens the report
               <button
                 key={r.id}
                 type="button"
@@ -276,8 +278,8 @@ function LaneHead({ lane }: { lane: Lane }) {
       {archived && <StatusPill word="archived" tone="dim" />}
       <span style={{ flex: 1 }} />
       {refusal && <span style={{ ...DIM, fontSize: 10.5, color: "var(--tone-rose)", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={refusal}>{refusal}</span>}
-      <button
-        type="button"
+      <Button
+        kind="main"
         disabled={starting}
         onClick={() => {
           const actions = getThreadActions();
@@ -294,10 +296,10 @@ function LaneHead({ lane }: { lane: Lane }) {
             .finally(() => setStarting(false));
         }}
         title="Start a thread in this lane's project — it reads the lane's brief, findings, reports and open questions first"
-        style={{ ...PRIMARY, flex: "none", opacity: starting ? 0.6 : 1 }}
+        className="shrink-0"
       >
         + Thread in this lane
-      </button>
+      </Button>
     </div>
   );
 }
@@ -344,9 +346,9 @@ function LaneAdmin({ lane }: { lane: Lane }) {
           {error && <span style={{ ...DIM, color: "var(--tone-rose)", maxWidth: 320, overflow: "hidden", textOverflow: "ellipsis" }}>{error}</span>}
         </>
       ) : (
-        <button
-          type="button"
-          style={{ ...TEXT_LINK, marginTop: 0 }}
+        <Button
+          kind="quiet"
+          size="sm"
           title="Rename the lane — every thread in it follows"
           onClick={() => {
             setValue(lane.name);
@@ -354,16 +356,16 @@ function LaneAdmin({ lane }: { lane: Lane }) {
           }}
         >
           rename
-        </button>
+        </Button>
       )}
-      <button
-        type="button"
-        style={{ ...TEXT_LINK, marginTop: 0 }}
+      <Button
+        kind="quiet"
+        size="sm"
         title={archived ? "Put the lane back on Home and in the side menu" : "Hide the lane from Home and the side menu — its threads are untouched"}
         onClick={() => getThreadActions()?.setLaneArchived(ref, !archived)}
       >
         {archived ? "restore" : "archive"}
-      </button>
+      </Button>
     </span>
   );
 }
@@ -464,6 +466,7 @@ function DecisionRow({ thread, text, pill }: { thread: Thread; text: string; pil
     requestPageFocus(thread.id, "decisions");
   }, [thread.id, thread.sessionId]);
   return (
+    // raw-button: a whole list row (question, thread, pill) that opens the thread's page
     <button
       type="button"
       className="page-block-row"
@@ -511,6 +514,7 @@ function LaneThreadRow({ thread, now }: { thread: Thread; now: number }) {
   const status = thread.sessionId ? view.sessionStatuses[thread.sessionId] : undefined;
   const dot = live && status ? STATUS_CONFIGS[status].color : EXITED_COLOR;
   return (
+    // raw-button: a whole list row (status dot, title, last activity) that opens the thread
     <button
       type="button"
       className="page-block-row"
