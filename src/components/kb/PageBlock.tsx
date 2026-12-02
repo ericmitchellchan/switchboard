@@ -143,13 +143,14 @@ export function ColumnHeads({ grid, labels }: { grid: CSSProperties; labels: rea
 }
 
 /** check · item · link · status · owner. */
-export const TODO_GRID: CSSProperties = { gridTemplateColumns: "14px minmax(0,1fr) 150px 124px 52px" };
-/** artifact · title · status · updated · ×. */
-export const ARTIFACT_GRID: CSSProperties = { gridTemplateColumns: "176px minmax(0,1fr) 124px 52px 14px" };
+export const TODO_GRID: CSSProperties = { gridTemplateColumns: "14px minmax(0,1fr) minmax(0,0.5fr) 88px 48px" };
+/** artifact · title · status · updated · ×. The two text columns share what the
+ *  panel's width leaves, so neither is squeezed to a few letters. */
+export const ARTIFACT_GRID: CSSProperties = { gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr) 80px 44px 14px" };
 /** time · line. */
 export const TURN_GRID: CSSProperties = { gridTemplateColumns: "64px minmax(0,1fr)" };
 /** verdict · claim · n · report · updated (SWIT-106, the Findings ledger). */
-export const FINDING_GRID: CSSProperties = { gridTemplateColumns: "58px minmax(0,1fr) 72px 150px 52px 14px" };
+export const FINDING_GRID: CSSProperties = { gridTemplateColumns: "58px minmax(0,1fr) 56px minmax(0,0.5fr) 44px 14px" };
 /** job · last line · state · age · stop (SWIT-109, the Jobs block). */
 export const JOB_GRID: CSSProperties = { gridTemplateColumns: "130px minmax(0,1fr) 124px 52px 52px" };
 
