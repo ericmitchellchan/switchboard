@@ -134,6 +134,7 @@ import { answerQuestion, openArtifact, openInPanel, getActiveTabSession, submitT
 import type { OpenableArtifact } from "../../lib/panelStore";
 import { batchSendTarget, BATCH_NOT_LIVE } from "../../lib/viewNotes";
 import { derivedThreadTitle, useThreadsView } from "../../lib/threadStore";
+import type { Thread } from "../../types";
 import {
   evidenceKindOf,
   groupEvidence,
@@ -244,14 +245,22 @@ const NUM: CSSProperties = {
 /** Everything under a card's first line indents past the number column. */
 const CARD_INDENT = 22;
 
+/** The page's heading is the thread's own name, so a renamed or auto-named
+ *  thread reads the same here as in the side menu. The repo-and-date form is
+ *  only the fallback for a record whose title is blank. Null with no thread. */
+export function pageTitleFor(thread: Thread | undefined): string | null {
+  if (!thread) return null;
+  return thread.title.trim().length > 0 ? thread.title : derivedThreadTitle(thread);
+}
+
 export function PageView({ threadId, active }: { threadId: string; active: boolean }) {
   const { page, revision, refresh } = usePage(threadId, active);
   // Ky's page opens on the THREAD TITLE (17px) — the page is the thread.
   const threadsView = useThreadsView();
-  const threadTitle = useMemo(() => {
-    const thread = threadsView.threads.find((t) => t.id === threadId);
-    return thread ? derivedThreadTitle(thread) : null;
-  }, [threadsView.threads, threadId]);
+  const threadTitle = useMemo(
+    () => pageTitleFor(threadsView.threads.find((t) => t.id === threadId)),
+    [threadsView.threads, threadId]
+  );
   // The stamp AGAINST WHICH dots are judged — loaded once per thread visit
   // and held while the page is open, so the dots don't vanish the instant the
   // dwell timer advances the stored stamp.
