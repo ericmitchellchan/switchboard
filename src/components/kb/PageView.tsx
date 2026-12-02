@@ -1,15 +1,19 @@
-// THE ✦ PAGE (SWIT-48; re-cut SWIT-67/68/69/77/78) — a thread's one living
-// page, rendered from pageStore's merge. Ky's thread panel is the reference:
-// ONE page — a one-paragraph SUMMARY (theme + the newest turn's first line),
-// an optional `start here →` line (the turn's reviewFirst address), then
-// Where things stand (SWIT-104 — the agent's standing brief, when it wrote
-// one: the goal, then Established / Dead / Live lead / Waiting on you) · Open
-// questions · This turn · To do · Jobs (SWIT-109 — what the app runs for
-// this thread, components/JobsBlock) · Findings (SWIT-106 — the agent's ledger:
-// verdict pill · claim · n · report · age) · Evidence · Decided · Done ·
-// Dropped. "What
-// happened" sits deliberately BELOW the material that needs the user: the
-// reason to open the page comes first (Ky's rule, and Eric's, verbatim).
+// THE PAGE (SWIT-48; re-cut SWIT-67/68/69/77/78) — a thread's one living
+// page, rendered from pageStore's merge. Ky's thread panel is the reference,
+// in Ky's order: the thread's name with a "…" menu, ONE status line with a dot
+// (`pageStatusLine`: whose move it is), the newest turn under it, an optional
+// `start here →` line (the turn's reviewFirst address); then Do (the items only
+// the reader can do) · Decide (every open question, one send) · Jobs while one
+// runs (components/JobsBlock) · Artifacts; then Notes and History, closed
+// until opened and remembered per thread, holding Where things stand (the
+// agent's standing brief — goal, then Established / Dead / Live lead / Waiting
+// on you) · What I'm doing · Findings (the agent's ledger: verdict pill ·
+// claim · n · report · age) · Decided · History (the turns) · Done · Dropped.
+// What needs the reader comes first, and the rest is put away until asked for
+// (Ky's rule, and Eric's, verbatim). An empty section says "Nothing yet."
+//
+// `PageView` owns the hooks and the stores; `PageSheet` draws the page from
+// props alone, so a test can render it.
 //
 // DECISIONS ARE A BATCH (SWIT-77, Ky's DecisionsArtifact + decisionsStore):
 // Open questions is the answering surface — every open question and every
@@ -96,13 +100,17 @@
 // `Dropped N` disclosure below Done, excluded from every count.
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { CSSProperties, FocusEvent, ReactNode } from "react";
+import type { CSSProperties, FocusEvent, ReactNode, RefObject } from "react";
 import {
   usePage,
   loadPageSeen,
   markPageSeen,
   isNewSince,
-  pageSummary,
+  loadNotesOpen,
+  saveNotesOpen,
+  pageStatusLine,
+  pageStatusTone,
+  splitOpenItems,
   SEEN_DWELL_MS,
   orderedOptions,
   PAGE_POLL_MS,
@@ -128,11 +136,14 @@ import {
   neighbourAfterDismiss,
 } from "../../lib/pageStore";
 import { nextThingFor, openableAddressIn, resolveOpenable } from "../../lib/nextThing";
-import type { AnswerNote, DismissedQuestion, InboxPost, PageAnswer, PageBrief, PageItem, PageQuestion, RenderedPage, SettledQuestion } from "../../lib/pageStore";
+import type { AnswerNote, DismissedQuestion, InboxPost, PageAnswer, PageBrief, PageEvidence, PageItem, PageQuestion, RenderedPage, SettledQuestion } from "../../lib/pageStore";
 import { Button } from "../Buttons";
+import { Icon } from "../icons";
+import { PanelMenu, type PanelMenuItem } from "../PanelMenu";
+import { T } from "../../lib/typeScale";
 import { answerQuestion, openArtifact, openInPanel, getActiveTabSession, submitToThread } from "../../lib/panelStore";
 import type { OpenableArtifact } from "../../lib/panelStore";
-import { batchSendTarget, BATCH_NOT_LIVE } from "../../lib/viewNotes";
+import { batchSendTarget, BATCH_NOT_LIVE, type BatchSendTarget } from "../../lib/viewNotes";
 import { derivedThreadTitle, useThreadsView } from "../../lib/threadStore";
 import type { Thread } from "../../types";
 import {
@@ -146,7 +157,7 @@ import {
 } from "../../lib/evidenceModel";
 import { requestReportAnchor } from "../../lib/reportStore";
 import { viewOwnerKey } from "../../lib/viewStore";
-import type { EvidenceGroupId, ThreadViewRow } from "../../lib/evidenceModel";
+import type { EvidenceGroup, EvidenceGroupId, ThreadViewRow } from "../../lib/evidenceModel";
 import { useScannedEvidence } from "../../lib/evidenceScan";
 import { getCachedDocList, noteKbMiss, refreshDocList, resolveWithFreshKbDocs, subscribeDocList } from "../../lib/kb";
 import { explorerProjects, listThreadViews, markThreadAnswersSent, readThreadView, removeThreadFinding, retractThreadEvidence } from "../../lib/ipc";
@@ -501,6 +512,26 @@ export function PageView({ threadId, active }: { threadId: string; active: boole
     if (takePageFocus(threadId) === pending) scrollToBlock(pending);
   }, [focusNonce, threadId, revision, scrollToBlock]);
 
+  // Notes and History is closed until opened, and remembered per thread.
+  const [notesOpen, setNotesOpen] = useState(() => loadNotesOpen(threadId));
+  useEffect(() => {
+    setNotesOpen(loadNotesOpen(threadId));
+  }, [threadId]);
+  const toggleNotes = useCallback(() => {
+    setNotesOpen(!notesOpen);
+    saveNotesOpen(threadId, !notesOpen);
+  }, [notesOpen, threadId]);
+
+  // Where the decisions batch would go: this thread, launched and live — read
+  // from the published view so the button reads `thread not live` the moment
+  // the claude exits. App re-applies the same rule on send (its session list
+  // is the ground truth).
+  const batchTarget = useMemo(() => {
+    const thread = threadsView.threads.find((t) => t.id === threadId);
+    const status = thread?.sessionId ? threadsView.sessionStatuses[thread.sessionId] : undefined;
+    return batchSendTarget(thread, threadsView.launched.has(threadId), status !== undefined && status !== "exited");
+  }, [threadsView, threadId]);
+
   if (page.isEmpty && evidence.length === 0) {
     return (
       <div
@@ -524,8 +555,6 @@ export function PageView({ threadId, active }: { threadId: string; active: boole
       </div>
     );
   }
-
-  const summary = pageSummary(page);
 
   // SWIT-95 (Ky's LedgerPanel refColor): an address's colour reads off its
   // KIND, not off whether it happens to be the page's own "next" line — a
@@ -604,9 +633,118 @@ export function PageView({ threadId, active }: { threadId: string; active: boole
   // leaves the LINK column empty rather than printing a dead address.
   const itemLink = (item: PageItem) => {
     const hit = openableAddressIn(`${item.title} ${item.note ?? ""}`, resolveCtx);
-    return hit ? renderAddress(hit.address, { fontSize: 10.5 }) : null;
+    return hit ? renderAddress(hit.address, { fontSize: 11 }) : null;
   };
 
+  // `start here →`: the one thing the agent said to look at first, when its
+  // newest turn named one.
+  const startHere =
+    nextThing?.why === "review" ? (
+      <div style={{ display: "flex", gap: 6, alignItems: "baseline", minWidth: 0, ...T.caption }}>
+        <span style={{ flex: "none", color: "var(--text-faint)" }}>start here →</span>
+        {renderAddress(nextThing.address, { accent: true, resolveAs: nextThing.token })}
+      </div>
+    ) : null;
+
+  const menu: PanelMenuItem[] = [
+    { label: "Refresh", hint: "Read the page again now", onSelect: refresh },
+    {
+      label: notesOpen ? "Hide Notes and History" : "Show Notes and History",
+      hint: "The brief, what the agent is doing, findings, decisions and the history",
+      onSelect: toggleNotes,
+    },
+  ];
+
+  return (
+    <PageSheet
+      rootRef={rootRef}
+      threadId={threadId}
+      title={threadTitle}
+      page={page}
+      seenAt={seenAt}
+      startHere={startHere}
+      evidence={evidence}
+      groups={groups}
+      activeGroup={activeGroup}
+      onSelectGroup={setGroupId}
+      retracting={retracting}
+      onRetract={(address, row) => void retract(address, row)}
+      onRemoveUserFinding={(id) => void removeUserFinding(id)}
+      onDismissQuestion={dismissQuestion}
+      renderAddress={renderAddress}
+      itemLink={itemLink}
+      batchTarget={batchTarget}
+      jobs={<PageJobsBlock threadId={threadId} />}
+      notesOpen={notesOpen}
+      onToggleNotes={toggleNotes}
+      menu={menu}
+    />
+  );
+}
+
+export type PageSheetProps = {
+  /** The scroller, for the focus requests that scroll a block into view. */
+  rootRef?: RefObject<HTMLDivElement>;
+  threadId: string;
+  /** The thread's name: the page's heading. */
+  title: string | null;
+  page: RenderedPage;
+  seenAt: number | null;
+  /** The `start here →` line, when the newest turn named a first thing. */
+  startHere?: ReactNode;
+  /** The merged artifacts (the agent's rows, the scan, the views). */
+  evidence: readonly PageEvidence[];
+  groups: readonly EvidenceGroup[];
+  activeGroup: EvidenceGroup | null;
+  onSelectGroup: (id: EvidenceGroupId) => void;
+  /** The address whose retraction write is in flight, or null. */
+  retracting: string | null;
+  onRetract: (address: string, row: HTMLElement | null) => void;
+  onRemoveUserFinding: (id: string) => void;
+  onDismissQuestion: (questionId: string) => Promise<void>;
+  /** Draws an address as a link when it opens something, as text when not. */
+  renderAddress: (address: string, opts?: { accent?: boolean; fontSize?: number; resolveAs?: string | null }) => ReactNode;
+  itemLink: (item: PageItem) => ReactNode;
+  batchTarget: BatchSendTarget;
+  /** The jobs block, drawn only while the thread has a job. */
+  jobs?: ReactNode;
+  notesOpen: boolean;
+  onToggleNotes: () => void;
+  /** The "…" next to the title. */
+  menu: readonly PanelMenuItem[];
+};
+
+/** The page in Ky's shape, drawn from props alone so a test can render it.
+ *  The title with its "…" menu, ONE status line, the newest turn; then Do,
+ *  Decide, Jobs while one runs, Artifacts; then Notes and History, closed
+ *  until opened, holding Where things stand, What I'm doing, Findings,
+ *  Decided, History, Done and Dropped. */
+export function PageSheet({
+  rootRef,
+  threadId,
+  title,
+  page,
+  seenAt,
+  startHere,
+  evidence,
+  groups,
+  activeGroup,
+  onSelectGroup,
+  retracting,
+  onRetract,
+  onRemoveUserFinding,
+  onDismissQuestion,
+  renderAddress,
+  itemLink,
+  batchTarget,
+  jobs,
+  notesOpen,
+  onToggleNotes,
+  menu,
+}: PageSheetProps) {
+  const statusLine = pageStatusLine(page);
+  const { doItems, rest } = splitOpenItems(page.openItems);
+  const lastLine = page.latestTurn?.lines[0] ?? null;
   return (
     <div
       ref={rootRef}
@@ -615,242 +753,279 @@ export function PageView({ threadId, active }: { threadId: string; active: boole
         minHeight: 0,
         overflowY: "auto",
         padding: "14px 20px 28px",
-        fontFamily: READING,
-        fontSize: 12,
-        lineHeight: 1.5,
+        ...T.bodySm,
         color: "var(--text-secondary)",
         display: "flex",
         flexDirection: "column",
         gap: 18,
       }}
     >
-      {/* Ky's page head: the thread title, the theme line, `next →`. */}
+      {/* The head: the thread's name with its menu, one status line, the
+          newest turn, and what to look at first. */}
       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        {threadTitle && (
-          <h1 style={{ margin: 0, fontFamily: READING, fontSize: 17, fontWeight: 600, lineHeight: 1.25, color: "var(--text-primary)" }}>
-            {threadTitle}
-          </h1>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+          {title && (
+            <h1 style={{ ...T.heading, margin: 0, minWidth: 0, flex: 1, color: "var(--text-primary)" }}>{title}</h1>
+          )}
+          <PanelMenu items={menu} label="More page actions" size="sm" />
+        </div>
+        {statusLine && (
+          <p style={{ ...T.bodySm, margin: 0, display: "flex", alignItems: "center", gap: 8, color: "var(--text-secondary)" }}>
+            <StatusDot tone={pageStatusTone(statusLine)} />
+            {statusLine}
+          </p>
         )}
-        {summary && (
-          <div style={{ fontSize: 12.5, color: "var(--text-secondary)", lineHeight: 1.5 }}>
-            {summary}
-          </div>
+        {lastLine && (
+          <p style={{ ...T.caption, margin: 0, color: "var(--text-faint)" }} title={page.latestTurn ? turnTime(page.latestTurn.at) : undefined}>
+            Last: {lastLine}
+          </p>
         )}
-        {nextThing?.why === "review" ? (
-          <div style={{ display: "flex", gap: 6, alignItems: "baseline", minWidth: 0, fontFamily: READING, fontSize: 11, marginTop: 2 }}>
-            <span style={{ flex: "none", color: "var(--text-faint)" }}>start here →</span>
-            {renderAddress(nextThing.address, { accent: true, resolveAs: nextThing.token })}
-          </div>
-        ) : nextThing ? (
-          <div style={{ display: "flex", gap: 6, alignItems: "baseline", minWidth: 0, fontFamily: READING, fontSize: 11, marginTop: 2 }}>
-            <span style={{ flex: "none", color: "var(--text-faint)" }}>next →</span>
-            {nextThing.why === "questions" ? (
-              <AddressButton
-                text={nextThing.label}
-                title="Every open question, one send"
-                accent
-                onOpen={() => scrollToBlock("decisions")}
-              />
-            ) : (
-              <AddressButton
-                text={nextThing.label}
-                title="Open it beside this thread"
-                accent
-                onOpen={() => {
-                    const host = getActiveTabSession();
-                    if (!host) return;
-                    if (nextThing.artifact.kind === "view" && nextThing.anchor) {
-                      requestReportAnchor(viewOwnerKey(nextThing.artifact), nextThing.artifact.viewId, nextThing.anchor);
-                    }
-                  const artifact = nextThing.artifact;
-                  if (artifact.kind !== "repo-file") {
-                    openInPanel(host, artifact, { preview: true });
-                    return;
-                  }
-                  // A repo fallback re-asks the KB list at the click (SWIT-101).
-                  void lateTarget(nextThing.address)
-                    .catch(() => null)
-                    .then((late) => openInPanel(host, late ?? artifact, { preview: true }));
-                }}
-              />
-            )}
-          </div>
-        ) : null}
+        {page.theme && (
+          <p style={{ ...T.caption, margin: 0, color: "var(--text-faint)" }}>Working on: {page.theme}</p>
+        )}
+        {startHere}
       </div>
 
-      {page.brief && <BriefBlock brief={page.brief} isNew={isNewSince(page.brief.updatedAt, seenAt)} />}
-
-      <DecisionsBlock threadId={threadId} page={page} seenAt={seenAt} retracting={retracting} onDismiss={dismissQuestion} />
-
-      {(page.latestTurn || page.updates.length > 0) && (
-        <PageBlock title="This turn">
-          {page.latestTurn &&
-            page.latestTurn.lines.map((l, i) => (
-              <TurnRow
-                key={`latest-${i}`}
-                time={i === 0 ? turnTime(page.latestTurn!.at) : ""}
-                text={l}
-                isNew={i === 0 && isNewSince(page.latestTurn!.at, seenAt)}
-              />
+      <PageBlock title="Do" dataPageBlock="do">
+        {doItems.length === 0 ? (
+          <Nothing />
+        ) : (
+          <>
+            <ColumnHeads grid={TODO_GRID} labels={["", "Item", "Link", "Status", { label: "Owner", right: true }]} />
+            {doItems.map((i) => (
+              <ItemRow key={i.id} item={i} link={itemLink(i)} />
             ))}
-          {page.updates.map((p) => (
-            <TurnRow key={p.id} time={<>↓ {p.from}</>} text={p.text} isNew={isNewSince(p.at, seenAt)} />
-          ))}
-          {page.earlierTurns.length > 0 && (
-            <Fold label="earlier" count={page.earlierTurns.length}>
-              {page.earlierTurns.map((t, i) =>
-                t.lines.map((l, j) => (
-                  <TurnRow key={`earlier-${i}-${j}`} time={j === 0 ? turnTime(t.at) : ""} text={l} dim />
-                ))
+          </>
+        )}
+      </PageBlock>
+
+      <DecisionsBlock
+        threadId={threadId}
+        page={page}
+        seenAt={seenAt}
+        retracting={retracting}
+        onDismiss={onDismissQuestion}
+        target={batchTarget}
+      />
+
+      {/* The thread's JOBS — what the app is running for it, outliving the
+          session; nothing renders until it has one. */}
+      {jobs}
+
+      <PageBlock title="Artifacts" dataPageBlock="artifacts">
+        {evidence.length === 0 ? (
+          <Nothing />
+        ) : (
+          <>
+            {groups.length > 1 && (
+              <TypeTabs
+                tabs={groups.map((g) => ({ id: g.id, label: g.label, count: g.count }))}
+                selected={activeGroup?.id ?? "recent"}
+                onSelect={(id) => onSelectGroup(id as EvidenceGroupId)}
+              />
+            )}
+            <ColumnHeads grid={ARTIFACT_GRID} labels={["Artifact", "Title", "Status", { label: "Updated", right: true }, ""]} />
+            {(activeGroup?.rows ?? []).map((e) => (
+              <div
+                key={e.address}
+                className="page-evidence-row page-block-row"
+                style={{ display: "grid", ...ARTIFACT_GRID, columnGap: 11, alignItems: "center", padding: "7px 0", borderBottom: "1px solid var(--border)" }}
+              >
+                <span style={{ minWidth: 0, overflow: "hidden" }}>{renderAddress(e.address, { fontSize: 11 })}</span>
+                <span
+                  style={{
+                    ...T.bodySm,
+                    minWidth: 0,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                    color: e.label ? "var(--text-secondary)" : "var(--text-faint)",
+                  }}
+                >
+                  {e.label || titleCase(evidenceKindOf(e.address))}
+                </span>
+                <span>{e.status && <StatusPill word={e.status} />}</span>
+                <Age at={e.updatedAt} isNew={isNewSince(e.updatedAt, seenAt)} />
+                <span>
+                  {/* A decision row is corrected on its question (`change`), not taken off. */}
+                  {!e.address.startsWith(DECISION_ADDRESS_PREFIX) && (
+                    <Button
+                      kind="quiet"
+                      size="sm"
+                      className="page-evidence-x"
+                      disabled={retracting !== null}
+                      data-retracting={retracting === e.address ? "" : undefined}
+                      onClick={(ev) => onRetract(e.address, ev.currentTarget.closest<HTMLElement>(".page-evidence-row"))}
+                      title="Take this row off the page"
+                      aria-label={`Take ${e.address} off the page`}
+                    >
+                      ×
+                    </Button>
+                  )}
+                </span>
+              </div>
+            ))}
+          </>
+        )}
+      </PageBlock>
+
+      {/* Background to the two jobs above, put away until asked for. */}
+      <div data-page-block="notes" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <div>
+          <Button kind="quiet" onClick={onToggleNotes} aria-expanded={notesOpen}>
+            <Icon name="chevron-down" />
+            Notes and History
+          </Button>
+        </div>
+        {notesOpen && (
+          <>
+            {page.brief ? (
+              <BriefBlock brief={page.brief} isNew={isNewSince(page.brief.updatedAt, seenAt)} />
+            ) : (
+              <PageBlock title="Where things stand" dataPageBlock="brief">
+                <Nothing />
+              </PageBlock>
+            )}
+
+            <PageBlock title="What I'm doing">
+              {page.requests.length === 0 && rest.length === 0 ? (
+                <Nothing />
+              ) : (
+                <>
+                  <ColumnHeads grid={TODO_GRID} labels={["", "Item", "Link", "Status", { label: "Owner", right: true }]} />
+                  {page.requests.map((p) => (
+                    <PostRow key={p.id} post={p} isNew={isNewSince(p.at, seenAt)} />
+                  ))}
+                  {rest.map((i) => (
+                    <ItemRow key={i.id} item={i} link={itemLink(i)} />
+                  ))}
+                </>
               )}
-            </Fold>
-          )}
-        </PageBlock>
-      )}
+            </PageBlock>
 
-      {(page.requests.length > 0 || page.openItems.length > 0) && (
-        <PageBlock title="To do">
-          <ColumnHeads grid={TODO_GRID} labels={["", "Item", "Link", "Status", { label: "Owner", right: true }]} />
-          {page.requests.map((p) => (
-            <PostRow key={p.id} post={p} isNew={isNewSince(p.at, seenAt)} />
-          ))}
-          {page.openItems.map((i) => (
-            <ItemRow key={i.id} item={i} link={itemLink(i)} />
-          ))}
-        </PageBlock>
-      )}
+            {/* THE FINDINGS LEDGER — what the work has established, newest
+                first. The report opens exactly like an artifact address
+                (renderAddress: the same resolver, the same click-time KB
+                re-resolve for a report written seconds ago). */}
+            <PageBlock title="Findings" dataPageBlock="findings">
+              {page.findings.length === 0 ? (
+                <Nothing />
+              ) : (
+                <>
+                  <ColumnHeads grid={FINDING_GRID} labels={["Verdict", "Claim", "n", "Report", { label: "Updated", right: true }, ""]} />
+                  {page.findings.map((f) => (
+                    <div
+                      key={`${f.by ?? "agent"}:${f.id}`}
+                      className="page-evidence-row page-block-row"
+                      style={{ display: "grid", ...FINDING_GRID, columnGap: 11, alignItems: "center", padding: "7px 0", borderBottom: "1px solid var(--border)" }}
+                    >
+                      <span style={{ minWidth: 0 }}>
+                        <StatusPill word={f.verdict} tone={verdictTone(f.verdict)} />
+                      </span>
+                      <span title={f.claim} style={{ ...T.bodySm, minWidth: 0, color: "var(--text-primary)" }}>
+                        {f.by === "user" && (
+                          <span style={{ ...T.caption, color: "var(--text-faint)", marginRight: 6 }} title="You filed this from a report (→ finding)">
+                            you
+                          </span>
+                        )}
+                        {f.claim}
+                      </span>
+                      <span
+                        title={f.n ?? undefined}
+                        style={{ ...T.caption, minWidth: 0, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                      >
+                        {f.n ?? "—"}
+                      </span>
+                      <span style={{ minWidth: 0, overflow: "hidden" }}>{f.report ? renderAddress(f.report, { fontSize: 11 }) : null}</span>
+                      <Age at={f.updatedAt} isNew={isNewSince(f.updatedAt, seenAt)} />
+                      <span>
+                        {/* Only the user's own finding comes off here; the agent's
+                            is the agent's to drop. */}
+                        {f.by === "user" && (
+                          <Button
+                            kind="quiet"
+                            size="sm"
+                            className="page-evidence-x"
+                            disabled={retracting !== null}
+                            data-retracting={retracting === `finding:${f.id}` ? "" : undefined}
+                            onClick={() => onRemoveUserFinding(f.id)}
+                            title="Take this finding off"
+                            aria-label={`Take finding ${f.id} off`}
+                          >
+                            ×
+                          </Button>
+                        )}
+                      </span>
+                    </div>
+                  ))}
+                </>
+              )}
+            </PageBlock>
 
-      {/* SWIT-109: the thread's JOBS — what the app is running for it,
-          outliving the session; nothing renders until it has one. */}
-      <PageJobsBlock threadId={threadId} />
+            <DecidedSection rows={page.settledQuestions} dismissed={page.dismissedQuestions} />
 
-      {/* SWIT-106: THE FINDINGS LEDGER, after To do — what the work has
-          established, newest first. The report opens exactly like an
-          Evidence address (renderAddress: the same resolver, the same
-          click-time KB re-resolve for a report written seconds ago). */}
-      {page.findings.length > 0 && (
-        <PageBlock title="Findings" dataPageBlock="findings">
-          <ColumnHeads grid={FINDING_GRID} labels={["Verdict", "Claim", "n", "Report", { label: "Updated", right: true }, ""]} />
-          {page.findings.map((f) => (
-            <div
-              key={`${f.by ?? "agent"}:${f.id}`}
-              className="page-evidence-row page-block-row"
-              style={{ display: "grid", ...FINDING_GRID, columnGap: 11, alignItems: "center", padding: "7px 0", borderBottom: "1px solid var(--border)" }}
-            >
-              <span style={{ minWidth: 0 }}>
-                <StatusPill word={f.verdict} tone={verdictTone(f.verdict)} />
-              </span>
-              <span title={f.claim} style={{ minWidth: 0, fontSize: 12.5, lineHeight: 1.45, color: "var(--text-primary)" }}>
-                {f.by === "user" && (
-                  <span
-                    style={{ fontFamily: READING, fontSize: 10, color: "var(--text-faint)", marginRight: 6 }}
-                    title="You filed this from a report (→ finding)"
-                  >
-                    you
-                  </span>
-                )}
-                {f.claim}
-              </span>
-              <span
-                title={f.n ?? undefined}
-                style={{ minWidth: 0, fontFamily: READING, fontSize: 10.5, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-              >
-                {f.n ?? "—"}
-              </span>
-              <span style={{ minWidth: 0, overflow: "hidden" }}>{f.report ? renderAddress(f.report, { fontSize: 10.5 }) : null}</span>
-              <Age at={f.updatedAt} isNew={isNewSince(f.updatedAt, seenAt)} />
-              <span>
-                {/* Only the user's own finding comes off here; the agent's
-                    is the agent's to drop. */}
-                {f.by === "user" && (
-                  <Button
-                    kind="quiet"
-                    size="sm"
-                    className="page-evidence-x"
-                    disabled={retracting !== null}
-                    data-retracting={retracting === `finding:${f.id}` ? "" : undefined}
-                    onClick={() => void removeUserFinding(f.id)}
-                    title="Take this finding off"
-                    aria-label={`Take finding ${f.id} off`}
-                  >
-                    ×
-                  </Button>
-                )}
-              </span>
-            </div>
-          ))}
-        </PageBlock>
-      )}
+            <PageBlock title="History">
+              {!page.latestTurn && page.updates.length === 0 ? (
+                <Nothing />
+              ) : (
+                <>
+                  {page.latestTurn &&
+                    page.latestTurn.lines.map((l, i) => (
+                      <TurnRow
+                        key={`latest-${i}`}
+                        time={i === 0 ? turnTime(page.latestTurn!.at) : ""}
+                        text={l}
+                        isNew={i === 0 && isNewSince(page.latestTurn!.at, seenAt)}
+                      />
+                    ))}
+                  {page.updates.map((p) => (
+                    <TurnRow key={p.id} time={<>↓ {p.from}</>} text={p.text} isNew={isNewSince(p.at, seenAt)} />
+                  ))}
+                  {page.earlierTurns.length > 0 && (
+                    <Fold label="earlier" count={page.earlierTurns.length}>
+                      {page.earlierTurns.map((t, i) =>
+                        t.lines.map((l, j) => (
+                          <TurnRow key={`earlier-${i}-${j}`} time={j === 0 ? turnTime(t.at) : ""} text={l} dim />
+                        ))
+                      )}
+                    </Fold>
+                  )}
+                </>
+              )}
+            </PageBlock>
 
-      {evidence.length > 0 && (
-        <PageBlock title="Artifacts">
-          {groups.length > 1 && (
-            <TypeTabs
-              tabs={groups.map((g) => ({ id: g.id, label: g.label, count: g.count }))}
-              selected={activeGroup?.id ?? "recent"}
-              onSelect={(id) => setGroupId(id as EvidenceGroupId)}
-            />
-          )}
-          <ColumnHeads grid={ARTIFACT_GRID} labels={["Artifact", "Title", "Status", { label: "Updated", right: true }, ""]} />
-          {(activeGroup?.rows ?? []).map((e) => (
-            <div
-              key={e.address}
-              className="page-evidence-row page-block-row"
-              style={{ display: "grid", ...ARTIFACT_GRID, columnGap: 11, alignItems: "center", padding: "7px 0", borderBottom: "1px solid var(--border)" }}
-            >
-              <span style={{ minWidth: 0, overflow: "hidden" }}>{renderAddress(e.address, { fontSize: 10.5 })}</span>
-              <span
-                style={{
-                  fontSize: 12.5,
-                  minWidth: 0,
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                  color: e.label ? "var(--text-secondary)" : "var(--text-faint)",
-                }}
-              >
-                {e.label || titleCase(evidenceKindOf(e.address))}
-              </span>
-              <span>{e.status && <StatusPill word={e.status} />}</span>
-              <Age at={e.updatedAt} isNew={isNewSince(e.updatedAt, seenAt)} />
-              <span>
-                {/* A decision row is corrected on its question (`change`), not taken off. */}
-                {!e.address.startsWith(DECISION_ADDRESS_PREFIX) && (
-                  <Button
-                    kind="quiet"
-                    size="sm"
-                    className="page-evidence-x"
-                    disabled={retracting !== null}
-                    data-retracting={retracting === e.address ? "" : undefined}
-                    onClick={(ev) => void retract(e.address, ev.currentTarget.closest<HTMLElement>(".page-evidence-row"))}
-                    title="Take this row off the page"
-                    aria-label={`Take ${e.address} off the page`}
-                  >
-                    ×
-                  </Button>
-                )}
-              </span>
-            </div>
-          ))}
-        </PageBlock>
-      )}
+            <PageBlock title="Done" note={page.doneFolded > 0 ? `+ ${page.doneFolded} more` : undefined}>
+              {page.doneItems.length === 0 ? (
+                <Nothing />
+              ) : (
+                <>
+                  <ColumnHeads grid={TODO_GRID} labels={["", "Item", "Link", "Status", { label: "Owner", right: true }]} />
+                  {page.doneItems.map((i) => (
+                    <ItemRow key={i.id} item={i} link={itemLink(i)} />
+                  ))}
+                </>
+              )}
+            </PageBlock>
 
-      {(page.settledQuestions.length > 0 || page.dismissedQuestions.length > 0) && (
-        <DecidedSection rows={page.settledQuestions} dismissed={page.dismissedQuestions} />
-      )}
-
-      {page.doneItems.length > 0 && (
-        <PageBlock title="Done" note={page.doneFolded > 0 ? `+ ${page.doneFolded} more` : undefined}>
-          <ColumnHeads grid={TODO_GRID} labels={["", "Item", "Link", "Status", { label: "Owner", right: true }]} />
-          {page.doneItems.map((i) => (
-            <ItemRow key={i.id} item={i} link={itemLink(i)} />
-          ))}
-        </PageBlock>
-      )}
-
-      {page.droppedItems.length > 0 && <DroppedSection rows={page.droppedItems} itemLink={itemLink} />}
+            <DroppedSection rows={page.droppedItems} itemLink={itemLink} />
+          </>
+        )}
+      </div>
     </div>
   );
+}
+
+/** What a section with nothing in it says, quietly. */
+function Nothing() {
+  return <p style={{ ...T.bodySm, margin: 0, padding: "8px 0", color: "var(--text-faint)" }}>Nothing yet.</p>;
+}
+
+/** The status line's dot: amber while the page waits on the reader (the one
+ *  colour reserved for that), the accent while the agent works, faint when
+ *  everything is finished. */
+function StatusDot({ tone }: { tone: "waiting" | "working" | "finished" }) {
+  if (tone === "waiting") return <span className="kdot" style={{ background: "var(--tone-amber)" }} />;
+  return <span className={tone === "working" ? "kdot" : "kdot kdot-faint"} />;
 }
 
 /** The facts-row label voice (FactsRow.tsx's LABEL): small mono capitals. */
@@ -966,6 +1141,13 @@ function TurnRow({
  *  history, collapsed by default so they never compete with the rows that
  *  still matter. Same disclosure shape as Decided. */
 function DroppedSection({ rows, itemLink }: { rows: PageItem[]; itemLink: (item: PageItem) => ReactNode }) {
+  if (rows.length === 0) {
+    return (
+      <PageBlock title="Dropped">
+        <Nothing />
+      </PageBlock>
+    );
+  }
   return (
     <PageBlock title="Dropped">
       <Fold label="dropped" count={rows.length}>
@@ -993,6 +1175,7 @@ function DecisionsBlock({
   seenAt,
   retracting,
   onDismiss,
+  target,
 }: {
   threadId: string;
   page: RenderedPage;
@@ -1003,6 +1186,9 @@ function DecisionsBlock({
   /** SWIT-105: record `question:<id>` as dismissed and re-read the page.
    *  Rejects when the write failed. */
   onDismiss: (questionId: string) => Promise<void>;
+  /** Where the batch would go (batchSendTarget): a live thread's session, or
+   *  the reason it cannot go. */
+  target: BatchSendTarget;
 }) {
   // The overlay between an action and the poll that shows it on the page:
   // answers saved HERE (until the files carry them), ids SENT here (until
@@ -1065,17 +1251,6 @@ function DecisionsBlock({
     inputRefs.current[focusBox]?.focus();
     setFocusBox(null);
   }, [focusBox]);
-
-  // Where the batch would go: this thread, launched and live — read from
-  // the published view so the button reads `thread not live` the moment the
-  // claude exits. App re-applies the same rule on send (its session list is
-  // the ground truth).
-  const threadsView = useThreadsView();
-  const target = useMemo(() => {
-    const thread = threadsView.threads.find((t) => t.id === threadId);
-    const status = thread?.sessionId ? threadsView.sessionStatuses[thread.sessionId] : undefined;
-    return batchSendTarget(thread, threadsView.launched.has(threadId), status !== undefined && status !== "exited");
-  }, [threadsView, threadId]);
 
   const visible = useMemo(
     () => page.decisionQuestions.filter((q) => !(q.id in sent)),
@@ -1243,12 +1418,18 @@ function DecisionsBlock({
     }
   };
 
-  if (visible.length === 0) return null;
+  if (visible.length === 0) {
+    return (
+      <PageBlock title="Decide" dataPageBlock="decisions">
+        <Nothing />
+      </PageBlock>
+    );
+  }
   const notLive = target.sessionId === null;
   const cannotSend = (decided === 0 && !hasDraft) || frozen || notLive;
 
   return (
-    <PageBlock title="Needs you" note={`${decided} of ${visible.length} decided`} dataPageBlock="decisions">
+    <PageBlock title="Decide" note={`${decided} of ${visible.length} decided`} dataPageBlock="decisions">
       <div ref={rootRef} style={{ display: "flex", flexDirection: "column" }}>
         {visible.map((q, i) => {
           const chosen = answerOf(q);
@@ -1448,6 +1629,13 @@ function DecisionsBlock({
  *  (SWIT-105) the questions the user took off the page as `dismissed`,
  *  after them — history, in the same fold. */
 function DecidedSection({ rows, dismissed }: { rows: SettledQuestion[]; dismissed: DismissedQuestion[] }) {
+  if (rows.length + dismissed.length === 0) {
+    return (
+      <PageBlock title="Decided">
+        <Nothing />
+      </PageBlock>
+    );
+  }
   return (
     <PageBlock title="Decided">
       <Fold label="decided" count={rows.length + dismissed.length}>

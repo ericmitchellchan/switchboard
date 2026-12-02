@@ -1,8 +1,14 @@
 // The panel's page, drawn with react-dom/server (no DOM in this suite, so
 // effects never run): these are the first-paint truths of the page.
 
+import { createElement } from "react";
+import type { ComponentProps } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { pageTitleFor } from "./PageView";
+import { PageSheet, pageTitleFor } from "./PageView";
+import { EMPTY_PAGE, mergePage } from "../../lib/pageStore";
+import type { PageFile } from "../../lib/pageStore";
+import { groupEvidence } from "../../lib/evidenceModel";
 import type { Thread } from "../../types";
 
 const thread = (over: Partial<Thread> = {}): Thread => ({
@@ -30,5 +36,172 @@ describe("the page's heading", () => {
 
   it("is null when the thread is gone", () => {
     expect(pageTitleFor(undefined)).toBeNull();
+  });
+});
+
+// ── The sheet ────────────────────────────────────────────────────────────────
+
+const FULL: Partial<PageFile> = {
+  theme: "make the panel read like Ky's",
+  turns: [
+    { at: "2026-12-02T09:00:00Z", lines: ["NEWEST-TURN-LINE", "a second line"] },
+    { at: "2026-12-01T09:00:00Z", lines: ["EARLIER-TURN-LINE"] },
+  ],
+  evidence: [{ address: "specs/plan.md", label: "THE-PLAN-ARTIFACT", status: null, updatedAt: "2026-12-02T08:00:00Z" }],
+  questions: [
+    {
+      id: "q1",
+      text: "How should growth be filled in?",
+      options: ["Build a slow daily refresh", "No build"],
+      askedAt: "2026-12-01T10:00:00Z",
+      kind: "decision",
+      defaultOption: "Build a slow daily refresh",
+      why: "covers all 151 in two weeks",
+      resolved: null,
+    },
+  ],
+  items: [
+    { id: "i1", title: "DO-ITEM give Charlotte edit access", owner: "user", state: "todo", note: null, closedAt: null },
+    { id: "i2", title: "AGENT-ITEM build the thing", owner: "agent", state: "in_progress", note: null, closedAt: null },
+    { id: "i3", title: "DONE-ITEM shipped it", owner: "agent", state: "done", note: null, closedAt: "2026-12-01T12:00:00Z" },
+  ],
+  brief: {
+    goal: "BRIEF-GOAL make the panel readable",
+    established: ["BRIEF-ESTABLISHED a fact"],
+    dead: [],
+    lead: [],
+    waiting: ["You: the commands"],
+    updatedAt: "2026-12-02T07:00:00Z",
+  },
+  findings: [{ id: "f1", claim: "FINDING-CLAIM Ky keeps four sections", verdict: "fact", n: null, report: null, updatedAt: "2026-12-02T06:00:00Z" }],
+};
+
+const sheet = (file: Partial<PageFile>, over: Partial<ComponentProps<typeof PageSheet>> = {}) => {
+  const page = mergePage({ ...EMPTY_PAGE, ...file }, {}, []);
+  const evidence = page.evidence;
+  const groups = groupEvidence(evidence);
+  return renderToStaticMarkup(
+    createElement(PageSheet, {
+      threadId: "t1",
+      title: "chat-recall improvements for the Ky jobs",
+      page,
+      seenAt: null,
+      evidence,
+      groups,
+      activeGroup: groups[0] ?? null,
+      onSelectGroup: () => {},
+      retracting: null,
+      onRetract: () => {},
+      onRemoveUserFinding: () => {},
+      onDismissQuestion: async () => {},
+      renderAddress: (address) => createElement("span", null, address),
+      itemLink: () => null,
+      batchTarget: { sessionId: "s1", reason: null },
+      notesOpen: false,
+      onToggleNotes: () => {},
+      menu: [],
+      ...over,
+    }),
+  );
+};
+
+const at = (html: string, needle: string | RegExp) => {
+  const i = typeof needle === "string" ? html.indexOf(needle) : html.search(needle);
+  expect(i, String(needle)).toBeGreaterThanOrEqual(0);
+  return i;
+};
+const count = (html: string, needle: string) => html.split(needle).length - 1;
+
+describe("the page in Ky's shape", () => {
+  it("opens on the thread's name as its one h1", () => {
+    const html = sheet(FULL);
+    expect(count(html, "<h1")).toBe(1);
+    expect(html).toMatch(/<h1[^>]*>chat-recall improvements for the Ky jobs<\/h1>/);
+    expect(html).not.toContain("chat-recall-mcp · ");
+  });
+
+  it("orders its sections Do, Decide, Artifacts, then Notes and History", () => {
+    const html = sheet(FULL);
+    const order = [at(html, /<h2[^>]*>Do<\/h2>/), at(html, /<h2[^>]*>Decide<\/h2>/), at(html, /<h2[^>]*>Artifacts<\/h2>/), at(html, "Notes and History")];
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(new Set(order).size).toBe(4);
+  });
+
+  it("puts the one status line, with a dot, between the name and the first section", () => {
+    const html = sheet(FULL);
+    // one thing to do and one brief line wait on the reader, plus one answer
+    expect(html).toContain("Waiting on you: 2 things to do and 1 answer");
+    expect(count(html, "Waiting on you:")).toBe(1);
+    expect(at(html, "<h1")).toBeLessThan(at(html, "Waiting on you:"));
+    expect(at(html, "Waiting on you:")).toBeLessThan(at(html, /<h2[^>]*>Do<\/h2>/));
+    expect(html).toContain('class="kdot"');
+  });
+
+  it("puts the newest turn's first line under the status line", () => {
+    const html = sheet(FULL);
+    expect(html).toContain("Last: NEWEST-TURN-LINE");
+    expect(at(html, "Waiting on you:")).toBeLessThan(at(html, "Last: NEWEST-TURN-LINE"));
+  });
+
+  it("shows only the reader's own items in Do, and the agent's work stays out of the open page", () => {
+    const html = sheet(FULL);
+    expect(html).toContain("DO-ITEM give Charlotte edit access");
+    expect(html).not.toContain("AGENT-ITEM");
+    expect(html).not.toContain("DONE-ITEM");
+  });
+
+  it("lists the decision's question and its options under Decide", () => {
+    const html = sheet(FULL);
+    expect(at(html, /<h2[^>]*>Decide<\/h2>/)).toBeLessThan(at(html, "How should growth be filled in?"));
+    expect(html).toContain("Build a slow daily refresh");
+    expect(html).toContain('data-page-block="decisions"');
+  });
+
+  it("keeps Notes and History closed by default: the brief, findings, history and the agent's work are not drawn", () => {
+    const html = sheet(FULL);
+    expect(html).toContain('aria-expanded="false"');
+    for (const hidden of ["BRIEF-GOAL", "BRIEF-ESTABLISHED", "FINDING-CLAIM", "AGENT-ITEM", "DONE-ITEM", "EARLIER-TURN-LINE", "second line"]) {
+      expect(html, hidden).not.toContain(hidden);
+    }
+    for (const heading of ["Where things stand", "What I&#x27;m doing", "Findings", "History", "Done", "Dropped"]) {
+      expect(html, heading).not.toMatch(new RegExp(`<h2[^>]*>${heading}</h2>`));
+    }
+    // the newest turn is under the status line, and only there
+    expect(count(html, "NEWEST-TURN-LINE")).toBe(1);
+  });
+
+  it("holds the brief, what the agent is doing, findings, decisions, history, done and dropped once opened", () => {
+    const html = sheet(FULL, { notesOpen: true });
+    expect(html).toContain('aria-expanded="true"');
+    const notes = at(html, "Notes and History");
+    const headings = ["Where things stand", "What I&#x27;m doing", "Findings", "Decided", "History", "Done", "Dropped"].map((h) =>
+      at(html, new RegExp(`<h2[^>]*>${h}</h2>`)),
+    );
+    expect(headings).toEqual([...headings].sort((a, b) => a - b));
+    expect(headings[0]).toBeGreaterThan(notes);
+    expect(at(html, "Artifacts")).toBeLessThan(notes);
+    for (const shown of ["BRIEF-GOAL", "BRIEF-ESTABLISHED", "AGENT-ITEM", "FINDING-CLAIM", "DONE-ITEM"]) {
+      expect(html, shown).toContain(shown);
+    }
+    // History carries the newest turn's lines (the earlier ones sit behind a fold)
+    expect(count(html, "NEWEST-TURN-LINE")).toBe(2);
+    expect(html).toContain("a second line");
+    expect(html).toContain("1 earlier · show");
+  });
+
+  it("says Nothing yet. in an empty section, never a blank", () => {
+    const html = sheet({ theme: "just started" });
+    // Do, Decide and Artifacts
+    expect(count(html, "Nothing yet.")).toBe(3);
+    const opened = sheet({ theme: "just started" }, { notesOpen: true });
+    // plus Where things stand, What I'm doing, Findings, Decided, History, Done and Dropped
+    expect(count(opened, "Nothing yet.")).toBe(10);
+  });
+
+  it("draws the artifacts as rows, and the menu closed", () => {
+    const html = sheet(FULL);
+    expect(html).toContain("THE-PLAN-ARTIFACT");
+    expect(html).toContain('aria-label="More page actions"');
+    expect(html).not.toContain('role="menu"');
   });
 });
