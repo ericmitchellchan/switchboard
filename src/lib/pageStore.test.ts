@@ -29,7 +29,6 @@ import {
   orderedOptions,
   decisionAddress,
   conventionLine,
-  pageSummary,
   REVIEW_FIRST_CAP,
   answerSuccessNote,
   answerErrorNote,
@@ -462,14 +461,6 @@ describe("mergePage", () => {
     expect(p.turns[0].reviewFirst).toBe("surface:lodestar/trading?instrument=NQ");
     expect(p.turns[1].reviewFirst).toBeUndefined();
     expect(mergePage(p, {}, []).latestTurn?.reviewFirst).toBe("surface:lodestar/trading?instrument=NQ");
-  });
-
-  it("pageSummary is the theme + the newest turn's first line, joined with a dash (SWIT-68)", () => {
-    const merged = mergePage(page, {}, []);
-    expect(pageSummary(merged)).toBe("Give every market an anchor — Latest turn.");
-    const themeOnly = mergePage(parsePageFile(JSON.stringify({ theme: "Just a theme" })), {}, []);
-    expect(pageSummary(themeOnly)).toBe("Just a theme");
-    expect(pageSummary(mergePage(EMPTY_PAGE, {}, []))).toBeNull();
   });
 
   it("a hand-written reviewFirst is capped at REVIEW_FIRST_CAP on the way in (review F3)", () => {

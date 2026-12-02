@@ -37,6 +37,7 @@ import { useShellMode } from "../lib/shellMode";
 import { T } from "../lib/typeScale";
 import { mainMenuPages, projectsWithResearch, researchPages } from "../surfaces/registry";
 import { ThreadsSection } from "./ThreadsSection";
+import { useBandOpen } from "./useBandOpen";
 import { LanesSection } from "./LanesSection";
 import type { RepoConfig } from "../types";
 import { KbTreeSection } from "./KbTreeSection";
@@ -79,29 +80,7 @@ export function useSideMenuVisibility(): [boolean, () => void] {
 
 // ── Band expansion (per-band, persisted like visibility) ─────────────────────
 
-function useBandOpen(key: string, initial: boolean): [boolean, () => void] {
-  const storageKey = `switchboard:sidemenu:${key}`;
-  const [open, setOpen] = useState<boolean>(() => {
-    try {
-      const stored = localStorage.getItem(storageKey);
-      return stored === null ? initial : stored === "open";
-    } catch {
-      return initial;
-    }
-  });
-  const toggle = useCallback(() => {
-    setOpen((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem(storageKey, next ? "open" : "closed");
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  }, [storageKey]);
-  return [open, toggle];
-}
+// The hook is `useBandOpen` (./useBandOpen), shared with the threads band.
 
 // ── Component ────────────────────────────────────────────────────────────────
 

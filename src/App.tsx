@@ -1381,7 +1381,7 @@ export default function App() {
           message:
             (threadPrepared(threadId)?.prepared === false && (threadPrepared(threadId) as { dropped?: boolean }).dropped
               ? `This thread's page tools stopped answering mid-session. Typing /mcp in claude may reconnect them without a restart.\n\n`
-              : `This thread's claude launched without page tools (an empty ✦ page tab, no page/view/post/backlog).\n\n`) +
+              : `This thread's claude launched without page tools (an empty panel, no page/view/post/backlog).\n\n`) +
             `Restarting relaunches claude with them. The conversation resumes via --resume — nothing on disk is lost — but anything mid-flight in the terminal right now is interrupted.`,
           onConfirm: () => {
             closeConfirm();
@@ -2615,15 +2615,14 @@ export default function App() {
   //   · nothing ever opened here → open the `+` PICKER, which is the manual
   //     "open an artifact" flow the button is really promising.
   //
-  // Same content-first-screen-second order as the chord, and for the same
-  // reason: the panel and its picker live on the terminal screen, so acting
-  // from KB/Explorer without revealing it would read as a no-op.
+  // The thread header is part of the terminal screen, so the screen is
+  // already showing: nothing here needs to navigate (the chord, which can fire
+  // from any screen, does).
   const handlePanelButton = useCallback(() => {
     const sessionId = activeIdRef.current;
     if (!sessionId) return;
     if (panelToggleAvailableFor(sessionId)) togglePanel(sessionId);
     else openArtifactPicker(sessionId);
-    if (getNavState().route.screen !== "terminal") navigate({ screen: "terminal" });
   }, []);
 
   // ── Composer (increment D) ──

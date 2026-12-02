@@ -207,8 +207,7 @@ export const MESSAGE_TITLE_MIN_WORDS = 3;
  *  not describe the work: its first line, whitespace folded, cut to
  *  MESSAGE_TITLE_MAX code points with `…` when anything was cut. A slash
  *  command, the Decide batch's `Decisions:` / `Note:` lines and a reply of
- *  fewer than MESSAGE_TITLE_MIN_WORDS words give none, so the next message can
- *  still name the thread. Pure. */
+ *  fewer than MESSAGE_TITLE_MIN_WORDS words give none. Pure. */
 export function messageThreadTitle(text: string): string | null {
   const firstLine = text.trimStart().split(/\r?\n/)[0] ?? "";
   const line = firstLine.replace(/\s+/g, " ").trim();
@@ -547,7 +546,8 @@ export function sortThreadsForHistory(
   });
 }
 
-/** The side menu's rows: at most `limit` — EXCEPT that every LIVE thread is
+/** The side menu's rows: every active thread (`limit` defaults to no cap, and
+ *  a caller can pass one) — EXCEPT that, under a cap, every LIVE thread is
  *  always present regardless of recency. A live thread scrolled out of the
  *  list would be a bug (you cannot reach the conversation you are having), so
  *  when more than `limit` threads are live the list grows to fit them rather
@@ -634,8 +634,9 @@ export function groupMenuThreads(
 /** THE rail's rows in the order they are DRAWN — and therefore the order
  *  Ctrl+1–9 counts (SWIT-56). `grouped` (full shell mode) is the SWIT-46
  *  project-grouped rendering flattened; bare mode is the flat selection
- *  itself: live first, then most recent by last activity, capped by
- *  selectMenuThreads' rule (a live thread is never truncated out). Both the
+ *  itself: live first, then most recent by last activity — every active
+ *  thread, unless a caller passes a `limit` (a live thread is never truncated
+ *  out of one). Both the
  *  rail and the chord call this, so they cannot disagree (the review finding
  *  that produced App.handleJumpToThread's flatten in the first place). */
 export function menuThreadRows(

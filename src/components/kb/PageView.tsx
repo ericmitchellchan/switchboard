@@ -1594,6 +1594,14 @@ function DecisionsBlock({
                   </Button>
                 )}
               </div>
+              {/* A recommendation that names no listed option has no card to
+                  sit on, so it keeps the line it always had. */}
+              {rec !== null && !options.includes(rec.option) && (
+                <div style={{ ...T.bodySm, marginLeft: CARD_INDENT, color: "var(--text-secondary)" }}>
+                  <span style={{ color: "var(--text-primary)" }}>Recommended: {rec.option}</span>
+                  {rec.why && <> — {rec.why}</>}
+                </div>
+              )}
               {options.length > 0 && (
                 <div
                   role="listbox"

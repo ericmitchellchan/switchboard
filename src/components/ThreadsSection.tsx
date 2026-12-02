@@ -35,6 +35,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CSSProperties } from "react";
+import { useBandOpen } from "./useBandOpen";
 import type { AgentStatus, RepoConfig, Thread } from "../types";
 import {
   useThreadsView,
@@ -91,35 +92,11 @@ export function useThreadProject(thread: Pick<Thread, "workingDir" | "lane" | "l
  *  single source of truth, so a palette change lands here too. */
 const EXITED_COLOR = STATUS_CONFIGS.exited.color;
 
-/** The band's fold state, kept like the menu's other bands. */
-const FOLD_KEY = "switchboard:sidemenu:threads";
-
-function useThreadsFold(): [boolean, () => void] {
-  const [open, setOpen] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(FOLD_KEY) !== "closed";
-    } catch {
-      return true;
-    }
-  });
-  const toggle = useCallback(() => {
-    setOpen((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem(FOLD_KEY, next ? "open" : "closed");
-      } catch {
-        // ignore — the fold just won't persist
-      }
-      return next;
-    });
-  }, []);
-  return [open, toggle];
-}
-
 export function ThreadsSection({ repos }: { repos: readonly RepoConfig[] }) {
   const view = useThreadsView();
   const bare = useShellMode() === "bare";
-  const [open, toggleOpen] = useThreadsFold();
+  // The band's fold, kept like the menu's other bands (open until closed).
+  const [open, toggleOpen] = useBandOpen("threads", true);
 
   // The rows: every ACTIVE thread (selectMenuThreads; live first, then recency).
   // ARCHIVED threads are not on this rail at all (increment E) and the header's

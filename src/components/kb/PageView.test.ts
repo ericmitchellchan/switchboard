@@ -175,6 +175,15 @@ describe("the page in Ky's shape", () => {
     expect(doSection).not.toContain("Done");
   });
 
+  it("keeps the Recommended line when the recommendation names no listed option", () => {
+    const q = FULL.questions![0];
+    const html = sheet({ ...FULL, questions: [{ ...q, defaultOption: "Something nobody listed" }] });
+    // No card to sit on, so the line above the cards carries it, with its reason.
+    expect(count(html, "Recommended.")).toBe(0);
+    expect(html).toContain("Recommended: Something nobody listed");
+    expect(html).toContain("covers all 151 in two weeks");
+  });
+
   it("draws Decide in Ky's card shape: cards for the options, the recommended one with its reason, another answer, a note box and Send", () => {
     const html = sheet(FULL);
     expect(count(html, 'role="option"')).toBe(2);

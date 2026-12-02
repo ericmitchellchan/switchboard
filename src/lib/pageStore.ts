@@ -1046,18 +1046,6 @@ export function mergePage(
   return merged;
 }
 
-/** SWIT-68: the one-paragraph SUMMARY at the top of the page — the theme line
- *  plus the newest turn's first line, joined with ` — ` (a bare space ran two
- *  sentences together), plain text, no label. Null when neither exists (the
- *  empty-page state covers that). Pure. */
-export function pageSummary(page: RenderedPage): string | null {
-  const parts: string[] = [];
-  if (page.theme) parts.push(page.theme);
-  const first = page.latestTurn?.lines[0];
-  if (first && first !== page.theme) parts.push(first);
-  return parts.length > 0 ? parts.join(" — ") : null;
-}
-
 // ── The page in Ky's shape: Do, the rest, and the one status line ────────────
 
 /** The open items split the way Ky's page splits them: DO is what only the
