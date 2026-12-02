@@ -370,29 +370,28 @@ html, body, #root {
 }
 
 /* THE THREAD SCREEN'S ROW: `[thread sheet] 8px [panel sheet]`, the panel on
-   either side. The panel draws itself (ArtifactPanel is one component, with
-   its own divider, phantom spacer and aside), so the sheet look and the gap
-   are laid on its three parts from here rather than by wrapping it: a wrapper
-   would become the aside's parent, and the panel measures that parent to
-   choose docked or overlay. The divider keeps its 4px hit area, centred in the
-   gap (margins -6px) and drawn only under the pointer; the spacer that holds a
-   maximized panel's place gives back the 4px the gap now accounts for, so the
-   thread sheet does not move when the panel goes full view. */
-.shell-ws > aside[aria-label="Artifact panel"] {
-  border: 1px solid var(--sheet-border) !important;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--bg-primary) 78%, transparent) !important;
-  box-shadow: inset 0 1px 0 var(--glass-hi), var(--sheet-shadow);
-}
-.shell-ws > div[style*="col-resize"] {
+   either side. The panel is one component that draws its own sheet (the aside
+   is `ksheet ksheet-glass`), its divider and its full-view spacer, so nothing
+   here styles the panel from outside: these two classes are the divider and
+   the spacer's own. The divider keeps its 4px hit area, centred in the 8px gap
+   (margins -6px net the flex gaps on either side) and drawn only under the
+   pointer or while dragged; the spacer that holds a maximized panel's place
+   gives back the 4px the gap now accounts for, so the thread sheet does not
+   move when the panel goes full view. */
+.panel-divider {
   margin: 0 -6px;
-  background-color: transparent !important;
   border-radius: 2px;
+  background-color: transparent;
+  transition: background-color 0.15s;
 }
-.shell-ws > div[style*="col-resize"]:hover {
-  background-color: var(--glass-bg-on) !important;
+.panel-divider:hover,
+.panel-divider.is-dragging {
+  background-color: var(--glass-bg-on);
 }
-.shell-ws > div[aria-hidden="true"] {
+.panel-divider.is-dragging {
+  transition: none;
+}
+.panel-spacer {
   margin: 0 -2px;
 }
 

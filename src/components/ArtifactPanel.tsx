@@ -159,7 +159,7 @@ function SessionTabMark({ sessionId, active }: { sessionId: string; active: bool
  *  WebView2 window never arrives at all — an onMouseUp-only teardown would
  *  strand every pane at `pointer-events: none` with the cursor stuck at
  *  col-resize, permanently. */
-function PanelDivider({ side }: { side: PanelSide }) {
+export function PanelDivider({ side }: { side: PanelSide }) {
   const [dragBox, setDragBox] = useState<{ left: number; width: number } | null>(null);
   const dragging = dragBox !== null;
   const dividerRef = useRef<HTMLDivElement>(null);
@@ -209,13 +209,15 @@ function PanelDivider({ side }: { side: PanelSide }) {
     <div
       ref={dividerRef}
       onMouseDown={handleMouseDown}
+      // The look and the gap are `.panel-divider` in global.css: drawn only
+      // under the pointer or while dragged, centred in the 8px between the
+      // thread sheet and the panel sheet.
+      className={dragging ? "panel-divider is-dragging" : "panel-divider"}
       style={{
         flexShrink: 0,
         width: DIVIDER_WIDTH,
         height: "100%",
         cursor: "col-resize",
-        backgroundColor: dragging ? "#EDEDED66" : "var(--border)",
-        transition: dragging ? "none" : "background-color 0.15s",
         position: "relative",
         zIndex: 5,
       }}
@@ -553,14 +555,16 @@ export function ArtifactPanel({
           byte-identical and no resize ever reaches the running terminal grid
           (the whole point of the feature). Invisible: the overlay covers it. */}
       {isMax && (layout.spacer ?? 0) > 0 && (
-        <div aria-hidden style={{ flex: "none", width: layout.spacer }} />
+        <div aria-hidden className="panel-spacer" style={{ flex: "none", width: layout.spacer }} />
       )}
       <aside
         ref={asideRef}
         aria-label="Panel"
-        // The panel is one glass sheet. The sheet class carries no position,
-        // filter or transform (a menu opened inside would be laid out against
-        // it); the overlay and full-view modes below set `position` inline.
+        // The panel is one glass sheet, and it carries its own look: nothing in
+        // the shell styles it from outside. The sheet class carries no
+        // position, filter or transform (a menu opened inside would be laid out
+        // against it); the overlay and full-view modes below set `position`
+        // inline.
         className="ksheet ksheet-glass"
         // Esc restores from full view — a handler on the panel root, NOT
         // window, so the pane tree's terminal never sees it. A panel TERMINAL

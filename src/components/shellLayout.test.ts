@@ -23,6 +23,7 @@ const css = read("src/styles/global.css");
 const app = read("src/App.tsx");
 const sideMenu = read("src/components/SideMenu.tsx");
 const topBar = read("src/components/TabBar.tsx");
+const panel = read("src/components/ArtifactPanel.tsx");
 
 describe("the wash", () => {
   it("is a soft grey light with no blue, declared once as a token", () => {
@@ -54,11 +55,17 @@ describe("the sheets", () => {
   it("the thread is one sheet and the panel another, 8px apart", () => {
     expect(app).toContain('className="shell-ws"');
     expect(app).toMatch(/<div className="ksheet" style=\{\{ flex: 1, minWidth: 0, display: "flex" \}\}>/);
-    const panelRule = /\.shell-ws > aside\[aria-label="Artifact panel"\]\s*\{([^}]*)\}/.exec(css)![1];
-    expect(panelRule).toContain("border-radius: 14px");
-    expect(panelRule).toContain("var(--sheet-border)");
+    // The panel carries its own sheet look: the shell styles nothing of it from outside.
+    expect(panel).toContain('className="ksheet ksheet-glass"');
+    expect(css).not.toContain("[aria-label=");
+    expect(css).not.toContain("[style*=");
+    expect(css).not.toContain("[aria-hidden");
     // The divider sits inside the gap: 4px of hit area, margins that net the 8px.
-    expect(css).toMatch(/\.shell-ws > div\[style\*="col-resize"\]\s*\{\s*margin:\s*0 -6px/);
+    expect(panel).toContain('"panel-divider is-dragging"');
+    expect(read("src/lib/panelStore.ts")).toMatch(/DIVIDER_WIDTH = 4;/);
+    expect(css).toMatch(/\.panel-divider\s*\{\s*margin:\s*0 -6px/);
+    expect(css).toMatch(/\.panel-spacer\s*\{\s*margin:\s*0 -2px/);
+    expect(panel).toContain('className="panel-spacer"');
   });
 
   it("every other screen is one sheet, like Ky's content area", () => {
