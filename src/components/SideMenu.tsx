@@ -41,6 +41,8 @@ import { LanesSection } from "./LanesSection";
 import type { RepoConfig } from "../types";
 import { KbTreeSection } from "./KbTreeSection";
 import { ExplorerTreeSection } from "./ExplorerTreeSection";
+import { Button } from "./Buttons";
+import { WaitingBadge } from "./TabBar";
 
 // ── Visibility (hidden by default) ───────────────────────────────────────────
 // Chosen default: HIDDEN — the app boots exactly as today and the menu is
@@ -110,8 +112,7 @@ const MENU_STYLE: CSSProperties = {
   ...T.body,
   width: SIDE_MENU_WIDTH,
   flex: "none",
-  // A sheet laid on the window, 8px in from its top, bottom and left edges.
-  margin: "8px 0 8px 8px",
+  // The sheet's place on the window (8px in, 8px gap) is the shell row's.
   display: "flex",
   flexDirection: "column",
   overflow: "hidden",
@@ -120,7 +121,19 @@ const MENU_STYLE: CSSProperties = {
 /** The rows sit 8px in from the sheet's edges, like Ky's rail. */
 const ROWS: CSSProperties = { padding: "0 8px" };
 
-export function SideMenu({ route, repos }: { route: Route; repos: readonly RepoConfig[] }) {
+export function SideMenu({
+  route,
+  repos,
+  waitingCount = 0,
+  onToggleSideMenu,
+}: {
+  route: Route;
+  repos: readonly RepoConfig[];
+  /** Threads waiting on the person: the badge beside Home. */
+  waitingCount?: number;
+  /** The wordmark hides the menu, like Ctrl+Shift+B. */
+  onToggleSideMenu?: () => void;
+}) {
   const [researchOpen, toggleResearch] = useBandOpen("research", false);
   const [kbOpen, toggleKb] = useBandOpen("kb", false);
   const [explorerOpen, toggleExplorer] = useBandOpen("explorer", false);
@@ -129,14 +142,23 @@ export function SideMenu({ route, repos }: { route: Route; repos: readonly RepoC
 
   return (
     <div className="ksheet ksheet-glass" style={MENU_STYLE}>
+      {/* The wordmark, at the top of the sheet as Ky's logo and name are. It
+          hides the menu; the top bar carries the toggle back while it is
+          hidden. */}
+      <div style={{ ...ROWS, display: "flex", alignItems: "center", height: 44, flex: "none" }}>
+        <Button kind="quiet" onClick={onToggleSideMenu} title="Hide the side menu (Ctrl+Shift+B)">
+          SWITCHBOARD
+        </Button>
+      </div>
       <div style={{ flex: 1, minHeight: 0, overflowY: "auto", paddingBottom: 8 }}>
         {/* ── Band 1: destinations ── */}
-        <div style={{ ...ROWS, paddingTop: 6 }}>
+        <div style={ROWS}>
           <DestRow
             label="Home"
             glyph="⌂"
             active={route.screen === "home"}
             onClick={() => navigateToScreen("home")}
+            trailing={waitingCount > 0 ? <WaitingBadge count={waitingCount} /> : undefined}
           />
           {/* Trading is lodestar's cockpit as a first-class destination ("Lodestar"
               is not a nav word — the row says what it IS). T9 (SWIT-63, R8): it

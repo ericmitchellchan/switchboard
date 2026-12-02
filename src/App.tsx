@@ -3784,11 +3784,41 @@ export default function App() {
         height: "100vh",
         display: "flex",
         flexDirection: "column",
-        backgroundColor: "var(--bg-primary)",
+        // The window is the wash; the side menu, the thread and the panel are
+        // sheets laid on it, 8px in from its edge and 8px apart.
+        background: "var(--wash)",
         color: "var(--text-primary)",
         overflow: "hidden",
       }}
     >
+      {newSessionDialogOpen && repoPickerAvailable && (
+        <NewSessionDialogLazy
+          repos={config.repos}
+          onCreateSession={handleCreateSession}
+          onClose={() => setNewSessionDialogOpen(false)}
+        />
+      )}
+
+      {newThreadDialogOpen && (
+        <NewThreadDialog
+          repos={config.repos}
+          onCreate={handleCreateThread}
+          onClose={() => setNewThreadDialogOpen(false)}
+        />
+      )}
+
+      <div style={{ display: "flex", flex: 1, minHeight: 0, padding: 8, gap: 8, overflow: "hidden" }}>
+        {sideMenuVisible && (
+          <SideMenu
+            route={route}
+            repos={config.repos}
+            waitingCount={waitingCount}
+            onToggleSideMenu={toggleSideMenu}
+          />
+        )}
+
+        {/* The CONTENT column: the top bar over it, the screens under it. */}
+        <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0, minHeight: 0 }}>
       <TopBar
         route={route}
         // The FOCUSED pane's session — the breadcrumb names what you are
@@ -3803,6 +3833,7 @@ export default function App() {
           return t ? threadLane(t) : null;
         })()}
         waitingCount={waitingCount}
+        sideMenuVisible={sideMenuVisible}
         onToggleSideMenu={toggleSideMenu}
         onRename={handleRenameTab}
         // ⇄ acts on the TAB's panel (per-TAB state, SWIT-33), rendered only
@@ -3822,25 +3853,7 @@ export default function App() {
         backlogProjects={backlogProjects}
       />
 
-      {newSessionDialogOpen && repoPickerAvailable && (
-        <NewSessionDialogLazy
-          repos={config.repos}
-          onCreateSession={handleCreateSession}
-          onClose={() => setNewSessionDialogOpen(false)}
-        />
-      )}
-
-      {newThreadDialogOpen && (
-        <NewThreadDialog
-          repos={config.repos}
-          onCreate={handleCreateThread}
-          onClose={() => setNewThreadDialogOpen(false)}
-        />
-      )}
-
-      <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>
-        {sideMenuVisible && <SideMenu route={route} repos={config.repos} />}
-
+      <div style={{ display: "flex", flex: 1, minHeight: 0, gap: 8, overflow: "hidden" }}>
         {/* ── Screen switching (T4) ──
             Every screen is keep-alive: KEEP_ALIVE_SCREENS mount on their
             first visit and never unmount — inactive ones sit at display:none
@@ -3860,6 +3873,7 @@ export default function App() {
             display: route.screen === "terminal" ? "flex" : "none",
             flex: 1,
             minWidth: 0,
+            gap: 8,
             overflow: "hidden",
           }}
         >
@@ -3881,10 +3895,14 @@ export default function App() {
             floats above it — THE TERMINAL NEVER REFITS, which is the point of
             the feature. */}
         <div
+          className="shell-ws"
           style={{
             flex: 1,
             minWidth: 0,
             display: "flex",
+            // The thread sheet and the panel sheet are 8px apart (the panel's
+            // divider sits in that gap; see `.shell-ws` in global.css).
+            gap: 8,
             // PANEL SIDE (SWIT-33): the panel renders AFTER the pane tree in
             // this row; a left-side tab reverses the row, so `[divider][aside]`
             // lands as aside | divider | panes with no re-ordering of children.
@@ -3893,6 +3911,10 @@ export default function App() {
             position: "relative",
           }}
         >
+        {/* THE THREAD SHEET: the pane tree (or the unsplit terminal stack),
+            laid on the wash as one rounded sheet. A plain wrapper — the
+            terminals inside are mounted exactly as before. */}
+        <div className="ksheet" style={{ flex: 1, minWidth: 0, display: "flex" }}>
         {paneLayout.root ? (
           paneLayout.isSplit ? (
             <PaneContainer
@@ -3956,6 +3978,7 @@ export default function App() {
         ) : (
           <EmptyWorkspaceNote />
         )}
+        </div>
 
         {/* Artifact panel (workstation v2) — a SIBLING of the pane tree inside
             the workspace, never a wrapper: it renders a divider + a
@@ -4037,6 +4060,7 @@ export default function App() {
         {/* Keep-alive screens — mounted on first visit only. */}
         {activatedScreens.has("home") && (
           <div
+            className="ksheet"
             style={{
               display: route.screen === "home" ? "flex" : "none",
               flex: 1,
@@ -4050,6 +4074,7 @@ export default function App() {
         )}
         {activatedScreens.has("kb") && (
           <div
+            className="ksheet"
             style={{
               display: route.screen === "kb" ? "flex" : "none",
               flex: 1,
@@ -4063,6 +4088,7 @@ export default function App() {
         )}
         {activatedScreens.has("explorer") && (
           <div
+            className="ksheet"
             style={{
               display: route.screen === "explorer" ? "flex" : "none",
               flex: 1,
@@ -4079,6 +4105,7 @@ export default function App() {
             (?screen=threads), so it is reachable with the menu hidden. */}
         {activatedScreens.has("threads") && (
           <div
+            className="ksheet"
             style={{
               display: route.screen === "threads" ? "flex" : "none",
               flex: 1,
@@ -4100,6 +4127,7 @@ export default function App() {
             route-driven while active, the last lane route while hidden. */}
         {activatedScreens.has("lane") && (
           <div
+            className="ksheet"
             style={{
               display: route.screen === "lane" ? "flex" : "none",
               flex: 1,
@@ -4113,6 +4141,7 @@ export default function App() {
         )}
         {activatedScreens.has("project") && (
           <div
+            className="ksheet"
             style={{
               display: route.screen === "project" ? "flex" : "none",
               flex: 1,
@@ -4125,6 +4154,8 @@ export default function App() {
           </div>
         )}
 
+      </div>
+        </div>
       </div>
 
       <ToastStack

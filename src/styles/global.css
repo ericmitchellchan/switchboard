@@ -127,6 +127,11 @@
   --glass-hi: rgba(255, 255, 255, 0.14);
   --glass-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
   --glass-pop-bg: rgba(30, 30, 34, 0.72);
+  /* The window behind the sheets: a soft grey light, no blue (Ky's). The side
+     menu, the thread and the panel are sheets laid on it, 8px in from the
+     window's edge and 8px apart. */
+  --wash: radial-gradient(1100px 650px at 10% -10%, #3a3a3e 0%, transparent 60%),
+    radial-gradient(900px 600px at 105% 112%, #2c2c30 0%, transparent 55%), #0c0c0d;
   --sheet: rgba(24, 24, 26, 0.6);
   --sheet-border: rgba(255, 255, 255, 0.09);
   --sheet-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
@@ -362,6 +367,33 @@ html, body, #root {
   .srow:hover .srow-menu,
   .srow:focus-within .srow-menu,
   .srow.is-menu .srow-menu { display: flex; }
+}
+
+/* THE THREAD SCREEN'S ROW: `[thread sheet] 8px [panel sheet]`, the panel on
+   either side. The panel draws itself (ArtifactPanel is one component, with
+   its own divider, phantom spacer and aside), so the sheet look and the gap
+   are laid on its three parts from here rather than by wrapping it: a wrapper
+   would become the aside's parent, and the panel measures that parent to
+   choose docked or overlay. The divider keeps its 4px hit area, centred in the
+   gap (margins -6px) and drawn only under the pointer; the spacer that holds a
+   maximized panel's place gives back the 4px the gap now accounts for, so the
+   thread sheet does not move when the panel goes full view. */
+.shell-ws > aside[aria-label="Artifact panel"] {
+  border: 1px solid var(--sheet-border) !important;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg-primary) 78%, transparent) !important;
+  box-shadow: inset 0 1px 0 var(--glass-hi), var(--sheet-shadow);
+}
+.shell-ws > div[style*="col-resize"] {
+  margin: 0 -6px;
+  background-color: transparent !important;
+  border-radius: 2px;
+}
+.shell-ws > div[style*="col-resize"]:hover {
+  background-color: var(--glass-bg-on) !important;
+}
+.shell-ws > div[aria-hidden="true"] {
+  margin: 0 -2px;
 }
 
 /* The ✦ page's evidence rows (SWIT-78, Ky's CC-703): the `×` that takes a

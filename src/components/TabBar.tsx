@@ -1,14 +1,15 @@
 // The TOP BAR (SWIT-45). The tab strip is RETIRED — a thread IS the screen
 // now, and switching between them is the side menu's job (plus Ctrl+[ ] /
-// Ctrl+1–9). The 44px bar keeps its height and becomes three things:
-// wordmark (side-menu toggle) · breadcrumb (where you are) · right actions
-// (panel side ⇄, float, panel toggle). The file keeps its name so the git
-// history of the bar stays in one place.
+// Ctrl+1–9). The 44px bar spans the CONTENT column only (the side menu is a
+// sheet beside it, carrying the wordmark) and holds the breadcrumb and the
+// right actions. The file keeps its name so the git history of the bar stays
+// in one place.
 import { useEffect, useRef, useState } from "react";
 import type { Route, Session } from "../types";
 import { PulsingDot } from "./PulsingDot";
 import { STATUS_CONFIGS } from "../lib/statusConfig";
 import { tabRepoSuffix } from "../lib/tabLabel";
+import { T } from "../lib/typeScale";
 import { Button, ButtonGroup, IconButton } from "./Buttons";
 import { TodosButton } from "./BacklogPanel";
 import { noteTitleEditor } from "../lib/threadStore";
@@ -27,6 +28,9 @@ interface TopBarProps {
    *  `<lane> / <name>`, the lane a link to its page (requirement 2.1). */
   lane?: LaneRef | null;
   waitingCount: number;
+  /** Is the side menu showing? Its wordmark lives at the top of the menu, so
+   *  the bar draws one only while the menu is hidden. */
+  sideMenuVisible?: boolean;
   /** Clicking the SWITCHBOARD wordmark toggles the left side menu — same
    *  action as Ctrl+Shift+B. */
   onToggleSideMenu?: () => void;
@@ -64,6 +68,7 @@ export function TopBar({
   isThread,
   lane = null,
   waitingCount,
+  sideMenuVisible = true,
   onToggleSideMenu,
   onRename,
   onTogglePanelSide,
@@ -76,51 +81,32 @@ export function TopBar({
   backlogProjects = [],
 }: TopBarProps) {
   return (
+    // The bar spans the CONTENT column only, on the window's wash with no fill
+    // of its own: the side menu is a sheet beside it, not a cell in it.
     <div
       style={{
         display: "flex",
         alignItems: "stretch",
-        backgroundColor: "var(--bg-secondary)",
-        borderBottom: "1px solid var(--border)",
         height: 44,
         flexShrink: 0,
         overflow: "hidden",
       }}
     >
-      {/* Wordmark = side-menu toggle (same as Ctrl+Shift+B). */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          padding: "0 14px",
-          gap: 7,
-          borderRight: "1px solid var(--border)",
-          flexShrink: 0,
-        }}
-      >
-        <Button kind="quiet" onClick={onToggleSideMenu} title="Toggle side menu (Ctrl+Shift+B)">
-          SWITCHBOARD
-        </Button>
-        {waitingCount > 0 && (
-          <span
-            style={{
-              fontSize: 11,
-              fontWeight: 700,
-              color: "var(--bg-secondary)",
-              backgroundColor: "var(--accent-yellow)",
-              borderRadius: 4,
-              padding: "1px 5px",
-              fontFamily: "var(--font-ui)",
-            }}
-          >
-            {waitingCount}
-          </span>
-        )}
-      </div>
+      {/* With the side menu hidden its wordmark has nowhere to live, so the
+          bar carries the toggle (Ctrl+Shift+B) and the waiting count. */}
+      {!sideMenuVisible && (
+        <div style={{ display: "flex", alignItems: "center", padding: "0 6px 0 12px", gap: 7, flexShrink: 0 }}>
+          <Button kind="quiet" onClick={onToggleSideMenu} title="Show the side menu (Ctrl+Shift+B)">
+            SWITCHBOARD
+          </Button>
+          {waitingCount > 0 && <WaitingBadge count={waitingCount} />}
+        </div>
+      )}
 
       {/* Breadcrumb — where you are. */}
       <div
         style={{
+          ...T.bodySm,
           display: "flex",
           alignItems: "center",
           gap: 8,
@@ -129,8 +115,6 @@ export function TopBar({
           minWidth: 0,
           overflow: "hidden",
           whiteSpace: "nowrap",
-          fontFamily: "var(--font-ui)",
-          fontSize: 12,
         }}
       >
         <Breadcrumb route={route} activeSession={activeSession} isThread={isThread} lane={lane} onRename={onRename} />
@@ -143,7 +127,6 @@ export function TopBar({
           alignItems: "center",
           gap: 4,
           padding: "0 6px",
-          borderLeft: "1px solid var(--border)",
           flexShrink: 0,
         }}
       >
@@ -173,6 +156,25 @@ export function TopBar({
         )}
       </div>
     </div>
+  );
+}
+
+/** The count of threads waiting on the person, as a small amber pill. */
+export function WaitingBadge({ count }: { count: number }) {
+  return (
+    <span
+      title={`${count} thread${count === 1 ? "" : "s"} waiting on you`}
+      style={{
+        ...T.label,
+        color: "var(--bg-secondary)",
+        backgroundColor: "var(--tone-amber)",
+        borderRadius: 999,
+        padding: "0 7px",
+        flex: "none",
+      }}
+    >
+      {count}
+    </span>
   );
 }
 
@@ -229,7 +231,7 @@ function Breadcrumb({
           )}
           <PulsingDot color={cfg.color} pulse={cfg.pulse} size={7} />
           <SessionName session={activeSession} onRename={onRename} />
-          {suffix && <span style={{ ...DIM, fontSize: 10.5 }}>{suffix}</span>}
+          {suffix && <span style={{ ...DIM, ...T.caption }}>{suffix}</span>}
         </>
       );
     }
@@ -298,8 +300,7 @@ function SessionName({
           if (e.key === "Escape") setEditing(false);
         }}
         style={{
-          fontFamily: "var(--font-ui)",
-          fontSize: 12,
+          ...T.bodySm,
           color: "var(--text-primary)",
           backgroundColor: "var(--border-subtle)",
           border: "1px solid var(--text-faint)",
