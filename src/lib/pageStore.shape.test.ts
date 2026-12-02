@@ -2,13 +2,18 @@
 // line and its dot, Notes and History's per-thread memory, and the optional
 // note on the decisions message.
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   EMPTY_PAGE,
   briefWaitingCount,
   decisionsMessage,
   getDecideNote,
   loadNotesOpen,
+  loadNotesSeen,
+  loadPageSeen,
+  markPageSeen,
+  markPageSeenDwell,
+  notesHaveNew,
   mergePage,
   pageStatusLine,
   pageStatusTone,
@@ -184,6 +189,68 @@ describe("Notes and History is remembered per thread", () => {
     };
     expect(() => saveNotesOpen("t1", true)).not.toThrow();
     expect(loadNotesOpen("t1")).toBe(false);
+  });
+});
+
+describe("Notes and History keeps its own seen stamp", () => {
+  const store = new Map<string, string>();
+  const g = globalThis as unknown as { localStorage?: unknown };
+  const had = g.localStorage;
+  beforeEach(() => {
+    g.localStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+    };
+  });
+  afterEach(() => {
+    store.clear();
+    g.localStorage = had;
+  });
+
+  it("a visit with the section closed advances the page's stamp and leaves the section's where it was", () => {
+    markPageSeen("t1", 100);
+    markPageSeenDwell("t1", false, 200);
+    expect(loadPageSeen("t1")).toBe(200);
+    expect(loadNotesSeen("t1")).toBe(100); // what arrived after 100 is still new in there
+    markPageSeenDwell("t1", false, 300);
+    expect(loadPageSeen("t1")).toBe(300);
+    expect(loadNotesSeen("t1")).toBe(100);
+  });
+
+  it("a visit with the section open stamps it too", () => {
+    markPageSeen("t1", 100);
+    markPageSeenDwell("t1", false, 200);
+    markPageSeenDwell("t1", true, 300);
+    expect(loadNotesSeen("t1")).toBe(300);
+  });
+
+  it("a first visit marks nothing new anywhere", () => {
+    expect(loadNotesSeen("t1")).toBeNull();
+    markPageSeenDwell("t1", false, 200);
+    expect(loadPageSeen("t1")).toBe(200);
+    expect(loadNotesSeen("t1")).toBe(200);
+  });
+
+  it("without a stamp of its own the section follows the page's", () => {
+    markPageSeen("t1", 150);
+    expect(loadNotesSeen("t1")).toBe(150);
+  });
+
+  it("notesHaveNew looks at the brief, the requests, the findings and the history", () => {
+    const base = mergePage({ ...EMPTY_PAGE }, {}, []);
+    expect(notesHaveNew(base, 100)).toBe(false);
+    const stamp = Date.parse("2026-12-01T00:00:00Z");
+    const withFinding = mergePage(
+      { ...EMPTY_PAGE, findings: [{ id: "f", claim: "c", verdict: "fact", n: null, report: null, updatedAt: "2026-12-02T00:00:00Z" }] },
+      {},
+      []
+    );
+    expect(notesHaveNew(withFinding, stamp)).toBe(true);
+    expect(notesHaveNew(withFinding, Date.parse("2026-12-03T00:00:00Z"))).toBe(false);
+    expect(notesHaveNew(withFinding, null)).toBe(false);
+    const withTurn = mergePage({ ...EMPTY_PAGE, turns: [{ at: "2026-12-02T00:00:00Z", lines: ["x"] }] }, {}, []);
+    expect(notesHaveNew(withTurn, stamp)).toBe(true);
   });
 });
 

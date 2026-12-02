@@ -106,7 +106,9 @@ import type { CSSProperties, FocusEvent, ReactNode, RefObject } from "react";
 import {
   usePage,
   loadPageSeen,
-  markPageSeen,
+  loadNotesSeen,
+  markPageSeenDwell,
+  notesHaveNew,
   isNewSince,
   loadNotesOpen,
   saveNotesOpen,
@@ -276,9 +278,13 @@ export function PageView({ threadId, active }: { threadId: string; active: boole
   // and held while the page is open, so the dots don't vanish the instant the
   // dwell timer advances the stored stamp.
   const [seenAt, setSeenAt] = useState<number | null>(() => loadPageSeen(threadId));
+  // What Notes and History holds is judged against its own stamp, which only
+  // advances while that section is open.
+  const [notesSeenAt, setNotesSeenAt] = useState<number | null>(() => loadNotesSeen(threadId));
 
   useEffect(() => {
     setSeenAt(loadPageSeen(threadId));
+    setNotesSeenAt(loadNotesSeen(threadId));
   }, [threadId]);
 
   // SWIT-69 (the tab budget's ledger half): the thread's view SPECS, one row
@@ -472,14 +478,22 @@ export function PageView({ threadId, active }: { threadId: string; active: boole
     [threadId]
   );
 
+  // Notes and History is closed until opened, and remembered per thread.
+  const [notesOpen, setNotesOpen] = useState(() => loadNotesOpen(threadId));
+  useEffect(() => {
+    setNotesOpen(loadNotesOpen(threadId));
+  }, [threadId]);
+
   // Dwell: after SEEN_DWELL_MS on screen the stored stamp advances (a glance
   // while switching threads clears nothing). The in-memory `seenAt` keeps its
-  // old value so the dots stay judgeable until the next visit.
+  // old value so the dots stay judgeable until the next visit. Notes and
+  // History is stamped only while it is open: its dots are not consumed by a
+  // page that never showed them.
   useEffect(() => {
     if (!active || threadId.length === 0) return;
-    const id = window.setTimeout(() => markPageSeen(threadId), SEEN_DWELL_MS);
+    const id = window.setTimeout(() => markPageSeenDwell(threadId, notesOpen), SEEN_DWELL_MS);
     return () => window.clearTimeout(id);
-  }, [threadId, active, revision]);
+  }, [threadId, active, revision, notesOpen]);
 
   // THE NEXT THING (SWIT-79, Ky's CC-710): the ONE line under the summary —
   // `start here → <address>` (the agent's reviewFirst, when it named one) /
@@ -512,11 +526,6 @@ export function PageView({ threadId, active }: { threadId: string; active: boole
     if (takePageFocus(threadId) === pending) scrollToBlock(pending);
   }, [focusNonce, threadId, revision, scrollToBlock]);
 
-  // Notes and History is closed until opened, and remembered per thread.
-  const [notesOpen, setNotesOpen] = useState(() => loadNotesOpen(threadId));
-  useEffect(() => {
-    setNotesOpen(loadNotesOpen(threadId));
-  }, [threadId]);
   const toggleNotes = useCallback(() => {
     setNotesOpen(!notesOpen);
     saveNotesOpen(threadId, !notesOpen);
@@ -675,6 +684,7 @@ export function PageView({ threadId, active }: { threadId: string; active: boole
       title={threadTitle}
       page={page}
       seenAt={seenAt}
+      notesSeenAt={notesSeenAt}
       startHere={startHere}
       evidence={evidence}
       groups={groups}
@@ -704,6 +714,8 @@ export type PageSheetProps = {
   title: string | null;
   page: RenderedPage;
   seenAt: number | null;
+  /** The stamp Notes and History's contents are judged against. */
+  notesSeenAt: number | null;
   /** The `start here →` line, when the newest turn named a first thing. */
   startHere?: ReactNode;
   /** The merged artifacts (the agent's rows, the scan, the views). */
@@ -742,6 +754,7 @@ export function PageSheet({
   title,
   page,
   seenAt,
+  notesSeenAt,
   startHere,
   evidence,
   groups,
@@ -895,12 +908,15 @@ export function PageSheet({
           <Button kind="quiet" onClick={onToggleNotes} aria-expanded={notesOpen}>
             <Icon name="chevron-down" />
             Notes and History
+            {!notesOpen && notesHaveNew(page, notesSeenAt) && (
+              <span style={NEW_DOT} title="Something in here is new since you last looked" />
+            )}
           </Button>
         </div>
         {notesOpen && (
           <>
             {page.brief ? (
-              <BriefBlock brief={page.brief} isNew={isNewSince(page.brief.updatedAt, seenAt)} />
+              <BriefBlock brief={page.brief} isNew={isNewSince(page.brief.updatedAt, notesSeenAt)} />
             ) : (
               <PageBlock title="Where things stand" dataPageBlock="brief">
                 <Nothing />
@@ -914,7 +930,7 @@ export function PageSheet({
                 <>
                   <ColumnHeads grid={TODO_GRID} labels={["", "Item", "Link", "Status", { label: "Owner", right: true }]} />
                   {page.requests.map((p) => (
-                    <PostRow key={p.id} post={p} isNew={isNewSince(p.at, seenAt)} />
+                    <PostRow key={p.id} post={p} isNew={isNewSince(p.at, notesSeenAt)} />
                   ))}
                   {rest.map((i) => (
                     <ItemRow key={i.id} item={i} link={itemLink(i)} />
@@ -957,7 +973,7 @@ export function PageSheet({
                         {f.n ?? "—"}
                       </span>
                       <span style={{ minWidth: 0, overflow: "hidden" }}>{f.report ? renderAddress(f.report, { fontSize: 11 }) : null}</span>
-                      <Age at={f.updatedAt} isNew={isNewSince(f.updatedAt, seenAt)} />
+                      <Age at={f.updatedAt} isNew={isNewSince(f.updatedAt, notesSeenAt)} />
                       <span>
                         {/* Only the user's own finding comes off here; the agent's
                             is the agent's to drop. */}
@@ -995,11 +1011,11 @@ export function PageSheet({
                         key={`latest-${i}`}
                         time={i === 0 ? turnTime(page.latestTurn!.at) : ""}
                         text={l}
-                        isNew={i === 0 && isNewSince(page.latestTurn!.at, seenAt)}
+                        isNew={i === 0 && isNewSince(page.latestTurn!.at, notesSeenAt)}
                       />
                     ))}
                   {page.updates.map((p) => (
-                    <TurnRow key={p.id} time={<>↓ {p.from}</>} text={p.text} isNew={isNewSince(p.at, seenAt)} />
+                    <TurnRow key={p.id} time={<>↓ {p.from}</>} text={p.text} isNew={isNewSince(p.at, notesSeenAt)} />
                   ))}
                   {page.earlierTurns.length > 0 && (
                     <Fold label="earlier" count={page.earlierTurns.length}>

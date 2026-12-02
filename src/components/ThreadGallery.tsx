@@ -329,6 +329,7 @@ export function ThreadGallery({
                       title={OPEN_TITLE}
                       page={page}
                       seenAt={null}
+                      notesSeenAt={null}
                       evidence={page.evidence}
                       groups={groups}
                       activeGroup={groups[0] ?? null}

@@ -1204,6 +1204,58 @@ export function markPageSeen(threadId: string, now: number = Date.now()): void {
   }
 }
 
+// ── What Notes and History holds is judged against its own stamp ─────────────
+// The brief, the findings and the history live in the closed Notes and History
+// section. Dwelling on the page must not mark them seen while the section is
+// closed, so they carry a stamp of their own, advanced only while it is open.
+// With none stored it follows the page's stamp as it stood before this visit.
+
+function notesSeenKey(threadId: string): string {
+  return `switchboard:pageNotesSeen:${threadId}`;
+}
+
+/** The stamp the contents of Notes and History are judged against: its own, or
+ *  else the page's. Null = a first visit = nothing is new. */
+export function loadNotesSeen(threadId: string): number | null {
+  try {
+    const raw = localStorage.getItem(notesSeenKey(threadId));
+    if (raw !== null) {
+      const n = Number(raw);
+      if (Number.isFinite(n)) return n;
+    }
+  } catch {
+    return null;
+  }
+  return loadPageSeen(threadId);
+}
+
+/** The dwell's write: the page is seen now, and Notes and History only when it
+ *  is open. While it is closed its stamp is pinned at what the page's was, so
+ *  what arrived since stays new until it is opened. */
+export function markPageSeenDwell(threadId: string, notesOpen: boolean, now: number = Date.now()): void {
+  try {
+    if (notesOpen) {
+      localStorage.setItem(notesSeenKey(threadId), String(now));
+    } else if (localStorage.getItem(notesSeenKey(threadId)) === null) {
+      const before = loadPageSeen(threadId);
+      if (before !== null) localStorage.setItem(notesSeenKey(threadId), String(before));
+    }
+  } catch {
+    // no persistence — the dots just stay quiet
+  }
+  markPageSeen(threadId, now);
+}
+
+/** Is anything inside Notes and History new since its stamp? What the closed
+ *  heading's one dot answers. Pure; the same rows the section's own dots judge. */
+export function notesHaveNew(page: RenderedPage, notesSeenAt: number | null): boolean {
+  if (page.brief && isNewSince(page.brief.updatedAt, notesSeenAt)) return true;
+  if (page.requests.some((p) => isNewSince(p.at, notesSeenAt))) return true;
+  if (page.findings.some((f) => isNewSince(f.updatedAt, notesSeenAt))) return true;
+  if (page.latestTurn && isNewSince(page.latestTurn.at, notesSeenAt)) return true;
+  return page.updates.some((p) => isNewSince(p.at, notesSeenAt));
+}
+
 // ── Notes and History: closed until opened, remembered per thread ────────────
 // Device-local like the seen stamp (nothing the agent or a file depends on).
 // Absent or unreadable = closed, which is the page's default.

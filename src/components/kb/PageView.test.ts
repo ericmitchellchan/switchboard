@@ -86,6 +86,7 @@ const sheet = (file: Partial<PageFile>, over: Partial<ComponentProps<typeof Page
       title: "chat-recall improvements for the Ky jobs",
       page,
       seenAt: null,
+      notesSeenAt: null,
       evidence,
       groups,
       activeGroup: groups[0] ?? null,
@@ -243,6 +244,25 @@ describe("the page in Ky's shape", () => {
     expect(count(html, "NEWEST-TURN-LINE")).toBe(2);
     expect(html).toContain("a second line");
     expect(html).toContain("1 earlier · show");
+  });
+
+  it("puts one dot on the closed heading when anything inside is new, judged by the notes' own stamp", () => {
+    const before = Date.parse("2026-12-01T00:00:00Z");
+    const after = Date.parse("2026-12-03T00:00:00Z");
+    const dot = "Something in here is new since you last looked";
+    // Never visited: a first visit marks nothing new.
+    expect(sheet(FULL)).not.toContain(dot);
+    // Seen before the brief, findings and history were written: one dot.
+    const html = sheet(FULL, { notesSeenAt: before });
+    expect(count(html, dot)).toBe(1);
+    // The page's own stamp does not clear it: the section was never open.
+    expect(count(sheet(FULL, { seenAt: after, notesSeenAt: before }), dot)).toBe(1);
+    // Seen after everything inside: no dot.
+    expect(sheet(FULL, { notesSeenAt: after })).not.toContain(dot);
+    // Open, the section's own rows carry the dots and the heading carries none.
+    const open = sheet(FULL, { notesOpen: true, notesSeenAt: before });
+    expect(open).not.toContain(dot);
+    expect(open).toContain("New since you last looked");
   });
 
   it("says Nothing yet. in an empty section, never a blank", () => {
