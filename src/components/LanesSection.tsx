@@ -11,38 +11,33 @@
 // from their page. No `+`: a lane appears when its first thread joins it
 // (requirement 1.5). Nothing renders while no thread is in a lane.
 
-import { useState } from "react";
 import type { CSSProperties } from "react";
 import type { Route } from "../types";
+import { T } from "../lib/typeScale";
 import { useThreadsView } from "../lib/threadStore";
 import { deriveLanes, laneWaitingFromCounts, laneWaitsLabel, namesLane, waitingTotal, type Lane, type LaneWaiting } from "../lib/lanes";
 import { navigate } from "../lib/route";
 import { Fold } from "./kb/PageBlock";
 
+/** The band's title, the Threads header's own look: 13px, semibold. */
 const HEADER_TEXT: CSSProperties = {
-  fontFamily: "var(--font-ui)",
-  fontSize: 9.5,
-  textTransform: "uppercase",
-  letterSpacing: 1,
+  ...T.subheading,
   whiteSpace: "nowrap",
-  color: "var(--text-dim)",
+  color: "var(--text-primary)",
 };
 
-const ROW: CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 8,
-  width: "100%",
-  padding: "5px 12px",
-  background: "none",
-  border: "none",
-  boxShadow: "none",
-  color: "var(--text-secondary)",
-  fontFamily: "var(--font-ui)",
-  fontSize: 11.5,
-  textAlign: "left",
-  cursor: "pointer",
+/** A project's name over its lanes, the thread groups' header. */
+const PROJECT_TEXT: CSSProperties = {
+  ...T.caption,
+  padding: "6px 11px 1px",
+  color: "var(--text-muted)",
+  whiteSpace: "nowrap",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
 };
+
+/** The rows sit 8px in from the sheet's edges, like the thread rows. */
+const ROWS_STYLE: CSSProperties = { padding: "0 8px" };
 
 export function LanesSection({ route }: { route: Route }) {
   const view = useThreadsView();
@@ -61,33 +56,23 @@ export function LanesSection({ route }: { route: Route }) {
     });
   return (
     <div>
-      <div style={{ padding: "10px 12px 4px" }}>
+      <div style={{ padding: "10px 12px 4px 19px" }}>
         <span style={HEADER_TEXT}>Lanes</span>
       </div>
-      {projects.map((project) => (
-        <div key={project}>
-          <div
-            style={{
-              padding: "4px 12px 1px",
-              color: "var(--text-muted)",
-              fontFamily: "var(--font-ui)",
-              fontSize: 10.5,
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-            }}
-          >
-            {project}
+      <div style={ROWS_STYLE}>
+        {projects.map((project) => (
+          <div key={project}>
+            <div style={PROJECT_TEXT}>{project}</div>
+            {shown
+              .filter((l) => l.project === project)
+              .map((l) => (
+                <LaneRow key={`${l.project}/${l.name}`} lane={l} active={isOn(l)} waiting={waiting(l)} />
+              ))}
           </div>
-          {shown
-            .filter((l) => l.project === project)
-            .map((l) => (
-              <LaneRow key={`${l.project}/${l.name}`} lane={l} active={isOn(l)} waiting={waiting(l)} />
-            ))}
-        </div>
-      ))}
+        ))}
+      </div>
       {archived.length > 0 && (
-        <div style={{ padding: "0 12px" }}>
+        <div style={{ padding: "0 19px" }}>
           <Fold label="archived" count={archived.length}>
             {archived.map((l) => (
               <LaneRow key={`${l.project}/${l.name}`} lane={l} active={isOn(l)} waiting={waiting(l)} archived />
@@ -110,28 +95,22 @@ function LaneRow({
   waiting: LaneWaiting;
   archived?: boolean;
 }) {
-  const [hover, setHover] = useState(false);
   const total = waitingTotal(waiting);
   const words = laneWaitsLabel(waiting);
   return (
     // raw-button: a side-menu destination row (the whole row is the target and it carries a count)
     <button
       type="button"
+      // The thread rows' own look (`.srow` in global.css): 28px, 13px, a pill,
+      // the open lane filled.
+      className={active ? "srow is-on" : "srow"}
       onClick={() => navigate({ screen: "lane", project: lane.project, lane: lane.name })}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
       title={`${lane.name} — ${lane.threads.length} thread${lane.threads.length === 1 ? "" : "s"}${archived ? " (archived lane)" : ""}`}
-      style={{
-        ...ROW,
-        paddingLeft: archived ? 10 : 22,
-        background: active || hover ? "var(--bg-active)" : "none",
-        boxShadow: active ? "inset 2px 0 0 var(--text-primary)" : "none",
-        color: archived ? "var(--text-dim)" : active || hover ? "var(--text-primary)" : "var(--text-secondary)",
-      }}
+      style={{ ...(archived ? { color: "var(--text-dim)" } : null), paddingLeft: archived ? 11 : 22 }}
     >
-      <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{lane.name}</span>
+      <span className="srow-name">{lane.name}</span>
       {total > 0 && (
-        <span title={words ?? undefined} style={{ flex: "none", fontSize: 11, color: "var(--text-dim)", whiteSpace: "nowrap" }}>
+        <span className="srow-count" title={words ?? undefined}>
           · {total}
         </span>
       )}

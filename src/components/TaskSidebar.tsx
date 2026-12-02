@@ -1,5 +1,12 @@
+// The task list at the right of the terminal screen: a sheet laid on the window
+// like the side menu, the thread and the panel. The shell row spaces it (8px in
+// from the edge, 8px from its neighbour), so it carries no margin of its own;
+// its header is the thread header's height, and every size is on the type scale.
+
 import { useState } from "react";
+import type { CSSProperties } from "react";
 import type { Task, SidebarState, TaskCategory } from "../types";
+import { T } from "../lib/typeScale";
 import { Button, IconButton } from "./Buttons";
 
 interface TaskSidebarProps {
@@ -31,12 +38,25 @@ const CATEGORY_COLORS: Record<TaskCategory, string> = {
 };
 
 const CATEGORY_ICONS: Record<TaskCategory, string> = {
-  build: "\u2692",   // hammer and pick
-  test: "\u26A0",    // warning
-  git: "\u2387",     // branch
-  runtime: "\u26A1", // lightning
-  note: "\u2709",    // envelope
+  build: "⚒",   // hammer and pick
+  test: "⚠",    // warning
+  git: "⎇",     // branch
+  runtime: "⚡", // lightning
+  note: "✉",    // envelope
 };
+
+/** The count beside a title: a small glass pill, the side menu's `reply` family. */
+const COUNT: CSSProperties = {
+  ...T.label,
+  padding: "0 7px",
+  borderRadius: 999,
+  color: "var(--text-primary)",
+  background: "var(--glass-bg)",
+  border: "1px solid var(--glass-border)",
+};
+
+/** A section's name over its rows. */
+const SECTION: CSSProperties = { ...T.kicker, color: "var(--text-muted)" };
 
 export function TaskSidebar({
   state,
@@ -68,7 +88,6 @@ export function TaskSidebar({
         className="ksheet ksheet-glass"
         style={{
           width: 38,
-          margin: "8px 8px 8px 0",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -79,34 +98,8 @@ export function TaskSidebar({
           userSelect: "none",
         }}
       >
-        <span
-          style={{
-            writingMode: "vertical-rl",
-            fontFamily: "var(--font-ui)",
-            fontSize: 10,
-            fontWeight: 700,
-            letterSpacing: "0.1em",
-            color: "var(--text-muted)",
-          }}
-        >
-          TASKS
-        </span>
-        {activeTasks.length > 0 && (
-          <span
-            style={{
-              fontSize: 9,
-              fontWeight: 700,
-              color: "var(--text-primary)",
-              backgroundColor: "var(--bg-active)",
-              border: "1px solid var(--border-subtle)",
-              borderRadius: 3,
-              padding: "1px 4px",
-              fontFamily: "var(--font-ui)",
-            }}
-          >
-            {activeTasks.length}
-          </span>
-        )}
+        <span style={{ ...SECTION, writingMode: "vertical-rl", fontWeight: 600, letterSpacing: "0.1em" }}>Tasks</span>
+        {activeTasks.length > 0 && <span style={{ ...COUNT, padding: "0 5px" }}>{activeTasks.length}</span>}
         {/* Priority dots */}
         <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 4 }}>
           {activeTasks.slice(0, 8).map((t) => (
@@ -140,53 +133,27 @@ export function TaskSidebar({
       className="ksheet ksheet-glass"
       style={{
         width: 280,
-        // A sheet laid on the window, 8px in from its top, bottom and right edges.
-        margin: "8px 8px 8px 0",
         display: "flex",
         flexDirection: "column",
         flexShrink: 0,
         overflow: "hidden",
       }}
     >
-      {/* Header */}
+      {/* Header: the thread header's height, hairline under it. */}
       <div
         style={{
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          padding: "10px 12px",
-          borderBottom: "1px solid var(--border)",
+          height: 44,
+          padding: "0 8px 0 14px",
+          borderBottom: "1px solid var(--sheet-border)",
           flexShrink: 0,
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span
-            style={{
-              fontFamily: "var(--font-ui)",
-              fontSize: 11,
-              fontWeight: 700,
-              color: "var(--text-primary)",
-              letterSpacing: "0.03em",
-            }}
-          >
-            TASKS
-          </span>
-          {activeTasks.length > 0 && (
-            <span
-              style={{
-                fontSize: 9,
-                fontWeight: 700,
-                color: "var(--text-primary)",
-                backgroundColor: "var(--bg-active)",
-                border: "1px solid var(--border-subtle)",
-                borderRadius: 3,
-                padding: "1px 5px",
-                fontFamily: "var(--font-ui)",
-              }}
-            >
-              {activeTasks.length}
-            </span>
-          )}
+          <span style={{ ...T.subheading, color: "var(--text-primary)" }}>Tasks</span>
+          {activeTasks.length > 0 && <span style={COUNT}>{activeTasks.length}</span>}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
           {activeTasks.length > 0 && !confirmClearActive && (
@@ -220,7 +187,7 @@ export function TaskSidebar({
                 All
               </Button>
               <Button kind="quiet" size="sm" aria-label="Cancel clearing" onClick={() => setConfirmClearActive(false)}>
-                {"\u00D7"}
+                {"×"}
               </Button>
             </span>
           )}
@@ -244,18 +211,7 @@ export function TaskSidebar({
         {/* Auto-detected section */}
         {autoTasks.length > 0 && (
           <>
-            <div
-              style={{
-                padding: "4px 12px 4px",
-                fontFamily: "var(--font-ui)",
-                fontSize: 9,
-                fontWeight: 600,
-                color: "var(--text-dim)",
-                letterSpacing: "0.05em",
-              }}
-            >
-              AUTO-DETECTED
-            </div>
+            <div style={{ ...SECTION, padding: "4px 14px" }}>Auto-detected</div>
             {autoTasks.map((task) => (
               <AutoTaskRow
                 key={task.id}
@@ -268,18 +224,7 @@ export function TaskSidebar({
         )}
 
         {/* Manual/notes section */}
-        <div
-          style={{
-            padding: `${autoTasks.length > 0 ? 8 : 4}px 12px 4px`,
-            fontFamily: "var(--font-ui)",
-            fontSize: 9,
-            fontWeight: 600,
-            color: "var(--text-dim)",
-            letterSpacing: "0.05em",
-          }}
-        >
-          NOTES
-        </div>
+        <div style={{ ...SECTION, padding: `${autoTasks.length > 0 ? 8 : 4}px 14px 4px` }}>Notes</div>
         {manualTasks.map((task) => (
           <ManualTaskRow
             key={task.id}
@@ -290,15 +235,7 @@ export function TaskSidebar({
         ))}
 
         {manualTasks.length === 0 && (
-          <div
-            style={{
-              padding: "12px 12px",
-              fontFamily: "var(--font-ui)",
-              fontSize: 10,
-              color: "var(--text-faint)",
-              textAlign: "center",
-            }}
-          >
+          <div style={{ ...T.caption, padding: "12px 14px", color: "var(--text-faint)", textAlign: "center" }}>
             No notes
           </div>
         )}
@@ -308,23 +245,13 @@ export function TaskSidebar({
           <>
             <div
               style={{
-                padding: "8px 12px 4px",
+                padding: "8px 14px 4px",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
               }}
             >
-              <span
-                style={{
-                  fontFamily: "var(--font-ui)",
-                  fontSize: 9,
-                  fontWeight: 600,
-                  color: "var(--text-faint)",
-                  letterSpacing: "0.05em",
-                }}
-              >
-                COMPLETED ({completedTasks.length})
-              </span>
+              <span style={{ ...SECTION, color: "var(--text-faint)" }}>Completed ({completedTasks.length})</span>
               {confirmClear ? (
                 <span style={{ display: "flex", gap: 4 }}>
                   <Button
@@ -360,11 +287,11 @@ export function TaskSidebar({
         )}
       </div>
 
-      {/* Quick-add input */}
+      {/* Quick-add input: the chat bar's input look, one line. */}
       <div
         style={{
           padding: "8px 10px",
-          borderTop: "1px solid var(--border)",
+          borderTop: "1px solid var(--sheet-border)",
           flexShrink: 0,
         }}
       >
@@ -376,14 +303,13 @@ export function TaskSidebar({
           }}
           placeholder="Add note..."
           style={{
+            ...T.bodySm,
             width: "100%",
-            fontFamily: "var(--font-ui)",
-            fontSize: 10.5,
             color: "var(--text-primary)",
-            backgroundColor: "var(--bg-active)",
-            border: "1px solid var(--border-subtle)",
-            borderRadius: 4,
-            padding: "5px 8px",
+            backgroundColor: "var(--glass-bg)",
+            border: "1px solid var(--glass-border)",
+            borderRadius: 10,
+            padding: "7px 12px",
             outline: "none",
           }}
         />
@@ -402,7 +328,7 @@ function AutoTaskRow({
   onSwitchToSession?: (sessionId: string) => void;
 }) {
   const catColor = task.category ? CATEGORY_COLORS[task.category] : "var(--text-muted)";
-  const catIcon = task.category ? CATEGORY_ICONS[task.category] : "\u2022";
+  const catIcon = task.category ? CATEGORY_ICONS[task.category] : "•";
 
   return (
     <div
@@ -410,7 +336,7 @@ function AutoTaskRow({
         display: "flex",
         alignItems: "flex-start",
         gap: 6,
-        padding: "5px 12px",
+        padding: "5px 14px",
         borderLeft: `3px solid ${catColor}`,
         marginLeft: 0,
       }}
@@ -418,11 +344,10 @@ function AutoTaskRow({
       {/* Category icon */}
       <span
         style={{
-          fontSize: 10,
+          ...T.caption,
           color: catColor,
           flexShrink: 0,
-          marginTop: 1,
-          width: 12,
+          width: 14,
           textAlign: "center",
         }}
       >
@@ -432,10 +357,8 @@ function AutoTaskRow({
       <div style={{ flex: 1, minWidth: 0 }}>
         <span
           style={{
-            fontFamily: "var(--font-ui)",
-            fontSize: 10.5,
+            ...T.bodySm,
             color: "var(--text-secondary)",
-            lineHeight: "15px",
             wordBreak: "break-word",
             display: "block",
           }}
@@ -444,7 +367,7 @@ function AutoTaskRow({
         </span>
         {task.sessionId && onSwitchToSession && (
           <Button kind="quiet" size="sm" onClick={() => onSwitchToSession(task.sessionId!)}>
-            {"\u2192"} go to session
+            {"→"} go to session
           </Button>
         )}
       </div>
@@ -456,7 +379,7 @@ function AutoTaskRow({
         onClick={() => onRemove(task.id)}
         className="shrink-0"
       >
-        {"\u2715"}
+        {"✕"}
       </Button>
     </div>
   );
@@ -479,7 +402,7 @@ function ManualTaskRow({
         display: "flex",
         alignItems: "flex-start",
         gap: 8,
-        padding: "5px 12px",
+        padding: "5px 14px",
         cursor: "pointer",
       }}
       onClick={() => onToggle(task.id)}
@@ -487,9 +410,11 @@ function ManualTaskRow({
       {/* Checkbox */}
       <span
         style={{
-          width: 12,
-          height: 12,
-          borderRadius: 3,
+          ...T.caption,
+          width: 14,
+          height: 14,
+          lineHeight: 1,
+          borderRadius: 4,
           border: `1.5px solid ${task.done ? "var(--text-faint)" : priorityColor}`,
           backgroundColor: task.done ? "var(--border-subtle)" : "transparent",
           display: "flex",
@@ -497,27 +422,24 @@ function ManualTaskRow({
           justifyContent: "center",
           flexShrink: 0,
           marginTop: 1,
-          fontSize: 8,
           color: "var(--text-dim)",
         }}
       >
-        {task.done && "\u2713"}
+        {task.done && "✓"}
       </span>
       {/* Text */}
       <span
         style={{
-          fontFamily: "var(--font-ui)",
-          fontSize: 10.5,
+          ...T.bodySm,
           color: task.done ? "var(--text-faint)" : "var(--text-secondary)",
           textDecoration: task.done ? "line-through" : "none",
           flex: 1,
-          lineHeight: "15px",
           wordBreak: "break-word",
         }}
       >
         {task.text}
         {task.autoResolved && (
-          <span style={{ color: "var(--text-faint)", fontSize: 9, marginLeft: 4 }}>
+          <span style={{ ...T.caption, color: "var(--text-faint)", marginLeft: 4 }}>
             (auto-resolved)
           </span>
         )}
@@ -533,7 +455,7 @@ function ManualTaskRow({
         }}
         className="shrink-0"
       >
-        {"\u2715"}
+        {"✕"}
       </Button>
     </div>
   );
