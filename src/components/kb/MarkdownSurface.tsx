@@ -41,6 +41,7 @@ import {
   useEditorState,
 } from "../../lib/editor";
 import { Icon } from "../icons";
+import { Button, ButtonGroup } from "../Buttons";
 import { MarkdownDoc, MarkdownBody, MarkdownDocStyles } from "./MarkdownDoc";
 import { pinTargetFor, pinsForDoc, surfacePinAnchor } from "../../lib/pins";
 import { usePinsFile } from "../../lib/pinsStore";
@@ -55,8 +56,9 @@ import { FactsRow } from "./FactsRow";
 import { splitFacts } from "../../lib/facts";
 import { countByAnchor } from "../../lib/docRail";
 
+// 32px so the small button capsule (28px) fits.
 const BAR_STYLE: CSSProperties = {
-  height: 24,
+  height: 32,
   flex: "none",
   display: "flex",
   alignItems: "center",
@@ -64,7 +66,7 @@ const BAR_STYLE: CSSProperties = {
   padding: "0 8px 0 12px",
   borderBottom: "1px solid var(--border)",
   fontFamily: "var(--font-mono)",
-  fontSize: 10.5,
+  fontSize: 11,
   color: "var(--text-dim)",
   // Transparent, like every other body in this tree: the panel paints
   // --bg-panel and the full-width screens paint --bg-primary, and a surface of
@@ -72,21 +74,6 @@ const BAR_STYLE: CSSProperties = {
   background: "transparent",
   whiteSpace: "nowrap",
   overflow: "hidden",
-};
-
-const ACTION_STYLE: CSSProperties = {
-  flex: "none",
-  display: "flex",
-  alignItems: "center",
-  gap: 4,
-  background: "none",
-  border: "none",
-  padding: "0 3px",
-  fontFamily: "var(--font-mono)",
-  fontSize: 10.5,
-  lineHeight: 1,
-  color: "var(--text-dim)",
-  cursor: "pointer",
 };
 
 /** The dirty mark. One dot, `--text-muted` — functional, no new hue (the soft
@@ -275,61 +262,47 @@ export function MarkdownSurface({
           ) : null}
         </span>
 
-        {editing && (
-          <button
-            type="button"
-            onClick={save}
-            disabled={!dirty || state?.saving || conflict !== null}
-            title={
-              conflict !== null
-                ? "Resolve the change on disk first"
-                : dirty
-                  ? "Save (Ctrl+S)"
-                  : "Nothing to save"
-            }
-            style={{
-              ...ACTION_STYLE,
-              opacity: dirty && !state?.saving && conflict === null ? 1 : 0.35,
-              cursor: dirty && conflict === null ? "pointer" : "default",
-            }}
-            onMouseEnter={(e) => {
-              if (dirty && conflict === null) e.currentTarget.style.color = "var(--text-primary)";
-            }}
-            onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-dim)")}
+        <ButtonGroup className="kgroup-sm">
+          {editing && (
+            <Button
+              kind="main"
+              size="sm"
+              onClick={save}
+              disabled={!dirty || state?.saving || conflict !== null}
+              title={
+                conflict !== null
+                  ? "Resolve the change on disk first"
+                  : dirty
+                    ? "Save (Ctrl+S)"
+                    : "Nothing to save"
+              }
+            >
+              <Icon name="save" />
+              save
+            </Button>
+          )}
+          {!editing && (
+            <Button
+              kind="quiet"
+              size="sm"
+              onClick={() => setPinMode((m) => !m)}
+              pressed={pinMode}
+              title={`Pin mode: click a heading or a table row to drop a numbered pin — notes are stored in the KB (${pinTarget.sidecarPath}), never in the document.`}
+            >
+              {"\u{1F4CC}"} pin{pins.count > 0 ? ` ${pins.count}` : ""}
+            </Button>
+          )}
+          <Button
+            kind="quiet"
+            size="sm"
+            onClick={() => (editing ? endEdit(key) : beginEdit(key, content))}
+            title={editing ? "Back to the rendered view (unsaved text is kept)" : "Edit this document"}
+            pressed={editing}
           >
-            <Icon name="save" size={11} />
-            save
-          </button>
-        )}
-        {!editing && (
-          <button
-            type="button"
-            onClick={() => setPinMode((m) => !m)}
-            aria-pressed={pinMode}
-            title={`Pin mode: click a heading or a table row to drop a numbered pin — notes are stored in the KB (${pinTarget.sidecarPath}), never in the document.`}
-            style={{ ...ACTION_STYLE, color: pinMode ? "var(--text-primary)" : "var(--text-dim)" }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-primary)")}
-            onMouseLeave={(e) =>
-              (e.currentTarget.style.color = pinMode ? "var(--text-primary)" : "var(--text-dim)")
-            }
-          >
-            {"\u{1F4CC}"} pin{pins.count > 0 ? ` ${pins.count}` : ""}
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() => (editing ? endEdit(key) : beginEdit(key, content))}
-          title={editing ? "Back to the rendered view (unsaved text is kept)" : "Edit this document"}
-          aria-pressed={editing}
-          style={{ ...ACTION_STYLE, color: editing ? "var(--text-primary)" : "var(--text-dim)" }}
-          onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-primary)")}
-          onMouseLeave={(e) =>
-            (e.currentTarget.style.color = editing ? "var(--text-primary)" : "var(--text-dim)")
-          }
-        >
-          <Icon name="edit" size={11} />
-          {editing ? "done" : "edit"}
-        </button>
+            <Icon name="edit" />
+            {editing ? "done" : "edit"}
+          </Button>
+        </ButtonGroup>
       </div>
 
       {conflict !== null && (
@@ -350,21 +323,12 @@ export function MarkdownSurface({
           <span style={{ flex: 1, minWidth: 0 }}>
             you have unsaved edits to this document (kept as a draft)
           </span>
-          <button
-            type="button"
-            onClick={() => beginEdit(key, content)}
-            style={{ ...ACTION_STYLE, color: "var(--text-secondary)" }}
-          >
+          <Button kind="quiet" size="sm" onClick={() => beginEdit(key, content)}>
             resume
-          </button>
-          <button
-            type="button"
-            onClick={() => discardDraft(key)}
-            title="Throw the unsaved edits away"
-            style={ACTION_STYLE}
-          >
+          </Button>
+          <Button kind="quiet" size="sm" onClick={() => discardDraft(key)} title="Throw the unsaved edits away">
             discard
-          </button>
+          </Button>
         </div>
       )}
 
@@ -466,31 +430,27 @@ function ConflictBanner({
         borderBottom: "1px solid var(--border)",
         background: "var(--bg-active)",
         fontFamily: "var(--font-mono)",
-        fontSize: 10.5,
+        fontSize: 11,
         color: "var(--text-secondary)",
       }}
     >
       <span style={{ flex: 1, minWidth: 0 }}>this file changed on disk</span>
-      <button
-        type="button"
+      <Button
+        kind="standard"
+        size="sm"
         onClick={onKeepMine}
         title="Keep your buffer; the next save overwrites the version on disk"
-        style={{ ...ACTION_STYLE, color: "var(--text-secondary)" }}
-        onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-primary)")}
-        onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-secondary)")}
       >
         keep mine
-      </button>
-      <button
-        type="button"
+      </Button>
+      <Button
+        kind="standard"
+        size="sm"
         onClick={onTakeTheirs}
         title="Replace your buffer with the version on disk"
-        style={{ ...ACTION_STYLE, color: "var(--text-secondary)" }}
-        onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-primary)")}
-        onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-secondary)")}
       >
         take theirs
-      </button>
+      </Button>
     </div>
   );
 }

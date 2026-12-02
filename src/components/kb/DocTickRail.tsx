@@ -171,6 +171,7 @@ export function DocTickRail({
           {ticks.map((t) => (
             <li key={t.key} style={{ height: 14, display: "flex", alignItems: "center", gap: 8, lineHeight: 1 }}>
               <span style={tickStyle(t)} />
+              {/* raw-button: a heading link in a 14px tick rail; the set's smallest button is 20px */}
               <button
                 type="button"
                 onClick={() => jump(t.key)}
@@ -186,7 +187,7 @@ export function DocTickRail({
                   border: "none",
                   padding: 0,
                   fontFamily: MONO,
-                  fontSize: 10,
+                  fontSize: 11,
                   lineHeight: 1,
                   color: t.active ? "var(--text-primary)" : "var(--text-dim)",
                   cursor: "pointer",
