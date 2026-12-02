@@ -794,12 +794,12 @@ export function PageSheet({
           </p>
         )}
         {lastLine && (
-          <p style={{ ...T.caption, margin: 0, color: "var(--text-faint)" }} title={page.latestTurn ? turnTime(page.latestTurn.at) : undefined}>
+          <p style={{ ...T.caption, margin: 0, color: "var(--text-secondary)" }} title={page.latestTurn ? turnTime(page.latestTurn.at) : undefined}>
             Last: {lastLine}
           </p>
         )}
         {page.theme && (
-          <p style={{ ...T.caption, margin: 0, color: "var(--text-faint)" }}>Working on: {page.theme}</p>
+          <p style={{ ...T.caption, margin: 0, color: "var(--text-secondary)" }}>Working on: {page.theme}</p>
         )}
         {startHere}
       </div>

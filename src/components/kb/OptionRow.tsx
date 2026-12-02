@@ -118,7 +118,7 @@ export function OptionRow({
       >
         <span style={{ overflowWrap: "anywhere" }}>{label}</span>
         {recommended && (
-          <span style={{ ...T.bodySm, display: "block", fontWeight: 400, color: "var(--text-faint)", overflowWrap: "anywhere" }}>
+          <span style={{ ...T.bodySm, display: "block", fontWeight: 400, color: "var(--text-secondary)", overflowWrap: "anywhere" }}>
             Recommended.{recommended.why ? ` ${recommended.why}` : ""}
           </span>
         )}
