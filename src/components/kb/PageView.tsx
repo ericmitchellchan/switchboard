@@ -16,17 +16,18 @@
 // props alone, so a test can render it.
 //
 // DECISIONS ARE A BATCH (SWIT-77, Ky's DecisionsArtifact + decisionsStore):
-// Open questions is the answering surface — every open question and every
-// decided-but-unsent one, NUMBERED oldest first, each a card: the question,
-// `open`/`decided` at the right, `Recommended: <option> — <why>`, the
-// OptionRow list, `or type an answer…` that SAVES ON BLUR (Enter too; the
+// Decide is the answering surface — every open question and every
+// decided-but-unsent one, NUMBERED oldest first, each the question in bold over
+// one glass card per option (the recommended one carries its reason), then
+// `Type another answer` that SAVES ON BLUR (Enter too; the
 // block's own buttons keep focus on mousedown so a click never blurs the
 // box). Picking or typing SAVES to answers.json through the same
 // `answerQuestion` bridge Home uses — nothing reaches the agent yet. A
 // decided card folds to one line (`N · question → answer · not sent yet ·
-// change` — the amber word is SWIT-78's, Ky's CC-705). Under
-// the list: a preview box printing the exact wire text, the footer count,
-// and ONE `Send decisions ▸` that sends `decisionsMessage` through
+// Change` — the amber word is SWIT-78's, Ky's CC-705). Under
+// the list: the `Add anything else` box (its text rides the message as ONE
+// optional trailing `Note:` line), a preview box printing the exact wire text,
+// and ONE `Send Answer` / `Send N Answers` with a hint beside it that sends `decisionsMessage` through
 // submitToThread (the 0.10.0 live-thread seam — the host composes it, gated by
 // batchSendTarget — `thread not live` when it is not) and, on success,
 // stamps the answers sent (markThreadAnswersSent — and if Rust stamped FEWER
@@ -38,10 +39,11 @@
 // (`local` saves, `sentIds`) bridges the ≤2.5s until the poll shows the
 // files; the files win the moment they catch up.
 //
-// NEEDS YOU IS RETIRED HERE (SWIT-77, Ky's PlanPanel): an item waiting on
-// the user is a To do row, first, with its owner column in amber; requests
-// from other threads sit at the top of To do. Home keeps a Needs You block —
-// Home is the roll-up, the page is the page.
+// DO IS THE READER'S OWN ITEMS (Ky's PlanPanel): one card each — the item,
+// whose it is, and an `Open` button when its words name something that opens.
+// The app never writes an item's state, so a card has no Done; the agent marks
+// it. Requests from other threads sit at the top of What I'm doing. Home keeps
+// a Needs You block — Home is the roll-up, the page is the page.
 //
 // TYPOGRAPHY = KY'S PLAN PANEL (2026-09-09, `ky/plan/PlanPanel.tsx`; Eric:
 // "it's this weird gray, everything's monotone, and there are no real
@@ -120,6 +122,8 @@ import {
   conventionEntries,
   decisionsMessage,
   decisionsFooter,
+  getDecideNote,
+  setDecideNote,
   recommendation,
   isWaitingOnUser,
   isRetracted,
@@ -213,19 +217,17 @@ function checkboxStyle(done: boolean): CSSProperties {
   };
 }
 
-/** Ky's input (`TodoPanel`: `bg-bg border-line-soft rounded-md px-2.5
- *  py-1.5 text-[12px]`): the deepest ground, a hairline, radius 6. */
+/** The Decide boxes (Ky's `rounded-panel` input): the deepest ground, a
+ *  hairline, radius 10 like the cards above them. */
 const FIELD: CSSProperties = {
   width: "100%",
-  maxWidth: 480,
+  maxWidth: "none",
   background: "var(--bg-secondary)",
-  border: "1px solid var(--border)",
-  borderRadius: 6,
+  border: "1px solid var(--sheet-border)",
+  borderRadius: 10,
   color: "var(--text-primary)",
-  fontFamily: READING,
-  fontSize: 12,
-  lineHeight: 1.45,
-  padding: "6px 10px",
+  ...T.bodySm,
+  padding: "8px 13px",
   outline: "none",
 };
 
@@ -239,18 +241,16 @@ const OWNER_LABEL: Record<PageItem["owner"], string> = { agent: "claude", user: 
 const UNSENT_WORD = "not sent yet";
 const UNSENT_TITLE = "decided on the page; the agent hears it when you send";
 const UNSENT: CSSProperties = {
+  ...T.caption,
   flex: "none",
-  fontFamily: READING,
-  fontSize: 10,
   color: "var(--tone-amber)",
 };
 
-/** The batch's number column (Ky's `w-4` mono 10px). */
+/** The batch's number column. */
 const NUM: CSSProperties = {
+  ...T.caption,
   flex: "none",
   width: 16,
-  fontFamily: READING,
-  fontSize: 10,
   color: "var(--text-dim)",
 };
 /** Everything under a card's first line indents past the number column. */
@@ -636,6 +636,41 @@ export function PageView({ threadId, active }: { threadId: string; active: boole
     return hit ? renderAddress(hit.address, { fontSize: 11 }) : null;
   };
 
+  // What a Do card's `Open` does: the same rule an address link follows
+  // (renderAddress), as an action — null when the address opens nothing.
+  const openerFor = (key: string): ((modifier: boolean) => void) | null => {
+    const projectViewHit = projectViewOfAddress(key);
+    if (projectViewHit !== null) {
+      return (modifier) => {
+        const artifact = { kind: "view" as const, project: projectViewHit.project, viewId: projectViewHit.viewId };
+        if (projectViewHit.anchor) requestReportAnchor(viewOwnerKey(artifact), artifact.viewId, projectViewHit.anchor);
+        openArtifact(artifact, { modifier });
+      };
+    }
+    const viewHit = viewAnchorOfAddress(key);
+    if (viewHit !== null) {
+      return () => {
+        if (viewHit.anchor) requestReportAnchor(threadId, viewHit.viewId, viewHit.anchor);
+        openViewAddress(viewHit.viewId);
+      };
+    }
+    const target = linkTarget(key);
+    if (!target) return null;
+    return (modifier) => {
+      if (target.kind !== "repo-file") {
+        openArtifact(target, { modifier });
+        return;
+      }
+      void lateTarget(key)
+        .catch(() => null)
+        .then((late) => openArtifact(late ?? target, { modifier }));
+    };
+  };
+  const itemOpener = (item: PageItem) => {
+    const hit = openableAddressIn(`${item.title} ${item.note ?? ""}`, resolveCtx);
+    return hit ? openerFor(hit.address) : null;
+  };
+
   // `start here →`: the one thing the agent said to look at first, when its
   // newest turn named one.
   const startHere =
@@ -673,6 +708,7 @@ export function PageView({ threadId, active }: { threadId: string; active: boole
       onDismissQuestion={dismissQuestion}
       renderAddress={renderAddress}
       itemLink={itemLink}
+      itemOpener={itemOpener}
       batchTarget={batchTarget}
       jobs={<PageJobsBlock threadId={threadId} />}
       notesOpen={notesOpen}
@@ -705,6 +741,9 @@ export type PageSheetProps = {
   /** Draws an address as a link when it opens something, as text when not. */
   renderAddress: (address: string, opts?: { accent?: boolean; fontSize?: number; resolveAs?: string | null }) => ReactNode;
   itemLink: (item: PageItem) => ReactNode;
+  /** What a Do card's `Open` runs for this item, or null when the item's words
+   *  name nothing that opens (the card then has no button). */
+  itemOpener: (item: PageItem) => ((modifier: boolean) => void) | null;
   batchTarget: BatchSendTarget;
   /** The jobs block, drawn only while the thread has a job. */
   jobs?: ReactNode;
@@ -736,6 +775,7 @@ export function PageSheet({
   onDismissQuestion,
   renderAddress,
   itemLink,
+  itemOpener,
   batchTarget,
   jobs,
   notesOpen,
@@ -786,18 +826,20 @@ export function PageSheet({
         {startHere}
       </div>
 
-      <PageBlock title="Do" dataPageBlock="do">
+      {/* DO: what only the reader can do, one card each. The app does not
+          write an item's state, so a card has no Done: the agent marks it. */}
+      <section data-page-block="do">
+        <SectionHead title="Do" />
         {doItems.length === 0 ? (
           <Nothing />
         ) : (
-          <>
-            <ColumnHeads grid={TODO_GRID} labels={["", "Item", "Link", "Status", { label: "Owner", right: true }]} />
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {doItems.map((i) => (
-              <ItemRow key={i.id} item={i} link={itemLink(i)} />
+              <DoCard key={i.id} item={i} open={itemOpener(i)} />
             ))}
-          </>
+          </div>
         )}
-      </PageBlock>
+      </section>
 
       <DecisionsBlock
         threadId={threadId}
@@ -1015,6 +1057,34 @@ export function PageSheet({
   );
 }
 
+/** A section's title, Ky's `t-subheading`, with the cards under it. */
+function SectionHead({ title }: { title: string }) {
+  return <h2 style={{ ...T.subheading, margin: 0, marginBottom: 10, color: "var(--text-primary)" }}>{title}</h2>;
+}
+
+/** One thing only the reader can do: the item in full, whose it is (and its
+ *  state when it is not simply to do), and an `Open` button when its words name
+ *  something that opens. No Done: the agent owns an item's state. */
+function DoCard({ item, open }: { item: PageItem; open: ((modifier: boolean) => void) | null }) {
+  const state = item.state === "todo" ? null : itemPill(item).word;
+  return (
+    <div className="kcard" style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px 10px 14px", borderRadius: 10 }} title={item.note ?? undefined}>
+      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+        <span style={{ ...T.body, color: "var(--text-primary)", overflowWrap: "anywhere" }}>{item.title}</span>
+        <span style={{ ...T.caption, color: "var(--text-faint)" }}>
+          {OWNER_LABEL[item.owner]}
+          {state ? ` · ${state}` : ""}
+        </span>
+      </div>
+      {open && (
+        <Button kind="standard" size="sm" onClick={(e) => open(e.ctrlKey || e.metaKey)} title="Open it beside this thread (Ctrl+click: full width)">
+          Open
+        </Button>
+      )}
+    </div>
+  );
+}
+
 /** What a section with nothing in it says, quietly. */
 function Nothing() {
   return <p style={{ ...T.bodySm, margin: 0, padding: "8px 0", color: "var(--text-faint)" }}>Nothing yet.</p>;
@@ -1205,6 +1275,14 @@ function DecisionsBlock({
   const [picking, setPicking] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState<AnswerNote | null>(null);
+  // The reader's own words under the questions ("Add anything else"): one
+  // optional line on the message. Kept per thread while the app runs, since
+  // the page unmounts when a document is opened from it.
+  const [noteText, setNoteText] = useState(() => getDecideNote(threadId));
+  const changeNoteText = (text: string) => {
+    setNoteText(text);
+    setDecideNote(threadId, text);
+  };
   const [focusBox, setFocusBox] = useState<string | null>(null);
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -1379,9 +1457,11 @@ function DecisionsBlock({
       // arrives as one message. The batch's `convention` answers ride
       // along: App appends them to conventions.md once the write succeeded
       // (the decision is final when it goes — review fix F6).
-      await submitToThread(threadId, decisionsMessage(visible, saved), {
+      await submitToThread(threadId, decisionsMessage(visible, saved, noteText), {
         conventions: conventionEntries(visible, saved),
       });
+      // The note went with the message; it is not a draft any more.
+      changeNoteText("");
       let marked: number;
       try {
         marked = await markThreadAnswersSent(threadId, ids);
@@ -1420,77 +1500,66 @@ function DecisionsBlock({
 
   if (visible.length === 0) {
     return (
-      <PageBlock title="Decide" dataPageBlock="decisions">
+      <section data-page-block="decisions">
+        <SectionHead title="Decide" />
         <Nothing />
-      </PageBlock>
+      </section>
     );
   }
   const notLive = target.sessionId === null;
   const cannotSend = (decided === 0 && !hasDraft) || frozen || notLive;
+  // How many questions the message will carry an answer for: the saved ones
+  // plus any box still holding text (Send saves those first).
+  const picked = visible.filter((q) => answers[q.id] || pendingDraft(q)).length;
 
   return (
-    <PageBlock title="Decide" note={`${decided} of ${visible.length} decided`} dataPageBlock="decisions">
-      <div ref={rootRef} style={{ display: "flex", flexDirection: "column" }}>
+    <section data-page-block="decisions">
+      <SectionHead title="Decide" />
+      <div ref={rootRef} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         {visible.map((q, i) => {
           const chosen = answerOf(q);
           const rec = recommendation(q);
           const options = orderedOptions(q);
           const isNew = isNewSince(q.askedAt, seenAt);
           if (chosen !== null && !reopened[q.id]) {
+            // A decided question folds to one card line; `Change` reopens it.
             return (
-              // raw-button: a whole decided row that is the click target (it reopens the question), not an action button
-              <button
+              <div
                 key={q.id}
-                type="button"
-                onMouseDown={keepFocus}
-                onClick={() => {
-                  setReopened((o) => ({ ...o, [q.id]: true }));
-                  setFocusBox(q.id);
-                }}
-                title={`${chosen} — click to change`}
-                className="page-evidence-row"
-                style={{
-                  display: "flex",
-                  alignItems: "baseline",
-                  gap: 8,
-                  width: "100%",
-                  padding: "7px 0",
-                  background: "none",
-                  border: "none",
-                  borderBottom: "1px solid var(--border)",
-                  fontFamily: READING,
-                  fontSize: 12,
-                  lineHeight: 1.45,
-                  textAlign: "left",
-                  cursor: "pointer",
-                  color: "var(--text-secondary)",
-                }}
+                className="kcard"
+                title={chosen}
+                style={{ display: "flex", alignItems: "baseline", gap: 8, padding: "6px 8px 6px 13px", borderRadius: 10, ...T.bodySm }}
               >
                 <span style={NUM}>{i + 1}</span>
                 <span style={{ color: "var(--text-secondary)", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {q.text}
                 </span>
-                <span style={{ color: "var(--text-primary)", flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                <span style={{ color: "var(--text-primary)", fontWeight: 600, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   → {chosen}
                 </span>
                 <span style={UNSENT} title={UNSENT_TITLE}>{UNSENT_WORD}</span>
-                <span style={{ flex: "none", fontFamily: READING, fontSize: 10, color: "var(--text-faint)" }}>change</span>
-              </button>
+                <Button
+                  kind="quiet"
+                  size="sm"
+                  onMouseDown={keepFocus}
+                  onClick={() => {
+                    setReopened((o) => ({ ...o, [q.id]: true }));
+                    setFocusBox(q.id);
+                  }}
+                  title={`Change your answer to: ${q.text}`}
+                >
+                  Change
+                </Button>
+              </div>
             );
           }
           return (
-            <div
-              key={q.id}
-              style={{ display: "flex", flexDirection: "column", gap: 6, padding: "10px 0", borderBottom: "1px solid var(--border)" }}
-            >
+            <div key={q.id} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
                 <span style={NUM}>{i + 1}</span>
-                <span style={{ flex: 1, minWidth: 0, fontSize: 12.5, color: "var(--text-primary)", lineHeight: 1.45 }}>
+                <span style={{ ...T.body, fontWeight: 600, flex: 1, minWidth: 0, color: "var(--text-primary)", overflowWrap: "anywhere" }}>
                   {q.text}
                   {isNew && <span style={{ ...NEW_DOT, marginLeft: 6, verticalAlign: "middle" }} title="New since you last looked" />}
-                </span>
-                <span style={{ flex: "none", fontFamily: READING, fontSize: 10, color: chosen ? "var(--text-primary)" : "var(--text-faint)" }}>
-                  {chosen ? "decided" : "open"}
                 </span>
                 {chosen && <span style={UNSENT} title={UNSENT_TITLE}>{UNSENT_WORD}</span>}
                 {/* SWIT-105: only an OPEN question is dismissed — a decided
@@ -1510,12 +1579,6 @@ function DecisionsBlock({
                   </Button>
                 )}
               </div>
-              {rec && (
-                <div style={{ marginLeft: CARD_INDENT, fontSize: 12, color: "var(--text-secondary)" }}>
-                  <span style={{ color: "var(--text-primary)" }}>Recommended: {rec.option}</span>
-                  {rec.why && <> — {rec.why}</>}
-                </div>
-              )}
               {options.length > 0 && (
                 <div
                   role="listbox"
@@ -1524,9 +1587,7 @@ function DecisionsBlock({
                     marginLeft: CARD_INDENT,
                     display: "flex",
                     flexDirection: "column",
-                    borderTop: "1px solid var(--border)",
-                    borderBottom: "1px solid var(--border)",
-                    padding: "4px 0",
+                    gap: 6,
                   }}
                   onKeyDown={(e) => {
                     // ↑/↓ walk the rows — the kit's keyboard-selectable list.
@@ -1543,7 +1604,10 @@ function DecisionsBlock({
                     <OptionRow
                       key={o}
                       label={o}
+                      card
                       isDefault={o === q.defaultOption}
+                      // The agent's recommendation carries its reason.
+                      recommended={rec !== null && o === rec.option ? { why: rec.why } : undefined}
                       disabled={frozen}
                       chosen={chosen === o || (busy === q.id && picking === o)}
                       keepFocus
@@ -1553,8 +1617,8 @@ function DecisionsBlock({
                 </div>
               )}
               {chosen !== null && !options.includes(chosen) && (
-                <div style={{ marginLeft: CARD_INDENT, fontSize: 12 }}>
-                  <span style={{ fontFamily: READING, fontSize: 10, color: "var(--text-faint)" }}>you: </span>
+                <div style={{ ...T.bodySm, marginLeft: CARD_INDENT }}>
+                  <span style={{ ...T.caption, color: "var(--text-faint)" }}>you: </span>
                   {chosen}
                 </div>
               )}
@@ -1572,7 +1636,7 @@ function DecisionsBlock({
                   e.stopPropagation();
                 }}
                 onBlur={(e) => leaveBox(q, e)}
-                placeholder={chosen ? "or change your answer…" : options.length ? "or type an answer…" : "type your answer…"}
+                placeholder={chosen ? "Change your answer" : options.length ? "Type another answer" : "Type your answer"}
                 aria-label={`Your answer to: ${q.text}`}
                 style={{ ...FIELD, marginLeft: CARD_INDENT, width: `calc(100% - ${CARD_INDENT}px)` }}
               />
@@ -1580,30 +1644,28 @@ function DecisionsBlock({
           );
         })}
 
-        <div
-          style={{
-            marginTop: 12,
-            padding: "10px 12px",
-            background: "var(--bg-secondary)",
-            border: "1px solid var(--border)",
-            borderRadius: 6,
-          }}
-        >
-          <div style={{ fontFamily: READING, fontSize: 9.5, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--text-faint)", marginBottom: 4 }}>
-            what the agent gets — one message, when you send
-          </div>
+        {/* The reader's own words: one optional line on the same message. */}
+        <textarea
+          value={noteText}
+          onChange={(e) => changeNoteText(e.target.value)}
+          onKeyDown={(e) => e.stopPropagation()}
+          disabled={sending}
+          placeholder="Add anything else. It goes in the same message."
+          aria-label="Add a note to the message"
+          style={{ ...FIELD, minHeight: 60, resize: "vertical" }}
+        />
+
+        <div className="kcard" style={{ padding: "9px 13px", borderRadius: 10 }}>
+          <div style={{ ...T.kicker, color: "var(--text-faint)", marginBottom: 4 }}>what the agent gets: one message, when you send</div>
           {/* mono: the exact text the agent receives */}
-          <div style={{ fontFamily: MONO, fontSize: 11, lineHeight: 1.6, color: "var(--text-secondary)", whiteSpace: "pre-wrap" }}>
-            {decisionsMessage(visible, answers)}
+          <div style={{ ...T.mono, color: "var(--text-secondary)", whiteSpace: "pre-wrap" }}>
+            {decisionsMessage(visible, answers, noteText)}
           </div>
         </div>
 
-        <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 10, fontFamily: READING, fontSize: 10.5, color: "var(--text-faint)" }}>
-          <span>{decisionsFooter(decided, visible.length)}</span>
-          {note?.kind === "error" && <span style={{ color: "var(--text-muted)" }}>{note.text}</span>}
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 12px", ...T.bodySm, color: "var(--text-faint)" }}>
           <Button
             kind="main"
-            className="ml-auto"
             data-send=""
             disabled={cannotSend}
             onMouseDown={keepFocus}
@@ -1616,11 +1678,13 @@ function DecisionsBlock({
                   : "send every decision to the thread as one message"
             }
           >
-            {sending ? "Sending…" : notLive ? BATCH_NOT_LIVE : "Send decisions ▸"}
+            {sending ? "Sending…" : notLive ? BATCH_NOT_LIVE : picked > 1 ? `Send ${picked} Answers` : "Send Answer"}
           </Button>
+          <span>{picked === 0 ? "Pick an option to send." : decisionsFooter(picked, visible.length)}</span>
+          {note?.kind === "error" && <span style={{ color: "var(--text-muted)" }}>{note.text}</span>}
         </div>
       </div>
-    </PageBlock>
+    </section>
   );
 }
 

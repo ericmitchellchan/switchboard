@@ -6,7 +6,7 @@ import type { ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PageSheet, pageTitleFor } from "./PageView";
-import { EMPTY_PAGE, mergePage } from "../../lib/pageStore";
+import { EMPTY_PAGE, mergePage, setDecideNote } from "../../lib/pageStore";
 import type { PageFile } from "../../lib/pageStore";
 import { groupEvidence } from "../../lib/evidenceModel";
 import type { Thread } from "../../types";
@@ -96,6 +96,7 @@ const sheet = (file: Partial<PageFile>, over: Partial<ComponentProps<typeof Page
       onDismissQuestion: async () => {},
       renderAddress: (address) => createElement("span", null, address),
       itemLink: () => null,
+      itemOpener: () => null,
       batchTarget: { sessionId: "s1", reason: null },
       notesOpen: false,
       onToggleNotes: () => {},
@@ -155,6 +156,61 @@ describe("the page in Ky's shape", () => {
     expect(at(html, /<h2[^>]*>Decide<\/h2>/)).toBeLessThan(at(html, "How should growth be filled in?"));
     expect(html).toContain("Build a slow daily refresh");
     expect(html).toContain('data-page-block="decisions"');
+  });
+
+  it("draws a Do item as a card: its words, whose it is, and an Open button only when it names something to open", () => {
+    const plain = sheet(FULL);
+    expect(plain).toMatch(/class="kcard"[^>]*><div[^>]*><span[^>]*>DO-ITEM give Charlotte edit access<\/span><span[^>]*>you<\/span>/);
+    expect(plain).not.toContain(">Open<");
+    const linked = sheet(FULL, { itemOpener: () => () => {} });
+    expect(linked).toContain(">Open<");
+    expect(count(linked, ">Open<")).toBe(1);
+  });
+
+  it("gives a Do card no Done button: the app does not write an item's state", () => {
+    const html = sheet(FULL, { itemOpener: () => () => {} });
+    expect(html).not.toMatch(/>Done</);
+    const doSection = html.slice(at(html, /<h2[^>]*>Do<\/h2>/), at(html, /<h2[^>]*>Decide<\/h2>/));
+    expect(doSection).not.toContain("Done");
+  });
+
+  it("draws Decide in Ky's card shape: cards for the options, the recommended one with its reason, another answer, a note box and Send", () => {
+    const html = sheet(FULL);
+    expect(count(html, 'role="option"')).toBe(2);
+    // the recommended option carries its reason; the other does not
+    expect(count(html, "Recommended.")).toBe(1);
+    expect(html).toContain("Recommended. covers all 151 in two weeks");
+    expect(at(html, "Build a slow daily refresh")).toBeLessThan(at(html, "Recommended."));
+    expect(at(html, "Recommended.")).toBeLessThan(at(html, "No build"));
+    expect(html).toContain('placeholder="Type another answer"');
+    expect(html).toContain('placeholder="Add anything else. It goes in the same message."');
+    expect(html).toContain("kbtn kbtn-main");
+    expect(html).toContain("Send Answer");
+    expect(html).toContain("Pick an option to send.");
+    // the batch's own controls stay
+    expect(html).toContain("data-dismiss=");
+    expect(html).toContain("what the agent gets");
+  });
+
+  it("sends the decisions message unchanged without a note, and with one trailing Note line when the reader wrote one", () => {
+    const wire = (html: string) => {
+      const start = html.indexOf("Decisions:");
+      expect(start).toBeGreaterThanOrEqual(0);
+      return html.slice(start, html.indexOf("</div>", start)).replace(/&#x27;/g, "'");
+    };
+    setDecideNote("t1", "");
+    const plain = wire(sheet(FULL));
+    expect(plain).toBe("Decisions:\n1. How should growth be filled in?\n   → still open");
+    expect(sheet(FULL)).not.toContain("Note:");
+
+    setDecideNote("t1", "Hold the email.");
+    try {
+      const html = sheet(FULL);
+      expect(wire(html)).toBe(`${plain}\n\nNote: Hold the email.`);
+      expect(html).toContain("Hold the email.</textarea>");
+    } finally {
+      setDecideNote("t1", "");
+    }
   });
 
   it("keeps Notes and History closed by default: the brief, findings, history and the agent's work are not drawn", () => {

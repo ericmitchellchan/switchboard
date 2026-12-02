@@ -19,11 +19,13 @@
 // where it is (mousedown preventDefault) — the page's batch saves a typed
 // answer on blur, and a chip click must not blur the box under it. The row
 // still lights on hover; only the focus bar needs the keyboard then.
+//
+// `card` draws the same option as the page's Decide card (Ky's): a glass card,
+// the chosen one ringed in the accent, the recommended one carrying its reason.
 
 import { useState } from "react";
 import type { CSSProperties } from "react";
-
-const UI = "var(--font-ui)";
+import { T } from "../../lib/typeScale";
 
 /** kit: list row (content-body variant, `5px 8px`). */
 const OPTION_ROW: CSSProperties = {
@@ -36,9 +38,7 @@ const OPTION_ROW: CSSProperties = {
   border: "none",
   boxShadow: "none",
   color: "var(--text-primary)",
-  fontFamily: UI,
-  fontSize: 11, // the kit type ramp's body/option size (components.md, SWIT-54)
-  lineHeight: 1.5,
+  ...T.caption,
   textAlign: "left",
   cursor: "pointer",
   outline: "none",
@@ -51,12 +51,29 @@ const GLYPH: CSSProperties = {
   color: "var(--text-dim)",
 };
 
+/** The page's Decide card (Ky's option): a glass card per option, the chosen
+ *  one ringed in the accent, the recommended one carrying its reason. */
+const CARD_ROW: CSSProperties = {
+  display: "block",
+  width: "100%",
+  padding: "10px 13px",
+  borderRadius: 10,
+  border: "1px solid var(--sheet-border)",
+  background: "var(--glass-bg)",
+  color: "var(--text-secondary)",
+  ...T.body,
+  textAlign: "left",
+  cursor: "pointer",
+};
+
 export function OptionRow({
   label,
   isDefault,
   disabled,
   chosen = false,
   keepFocus = false,
+  card = false,
+  recommended,
   onPick,
 }: {
   label: string;
@@ -67,11 +84,47 @@ export function OptionRow({
   chosen?: boolean;
   /** A click must not move focus (the host saves a text box on blur). */
   keepFocus?: boolean;
+  /** Draw the option as a glass card (the page's Decide), not a list row. */
+  card?: boolean;
+  /** Card only: this is the agent's recommendation. `why` is its reason, or
+   *  null when it gave none. Absent = not the recommended one. */
+  recommended?: { why: string | null };
   onPick: () => void;
 }) {
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
   const lit = hover || focus || chosen;
+  if (card) {
+    return (
+      // raw-button: a listbox option card that spans the question, not an action button
+      <button
+        type="button"
+        role="option"
+        aria-selected={chosen}
+        data-kit-row=""
+        disabled={disabled}
+        onClick={onPick}
+        onMouseDown={keepFocus ? (e) => e.preventDefault() : undefined}
+        onMouseEnter={() => setHover(true)}
+        onMouseLeave={() => setHover(false)}
+        style={{
+          ...CARD_ROW,
+          background: hover && !chosen ? "var(--glass-bg-hover)" : "var(--glass-bg)",
+          ...(chosen
+            ? { borderColor: "var(--acc)", boxShadow: "inset 0 0 0 1px var(--acc)", fontWeight: 600, color: "var(--text-primary)" }
+            : null),
+          opacity: disabled && !chosen ? 0.5 : 1,
+        }}
+      >
+        <span style={{ overflowWrap: "anywhere" }}>{label}</span>
+        {recommended && (
+          <span style={{ ...T.bodySm, display: "block", fontWeight: 400, color: "var(--text-faint)", overflowWrap: "anywhere" }}>
+            Recommended.{recommended.why ? ` ${recommended.why}` : ""}
+          </span>
+        )}
+      </button>
+    );
+  }
   return (
     // raw-button: a listbox option row that spans the question card, not an action button
     <button
@@ -104,7 +157,7 @@ export function OptionRow({
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>{label}</span>
       {isDefault && (
-        <span style={{ flex: "none", fontSize: 11, color: "var(--text-dim)" }}>default</span>
+        <span style={{ ...T.caption, flex: "none", color: "var(--text-dim)" }}>default</span>
       )}
     </button>
   );
