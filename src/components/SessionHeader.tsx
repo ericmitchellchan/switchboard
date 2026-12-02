@@ -7,12 +7,27 @@ import { getActiveTabSession, openInPanel } from "../lib/panelStore";
 import { getThreadActions, unpreparedThreadReason, useThreadsView } from "../lib/threadStore";
 import { navigate, getNavState } from "../lib/route";
 import { log } from "../lib/logger";
+import type { LaneRef } from "../lib/lanes";
 import { Icon } from "./icons";
 import { Button, IconButton } from "./Buttons";
+import { BackButton } from "./BackButton";
+import { SessionName } from "./TabBar";
+import { ThreadHeaderMenu } from "./ThreadHeaderMenu";
+import { ThreadHeaderView, type ThreadHeaderPanel } from "./ThreadHeaderView";
 
 interface SessionHeaderProps {
   session: Session;
+  /** A split pane's header: the dense one-line bar, unchanged. Without it the
+   *  header is the thread header (ThreadHeaderView). */
   compact?: boolean;
+  /** The thread's lane, for the header's lane chip. */
+  lane?: LaneRef | null;
+  /** Double-click on the name — App's one-name rename path. */
+  onRename?: (id: string, newName: string) => void;
+  /** Float the terminal (Ctrl+Shift+O): the `…` menu's item. */
+  onFloat?: () => void;
+  /** The panel's show/hide chevron. */
+  panel?: ThreadHeaderPanel;
 }
 
 /** THE OFFER (increment F, Decision 1) — "detection offers, never hijacks".
@@ -205,9 +220,41 @@ function PrepChip({ sessionId }: { sessionId: string; compact: boolean }) {
   );
 }
 
-export const SessionHeader = memo(function SessionHeader({ session, compact }: SessionHeaderProps) {
+export const SessionHeader = memo(function SessionHeader({
+  session,
+  compact,
+  lane = null,
+  onRename,
+  onFloat,
+  panel,
+}: SessionHeaderProps) {
   const cfg = STATUS_CONFIGS[session.status] || STATUS_CONFIGS.running;
   const repoColor = session.repoColor || "var(--accent-purple)";
+
+  if (!compact) {
+    return (
+      <ThreadHeaderView
+        back={<BackButton />}
+        dotColor={cfg.color}
+        pulse={cfg.pulse}
+        statusLabel={cfg.label.charAt(0) + cfg.label.slice(1).toLowerCase()}
+        name={<SessionName session={session} onRename={onRename} large />}
+        lane={lane}
+        onOpenLane={(l) => navigate({ screen: "lane", project: l.project, lane: l.name })}
+        // Increment F: the dev-server offer renders only when this session
+        // announced a URL; the prep chip only when its THREAD launched
+        // without page tools. Each costs nothing on every other shell.
+        chips={
+          <>
+            <DevServerOffer session={session} compact={false} />
+            <PrepChip sessionId={session.id} compact={false} />
+          </>
+        }
+        menu={<ThreadHeaderMenu repo={session.repo} workingDir={session.working_dir} onFloat={onFloat} />}
+        panel={panel}
+      />
+    );
+  }
 
   return (
     <div
@@ -290,18 +337,6 @@ export const SessionHeader = memo(function SessionHeader({ session, compact }: S
             page tools, so it costs nothing on every other shell. */}
         <PrepChip sessionId={session.id} compact={compact === true} />
       </div>
-      {!compact && (
-        <div
-          style={{
-            // mono: the session's working directory, a path
-            fontFamily: "var(--font-mono)",
-            fontSize: 9.5,
-            color: "var(--text-dim)",
-          }}
-        >
-          {session.working_dir}
-        </div>
-      )}
     </div>
   );
 }, (prev, next) => {
@@ -311,6 +346,14 @@ export const SessionHeader = memo(function SessionHeader({ session, compact }: S
     prev.session.repo === next.session.repo &&
     prev.session.working_dir === next.session.working_dir &&
     prev.session.repoColor === next.session.repoColor &&
-    prev.compact === next.compact
+    prev.compact === next.compact &&
+    prev.lane?.project === next.lane?.project &&
+    prev.lane?.name === next.lane?.name &&
+    prev.onRename === next.onRename &&
+    prev.onFloat === next.onFloat &&
+    prev.panel?.open === next.panel?.open &&
+    prev.panel?.side === next.panel?.side &&
+    prev.panel?.toggles === next.panel?.toggles &&
+    prev.panel?.onToggle === next.panel?.onToggle
   );
 });

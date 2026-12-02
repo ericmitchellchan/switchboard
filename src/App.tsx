@@ -5,6 +5,7 @@ import type { AgentStatus, Artifact, LaneRecord, RepoConfig, ScreenId, Session, 
 import { TopBar } from "./components/TabBar";
 import { Home } from "./components/Home";
 import { SessionHeader, DevServerOffer } from "./components/SessionHeader";
+import type { ThreadHeaderPanel } from "./components/ThreadHeaderView";
 import { TerminalPane, cleanupSessionListeners } from "./components/TerminalPane";
 import { StatusBar } from "./components/StatusBar";
 import { ToastStack } from "./components/Toast";
@@ -102,7 +103,6 @@ import {
   initPanelStore,
   initPanelSides,
   usePanelSide,
-  togglePanelSide,
   setPanelThreadResolver,
   notePanelThreadBinding,
   ensurePageTab,
@@ -2600,8 +2600,8 @@ export default function App() {
     if (getNavState().route.screen !== "terminal") navigate({ screen: "terminal" });
   }, []);
 
-  // The TAB BAR's panel button (right end of the bar, the wordmark's
-  // counterpart). It is NOT a plain alias for the chord: a toggle on a tab
+  // The THREAD HEADER's panel chevron (the capsule at the header's right end).
+  // It is NOT a plain alias for the chord: a toggle on a tab
   // that has never opened anything would do nothing at all, and a button that
   // visibly does nothing is the dead affordance we have now fixed twice. So:
   //
@@ -3777,6 +3777,22 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // THE THREAD HEADER's panel chevron. Per-TAB, like everything else about
+  // the panel: activeSessionId, not the focused pane. `""` from
+  // panelIdentityFor means "no panel open".
+  const threadHeaderPanel: ThreadHeaderPanel | undefined = activeSessionId
+    ? {
+        open: activePanelIdentity !== "",
+        side: panelSide,
+        toggles: panelToggleAvailable,
+        onToggle: handlePanelButton,
+      }
+    : undefined;
+  const threadHeaderLane = (sessionId: string): LaneRef | null => {
+    const t = findThreadBySessionId(sessionId);
+    return t ? threadLane(t) : null;
+  };
+
   return (
     <div
       style={{
@@ -3836,16 +3852,6 @@ export default function App() {
         sideMenuVisible={sideMenuVisible}
         onToggleSideMenu={toggleSideMenu}
         onRename={handleRenameTab}
-        // ⇄ acts on the TAB's panel (per-TAB state, SWIT-33), rendered only
-        // while that panel is open.
-        onTogglePanelSide={activeSessionId ? () => togglePanelSide(activeSessionId) : undefined}
-        panelSide={panelSide}
-        onFloat={effectiveActiveSessionId ? handleTogglePip : undefined}
-        // Per-TAB, like everything else about the panel: activeSessionId, not
-        // the focused pane. `""` from panelIdentityFor means "no panel open".
-        onPanelButton={activeSessionId ? handlePanelButton : undefined}
-        panelOpen={activePanelIdentity !== ""}
-        panelToggleAvailable={panelToggleAvailable}
         // SWIT-64: quick-add defaults to the ACTIVE thread's project (its
         // working dir matched against the registry); the tag cycles the
         // registry's live project keys.
@@ -3917,21 +3923,38 @@ export default function App() {
         <div className="ksheet" style={{ flex: 1, minWidth: 0, display: "flex" }}>
         {paneLayout.root ? (
           paneLayout.isSplit ? (
-            <PaneContainer
-              root={paneLayout.root}
-              sessions={sessions}
-              focusedPaneId={paneLayout.focusedPaneId}
-              searchOpen={searchOpen}
-              onCloseSearch={() => setSearchOpen(false)}
-              onFocusPane={paneLayout.focusPane}
-              onResize={paneLayout.resize}
-              onExited={handleSessionExited}
-              onStatusChange={handleStatusChange}
-              onAutoTask={handleAutoTask}
-              onResolveTask={resolveByFingerprint}
-              onRestart={handleRestartSession}
-              isSplit
-            />
+            // A split keeps each pane's compact header and puts the thread
+            // header (the focused pane's session) above the panes, so the
+            // panel chevron and the `…` menu are still one click away.
+            <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+              {(() => {
+                const focused = sessions.find((s) => s.id === effectiveActiveSessionId);
+                return focused ? (
+                  <SessionHeader
+                    session={focused}
+                    lane={threadHeaderLane(focused.id)}
+                    onRename={handleRenameTab}
+                    onFloat={handleTogglePip}
+                    panel={threadHeaderPanel}
+                  />
+                ) : null;
+              })()}
+              <PaneContainer
+                root={paneLayout.root}
+                sessions={sessions}
+                focusedPaneId={paneLayout.focusedPaneId}
+                searchOpen={searchOpen}
+                onCloseSearch={() => setSearchOpen(false)}
+                onFocusPane={paneLayout.focusPane}
+                onResize={paneLayout.resize}
+                onExited={handleSessionExited}
+                onStatusChange={handleStatusChange}
+                onAutoTask={handleAutoTask}
+                onResolveTask={resolveByFingerprint}
+                onRestart={handleRestartSession}
+                isSplit
+              />
+            </div>
           ) : (
             // Single pane — render ALL TAB sessions, toggle visibility via CSS.
             // Keeps xterm instances mounted in the DOM so tab switches don't
@@ -3954,7 +3977,13 @@ export default function App() {
                       minWidth: 0,
                     }}
                   >
-                    <SessionHeader session={s} />
+                    <SessionHeader
+                      session={s}
+                      lane={threadHeaderLane(s.id)}
+                      onRename={handleRenameTab}
+                      onFloat={handleTogglePip}
+                      panel={threadHeaderPanel}
+                    />
                     <TerminalPane
                       session={s}
                       visible={isActive}
