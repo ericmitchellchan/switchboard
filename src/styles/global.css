@@ -1,3 +1,9 @@
+/* The layer order is fixed here, first, because this is the first stylesheet
+   both entries import: every later file (Tailwind in surfaces.css, the button
+   set in buttons.css) then lands in the order a layout utility needs to beat a
+   component, and a component to beat the reset. */
+@layer theme, base, components, utilities;
+
 @font-face {
   font-family: 'JetBrains Mono';
   font-style: normal;
@@ -71,7 +77,7 @@
   /* THE KY PALETTE (SWIT-72, 2026-09-02). Values re-pointed onto Ky's current
      theme (ky-desktop global.css, the newer block: bg #0a0a0a · pane #141414 ·
      raised #1a1a1a · hover #242424 · line #2e2e2e / #1e1e1e · txt #ededed /
-     #b4b4b4 / #888888 · accent #7dd3a8). Our ramp has more steps than Ky's, so
+     #b4b4b4 / #888888; Ky's accent has since moved to blue, see --accent). Our ramp has more steps than Ky's, so
      the in-between values (#0f0f0f, #6e6e6e, #565656, #3a3a3a) are warm-grey
      interpolations that keep the ramp monotonic. NAMES are unchanged — every
      component references the name, and tokens are the one source of truth. */
@@ -98,10 +104,33 @@
   --text-muted: #888888;
   --text-dim: #6e6e6e;
   --text-faint: #565656;
-  /* Ky's accent family — the green is THE accent; the tones are the calm
-     four-hue set every coloured thing draws from. */
-  --accent: #7dd3a8;
-  --accent-dim: #3a6450;
+  /* THE ACCENT IS BLUE (Ky's, dark values). It fills ONE shape per view, the
+     main button, and marks what is live and selected. Green is no longer the
+     accent: it is for meanings (up, done, running, healthy), and those read
+     --accent-green or --up, never --accent. --accent is the older name every
+     existing screen reads; --acc is the button set's. Both hold the same
+     colour. The tones below are the calm four-hue set every coloured thing
+     draws from. */
+  --accent: #0a84ff;
+  --accent-dim: #1f4a7a;
+  --acc: #0a84ff;
+  --on-acc: #ffffff;
+  /* GLASS is the layer of controls above content: buttons, the capsule that
+     groups them, popovers, the tab row. Cards, lists, text and the terminal
+     stay flat. The window itself stays opaque. These are the material under
+     every control; the sheet tokens are the translucent surfaces that carry
+     them. Components: src/components/Buttons.tsx, styles: buttons.css. */
+  --glass-bg: rgba(255, 255, 255, 0.07);
+  --glass-bg-hover: rgba(255, 255, 255, 0.14);
+  --glass-bg-on: rgba(255, 255, 255, 0.2);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-border-on: rgba(255, 255, 255, 0.3);
+  --glass-hi: rgba(255, 255, 255, 0.14);
+  --glass-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  --glass-pop-bg: rgba(30, 30, 34, 0.72);
+  --sheet: rgba(24, 24, 26, 0.6);
+  --sheet-border: rgba(255, 255, 255, 0.09);
+  --sheet-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
   --tone-blue: #7ab8e8;
   --tone-violet: #a99cf0;
   --tone-rose: #e88a8a;
@@ -174,10 +203,18 @@
   to { transform: translateX(0); opacity: 1; }
 }
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+/* The universal reset lives in @layer base. Unlayered, its `margin: 0;
+   padding: 0` would beat every layered rule (an unlayered declaration wins over
+   a layered one), cancelling the padding and margins of the button set's
+   components and of every Tailwind spacing utility on the project pages.
+   Layered, it still zeroes an element nothing else styles, and anything in
+   components or utilities overrides it. */
+@layer base {
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
 }
 
 html, body, #root {

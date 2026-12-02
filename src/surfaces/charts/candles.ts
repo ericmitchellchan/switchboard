@@ -80,7 +80,7 @@ export const LEVEL_COLORS: Readonly<Record<string, string>> = {
   up: "#6fc492",
   dn: "#e88a8a",
   liq: "#7ab8e8",
-  accent: "#7dd3a8",
+  accent: "#0a84ff",
   /** SWIT-75: a view's `levels` — --text-secondary (#b4b4b4), the tone the
    *  zero rule / region labels use: a level is CONTEXT, never a series. */
   neutral: "#b4b4b4",

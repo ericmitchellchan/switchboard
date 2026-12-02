@@ -9,7 +9,8 @@ export interface StatusConfig {
 
 // Hex, not var(--…), on purpose: these colors also reach non-CSS consumers
 // (canvas-adjacent paths). Values mirror the SWIT-72 Ky tones in global.css —
-// running = --tone-blue, waiting = --tone-amber, done = --accent, error =
+// running = --tone-blue, waiting = --tone-amber, done = --accent-green (a
+// meaning, so it stays green now that --accent is blue), error =
 // --tone-rose, idle/exited = --text-faint/--text-dim. Change one, change both.
 export const STATUS_CONFIGS: Record<AgentStatus, StatusConfig> = {
   idle: { color: "#565656", pulse: false, icon: "○", label: "IDLE" },

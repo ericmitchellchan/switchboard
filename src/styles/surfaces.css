@@ -43,7 +43,7 @@
   --color-up: #6fc492;
   --color-dn: #e88a8a;
   --color-liq: #7ab8e8;
-  --color-accent: #7dd3a8;
+  --color-accent: #0a84ff;    /* --accent: the blue; green is --color-up */
 }
 
 /* The scope every surface mounts under (SurfaceHost). Copied code that reads
@@ -60,7 +60,7 @@
   --up: #6fc492;
   --dn: #e88a8a;
   --liq: #7ab8e8;
-  --accent: #7dd3a8;
+  --accent: #0a84ff;
   /* THE SERIES PALETTE (SWIT-70, retoned SWIT-72): the eight tones a line
    * chart's series draw in — Ky's blue/violet/amber first, the rest sit in
    * the same pastel saturation and lightness family. `--up`/`--dn` stay reserved for their meanings and are

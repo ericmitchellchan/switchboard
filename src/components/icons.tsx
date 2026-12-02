@@ -69,7 +69,10 @@ export type IconName =
   // corners = come back. Same family as `open` (arrows mean "go"), distinct
   // because these never leave the panel.
   | "maximize"
-  | "restore";
+  | "restore"
+  // The button set's refresh button (Buttons.tsx), copied from Ky's set: an
+  // open circle with an arrowhead at the top right.
+  | "refresh";
 
 /** Default box for a content icon (folder / file / localhost / panel). Rows
  *  reserve exactly this much, so the icon column is identical at every depth
@@ -103,6 +106,7 @@ const STROKE: Record<IconName, number> = {
   surface: 1.3,
   maximize: 1.4,
   restore: 1.4,
+  refresh: 2,
 };
 
 // Every path below is centred on (8, 8) in the 16x16 box:
@@ -267,6 +271,12 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M6.7 6.6v4.4M9.3 6.6v4.4" />
     </>
   ),
+  // Refresh: Ky's own path, a 16x16 grid like this module's.
+  refresh: (
+    <>
+      <path d="M13 8a5 5 0 1 1-1.5-3.6M13 3v2.5h-2.5" />
+    </>
+  ),
 };
 
 /** Draw an icon. `display:block` + `flex:none` by construction: these live in
@@ -276,14 +286,19 @@ export function Icon({
   name,
   size = ICON_SIZE,
   style,
+  className,
 }: {
   name: IconName;
   size?: number;
   /** Colour (and nothing else, normally) — the paths are `currentColor`. */
   style?: CSSProperties;
+  /** Layout only, appended after the `kicon kicon-<name>` classes the button
+   *  set's stylesheet targets (a button sizes and turns its icon through them). */
+  className?: string;
 }) {
   return (
     <svg
+      className={`kicon kicon-${name}${className ? ` ${className}` : ""}`}
       width={size}
       height={size}
       viewBox="0 0 16 16"

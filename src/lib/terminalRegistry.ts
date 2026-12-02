@@ -95,9 +95,9 @@ import {
 const THEME = {
   background: "#0f0f0f",
   foreground: "#ededed",
-  cursor: "#7dd3a8",
+  cursor: "#0a84ff",
   cursorAccent: "#0f0f0f",
-  selectionBackground: "rgba(125, 211, 168, 0.3)",
+  selectionBackground: "rgba(10, 132, 255, 0.3)",
   selectionForeground: "#ededed",
   black: "#1a1a1a",
   red: "#EF4444",
