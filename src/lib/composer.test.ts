@@ -26,6 +26,7 @@ import {
   getSendHistory,
   recordSend,
   clearComposerState,
+  onComposerSend,
   __resetComposerStoreForTests,
 } from "./composer";
 import {
@@ -480,6 +481,35 @@ describe("per-session composer state", () => {
     expect(getComposerDraft("s2")).toBe("");
     expect(getSendHistory("s1")).toEqual(["sent one"]);
     expect(getSendHistory("s2")).toEqual([]);
+  });
+
+  it("onComposerSend hears each recorded send until it unsubscribes; a throwing listener never breaks the send", () => {
+    const heard: string[] = [];
+    const off = onComposerSend((id, text, n) => heard.push(`${id}:${text}:${n}`));
+    const off2 = onComposerSend(() => {
+      throw new Error("listener bug");
+    });
+    recordSend("s1", "first message here");
+    expect(heard).toEqual(["s1:first message here:1"]);
+    expect(getSendHistory("s1")).toEqual(["first message here"]);
+    off();
+    off2();
+    recordSend("s1", "after");
+    expect(heard).toHaveLength(1);
+  });
+
+  it("counts a session's sends without collapsing repeats, and per session", () => {
+    const ordinals: number[] = [];
+    const off = onComposerSend((id, _text, n) => {
+      if (id === "s1") ordinals.push(n);
+    });
+    recordSend("s1", "same line");
+    recordSend("s1", "same line"); // the history collapses this; the count does not
+    recordSend("s2", "another session");
+    recordSend("s1", "third");
+    off();
+    expect(ordinals).toEqual([1, 2, 3]);
+    expect(getSendHistory("s1")).toEqual(["same line", "third"]);
   });
 
   it("clearComposerState drops everything for one session only", () => {

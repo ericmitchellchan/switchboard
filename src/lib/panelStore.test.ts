@@ -76,7 +76,9 @@ import {
   shellVisibleWidthFor,
   MIN_TERMINAL_WIDTH,
   OVERLAY_BREAKPOINT,
-  DIVIDER_WIDTH,
+  PANEL_FOOTPRINT,
+  PANEL_SEAM,
+  SHEET_BORDER,
   // A3 open path: routing decision + toggle memory + active-tab bridge
   decideOpen,
   applyOpenDecision,
@@ -538,6 +540,10 @@ describe("ensurePageTab (the ✦ page)", () => {
     setPanelThreadResolver((s) => (s === "sess-1" ? "th-9" : null));
     ensurePageTab("sess-1");
     expect(panelStateFor("sess-1")).toEqual(one(PAGE_9));
+  });
+
+  it("the page's tab reads \"Page\", as Ky's does", () => {
+    expect(artifactShortTitle(PAGE_9)).toBe("Page");
   });
 
   it("a plain shell gets nothing — a shell has no page", () => {
@@ -1010,10 +1016,10 @@ describe("panelLayoutFor (docked vs overlay)", () => {
     expect(panelLayoutFor(1600, 420)).toEqual({ mode: "docked", width: 420 });
   });
 
-  it("the docked cap reserves the divider's own 4px on top of the terminal floor", () => {
+  it("the docked cap reserves the seam and the sheet's borders on top of the terminal floor", () => {
     expect(panelLayoutFor(1100, MAX_PANEL_WIDTH)).toEqual({
       mode: "docked",
-      width: 1100 - MIN_TERMINAL_WIDTH - DIVIDER_WIDTH,
+      width: 1100 - MIN_TERMINAL_WIDTH - PANEL_FOOTPRINT,
     });
   });
 
@@ -1026,7 +1032,7 @@ describe("panelLayoutFor (docked vs overlay)", () => {
   it("docks exactly AT the breakpoint, and the cap still clears the panel floor", () => {
     const layout = panelLayoutFor(OVERLAY_BREAKPOINT, MAX_PANEL_WIDTH);
     expect(layout.mode).toBe("docked");
-    expect(layout.width).toBe(OVERLAY_BREAKPOINT - MIN_TERMINAL_WIDTH - DIVIDER_WIDTH); // 556
+    expect(layout.width).toBe(OVERLAY_BREAKPOINT - MIN_TERMINAL_WIDTH - PANEL_FOOTPRINT); // 550
     expect(layout.width).toBeGreaterThanOrEqual(MIN_PANEL_WIDTH);
   });
 
@@ -1074,10 +1080,10 @@ describe("panelLayoutFor (docked vs overlay)", () => {
 });
 
 describe("panel full view (SWIT-54 — maximize)", () => {
-  it("maximized over a docked layout: full-bleed overlay, spacer = divider + docked width", () => {
+  it("maximized over a docked layout: full-bleed overlay, spacer = docked width", () => {
     const base = panelLayoutFor(1600, 420);
     const max = panelLayoutFor(1600, 420, true);
-    expect(max).toEqual({ mode: "maximized", width: 1600, spacer: DIVIDER_WIDTH + 420 });
+    expect(max).toEqual({ mode: "maximized", width: 1600, spacer: 420 });
     // The spacer is what keeps the pane tree's LAYOUT width byte-identical —
     // the terminal-never-refits invariant, stated as arithmetic.
     expect(paneTreeWidthFor(1600, max)).toBe(paneTreeWidthFor(1600, base));
@@ -1098,7 +1104,7 @@ describe("panel full view (SWIT-54 — maximize)", () => {
     const max = panelLayoutFor(0, 500, true);
     expect(max.mode).toBe("maximized");
     expect(max.width).toBe(500);
-    expect(max.spacer).toBe(DIVIDER_WIDTH + 500);
+    expect(max.spacer).toBe(500);
   });
 
   it("turning ON requires a live panel; the stored width and side never move", () => {
@@ -1178,9 +1184,9 @@ describe("terminal floor holds across row width x sidebar state", () => {
         const layout = panelLayoutFor(container, MAX_PANEL_WIDTH);
         const paneTree = paneTreeWidthFor(container, layout);
         expect(paneTree).toBeGreaterThanOrEqual(MIN_TERMINAL_WIDTH);
-        // Overlay leaves the tree untouched; docked hands back exactly the
-        // floor whenever the cap binds.
-        if (layout.mode === "overlay") expect(paneTree).toBe(container);
+        // Overlay leaves the tree the whole row less the sheet's borders;
+        // docked hands back exactly the floor whenever the cap binds.
+        if (layout.mode === "overlay") expect(paneTree).toBe(container - 2 * SHEET_BORDER);
         // …and the assertion that actually catches an occluding overlay:
         // paneTreeWidthFor reports LAYOUT space, which an overlay never takes,
         // so on its own it cannot tell a floating panel from a covered shell.
@@ -1199,8 +1205,8 @@ describe("terminal floor holds across row width x sidebar state", () => {
     const layout = panelLayoutFor(container, MAX_PANEL_WIDTH);
     // 820 < 880 → the panel floats rather than leaving the shell 36px…
     expect(layout).toEqual({ mode: "overlay", width: 820 - MIN_TERMINAL_WIDTH });
-    // …the pane tree keeps its full layout width (nothing was taken from it)…
-    expect(paneTreeWidthFor(container, layout)).toBe(820);
+    // …the pane tree keeps the whole row less the sheet's two borders…
+    expect(paneTreeWidthFor(container, layout)).toBe(818);
     // …and 320px of it is genuinely on screen, not under the panel.
     expect(shellVisibleWidthFor(container, layout)).toBe(MIN_TERMINAL_WIDTH);
   });
@@ -1219,13 +1225,13 @@ describe("terminal floor holds across row width x sidebar state", () => {
       const container = workspaceWidth(1600, sidebar);
       const layout = panelLayoutFor(container, 420);
       expect(layout).toEqual({ mode: "docked", width: 420 });
-      expect(paneTreeWidthFor(container, layout)).toBe(container - DIVIDER_WIDTH - 420);
+      expect(paneTreeWidthFor(container, layout)).toBe(container - PANEL_FOOTPRINT - 420);
     }
   });
 });
 
 describe("panelWidthFromDrag", () => {
-  it("puts the DIVIDER's left edge exactly under the cursor", () => {
+  it("puts the middle of the seam between the sheets exactly under the cursor", () => {
     // Container spans x=218..1320 (1102 wide) — window 1600, side menu 218,
     // and a full 280px TaskSidebar that is OUTSIDE the container. Pre-review
     // the same drag was computed against the row's right edge (1600), so the
@@ -1235,14 +1241,14 @@ describe("panelWidthFromDrag", () => {
     const width = 1102;
     for (const clientX of [600, 700, 900, 1000]) {
       const w = panelWidthFromDrag(left, width, clientX);
-      const dividerLeft = left + width - w - DIVIDER_WIDTH;
-      expect(dividerLeft).toBe(clientX); // no trailing, whatever the sidebar does
+      const seamMiddle = left + width - w - PANEL_SEAM / 2;
+      expect(seamMiddle).toBe(clientX); // no trailing, whatever the sidebar does
     }
   });
 
   it("dragging past the terminal-side floor stops at the cap", () => {
-    // 1200px container: the floor (1200-320-4=876) binds before MAX_PANEL_WIDTH.
-    expect(panelWidthFromDrag(100, 1200, 100)).toBe(1200 - MIN_TERMINAL_WIDTH - DIVIDER_WIDTH);
+    // 1200px container: the floor (1200-320-10=870) binds before MAX_PANEL_WIDTH.
+    expect(panelWidthFromDrag(100, 1200, 100)).toBe(1200 - MIN_TERMINAL_WIDTH - PANEL_FOOTPRINT);
     // 1600px container: the floor would allow 1276, so MAX_PANEL_WIDTH binds.
     expect(panelWidthFromDrag(100, 1600, 100)).toBe(MAX_PANEL_WIDTH);
   });
@@ -1256,8 +1262,8 @@ describe("panelWidthFromDrag", () => {
   });
 
   it("a drag result feeds panelLayoutFor without further clamping", () => {
-    const w = panelWidthFromDrag(0, 1200, 0); // asks for everything → 876
-    expect(w).toBe(1200 - MIN_TERMINAL_WIDTH - DIVIDER_WIDTH);
+    const w = panelWidthFromDrag(0, 1200, 0); // asks for everything → 870
+    expect(w).toBe(1200 - MIN_TERMINAL_WIDTH - PANEL_FOOTPRINT);
     expect(panelLayoutFor(1200, w)).toEqual({ mode: "docked", width: w });
     expect(paneTreeWidthFor(1200, panelLayoutFor(1200, w))).toBe(MIN_TERMINAL_WIDTH);
   });

@@ -38,9 +38,15 @@ import {
 import { resizeSession } from "../lib/ipc";
 import { SearchBar } from "./SearchBar";
 import { Composer } from "./Composer";
-import { ChatPane, ChatChip } from "./ChatPane";
+import { ChatPane } from "./ChatPane";
 import { Button } from "./Buttons";
-import { focusComposerFor, isChatShownFor, useChatTarget, useChatViewEnabled } from "../lib/chatView";
+import {
+  focusComposerFor,
+  isChatShownFor,
+  setChatViewEnabled,
+  useChatTarget,
+  useChatViewEnabled,
+} from "../lib/chatView";
 
 // The resume heal (SWIT-100) reads the live xterm and resizes the PTY through
 // these; injected so its clock stays testable without xterm. The same IO
@@ -559,9 +565,16 @@ export const TerminalPane = memo(function TerminalPane({
         }}
       />
       {chatShown && chatTarget && <ChatPane sessionId={session.id} target={chatTarget} visible={visible} />}
-      {chatTarget && !chatOn && composerVisible && !stolen && <ChatChip />}
       </div>
-      {composerVisible && !stolen && <Composer sessionId={session.id} />}
+      {composerVisible && !stolen && (
+        // The Chat / Terminal switch is the composer's, so only a thread with a
+        // conversation gets one; a plain shell has no chat to switch to.
+        <Composer
+          sessionId={session.id}
+          view={chatTarget ? (chatOn ? "chat" : "terminal") : undefined}
+          onViewChange={chatTarget ? (v) => setChatViewEnabled(v === "chat") : undefined}
+        />
+      )}
       {stolen && (
         <div
           style={{

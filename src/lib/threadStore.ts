@@ -196,6 +196,61 @@ export function autoThreadTitle(
   return title.length > 0 && title !== NEW_THREAD_TITLE ? title : null;
 }
 
+/** How long a title taken from the first message may be, ellipsis included. */
+export const MESSAGE_TITLE_MAX = 60;
+
+/** Fewer words than this is a reply to the agent ("yes", "ok go"), not a
+ *  description of the work. */
+export const MESSAGE_TITLE_MIN_WORDS = 3;
+
+/** The title a composer message gives a thread, or NULL when the message does
+ *  not describe the work: its first line, whitespace folded, cut to
+ *  MESSAGE_TITLE_MAX code points with `…` when anything was cut. A slash
+ *  command, the Decide batch's `Decisions:` / `Note:` lines and a reply of
+ *  fewer than MESSAGE_TITLE_MIN_WORDS words give none. Pure. */
+export function messageThreadTitle(text: string): string | null {
+  const firstLine = text.trimStart().split(/\r?\n/)[0] ?? "";
+  const line = firstLine.replace(/\s+/g, " ").trim();
+  if (line.length === 0 || line.startsWith("/")) return null;
+  if (/^(decisions|note):/i.test(line)) return null;
+  if (line.split(" ").length < MESSAGE_TITLE_MIN_WORDS) return null;
+  const points = Array.from(line);
+  if (points.length <= MESSAGE_TITLE_MAX) return line;
+  return `${points.slice(0, MESSAGE_TITLE_MAX - 1).join("").trimEnd()}…`;
+}
+
+/** A THREAD NAMES ITSELF FROM WHAT IS SAID IN IT: the title the first
+ *  composer message should give, or NULL to leave the thread alone. Same gate
+ *  as the theme's (`autoThreadTitle`): only a title that is exactly the
+ *  explicit-creation default is ever replaced, so a name the person typed, a
+ *  theme's title and a promoted thread's `repo · date` all stand. The theme
+ *  stays the fallback for a thread nobody has written to.
+ *
+ *  Only the FIRST message sent through the composer can name the thread: a
+ *  later reply ("ok that looks right") never does, even when the first was
+ *  skipped. And only a thread no real turn has happened in: `chatStarted`
+ *  (read before this send marks it) is true for an old thread, or one driven
+ *  from the raw terminal, and such a thread is not named by what is said next.
+ *  Pure; the caller applies it through the rename primitives. */
+export function titleFromFirstMessage(
+  currentTitle: string,
+  text: string,
+  opts: {
+    /** 1 for the first composer send in this session, 2 for the next, and so on. */
+    sendOrdinal: number;
+    /** The thread's `chatStarted` before this send. */
+    chatStarted: boolean;
+    editorOpen?: boolean;
+  }
+): string | null {
+  if (opts.sendOrdinal !== 1 || opts.chatStarted) return null;
+  if (currentTitle !== NEW_THREAD_TITLE) return null;
+  // A title box open on the thread would commit `New thread` back over this.
+  if (opts.editorOpen === true) return null;
+  const title = messageThreadTitle(text);
+  return title !== null && title !== NEW_THREAD_TITLE ? title : null;
+}
+
 /** Do two paths name the same directory? Windows-shaped comparison: separator
  *  style, a trailing separator, the verbatim `\\?\` prefix and CASE are all
  *  insignificant here (NTFS is case-insensitive, and the two strings reach us
@@ -465,13 +520,15 @@ export function remapThreadSessions(
 }
 
 // ── Thread history selection (increment C) ───────────────────────────────────
-// Threads are the LONG history; the side menu is a 218px rail. These pure
+// Threads are the LONG history; the side menu is a 236px rail. These pure
 // helpers decide what the rail shows and how the See-all screen orders and
 // filters. Kept here (not in the components) so the "a live thread is never
 // scrolled out of the list" rule is unit-tested rather than eyeballed.
 
-/** Rows the side-menu Threads section shows before the `See all (N)` row. */
-export const MENU_THREAD_LIMIT = 8;
+/** Rows the side-menu Threads section shows: every active thread, like Ky's
+ *  rail (the list scrolls; archived threads are what `See all` is for). The
+ *  `limit` parameters below stay, so a caller can still cap. */
+export const MENU_THREAD_LIMIT = Number.POSITIVE_INFINITY;
 
 /** Canonical history order: LIVE threads first, then most-recent activity
  *  first, then newest-created, then id — the last two only so the order is
@@ -489,7 +546,8 @@ export function sortThreadsForHistory(
   });
 }
 
-/** The side menu's rows: at most `limit` — EXCEPT that every LIVE thread is
+/** The side menu's rows: every active thread (`limit` defaults to no cap, and
+ *  a caller can pass one) — EXCEPT that, under a cap, every LIVE thread is
  *  always present regardless of recency. A live thread scrolled out of the
  *  list would be a bug (you cannot reach the conversation you are having), so
  *  when more than `limit` threads are live the list grows to fit them rather
@@ -511,6 +569,19 @@ export function selectMenuThreads(
   let liveCount = 0;
   for (const t of sorted) if (live.has(t.id)) liveCount++;
   return sorted.slice(0, Math.max(limit, liveCount));
+}
+
+/** Does this thread wait on the person? Its agent is at a prompt
+ *  (`waiting`, only while claude runs), or its page holds an open question, or
+ *  a decision was saved and not yet sent. The word on the row is `reply`; this
+ *  is the answer to whether it shows, and the tooltip says which. Pure. */
+export function threadWaitsOnPerson(args: {
+  live: boolean;
+  status: AgentStatus | undefined;
+  openQuestions: number;
+  unsentDecisions: number;
+}): boolean {
+  return (args.live && args.status === "waiting") || args.openQuestions > 0 || args.unsentDecisions > 0;
 }
 
 /** A tab-bar-less session as the menu sees it (SWIT-46): published by App
@@ -563,8 +634,9 @@ export function groupMenuThreads(
 /** THE rail's rows in the order they are DRAWN — and therefore the order
  *  Ctrl+1–9 counts (SWIT-56). `grouped` (full shell mode) is the SWIT-46
  *  project-grouped rendering flattened; bare mode is the flat selection
- *  itself: live first, then most recent by last activity, capped by
- *  selectMenuThreads' rule (a live thread is never truncated out). Both the
+ *  itself: live first, then most recent by last activity — every active
+ *  thread, unless a caller passes a `limit` (a live thread is never truncated
+ *  out of one). Both the
  *  rail and the chord call this, so they cannot disagree (the review finding
  *  that produced App.handleJumpToThread's flatten in the first place). */
 export function menuThreadRows(

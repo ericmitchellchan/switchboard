@@ -1,9 +1,9 @@
 // Left workstation side menu — THE navigator (IDE-style). Hidden by default;
 // Ctrl+Shift+B or clicking the SWITCHBOARD wordmark toggles (Ctrl+B stays
-// the RIGHT task-sidebar cycle). 218px, bg --bg-secondary (#0a0a0a), border
-// --border (#2e2e2e), 9.5px uppercase section labels, active row = inset 2px
-// WHITE left bar + --bg-active bg. Soft palette only — black/white/zinc; color
-// is reserved for status dots.
+// the RIGHT task-sidebar cycle). 236px (Ky's rail), a glass sheet. Every row
+// is the `.srow` look (global.css): 28px, 13px, a rounded-full pill, the open
+// one filled. Soft palette only — black/white/zinc; color is reserved for
+// status dots and the amber `reply`.
 //
 // THREE BANDS (SWIT-46, the coaching-platform reorg):
 //   1. DESTINATIONS — Home · Trading · [registry `section: "main"` pages] ·
@@ -34,12 +34,16 @@ import type { Artifact, Route } from "../types";
 import { navigateToScreen } from "../lib/route";
 import { openArtifact, useActiveTabArtifact } from "../lib/panelStore";
 import { useShellMode } from "../lib/shellMode";
+import { T } from "../lib/typeScale";
 import { mainMenuPages, projectsWithResearch, researchPages } from "../surfaces/registry";
 import { ThreadsSection } from "./ThreadsSection";
+import { useBandOpen } from "./useBandOpen";
 import { LanesSection } from "./LanesSection";
 import type { RepoConfig } from "../types";
 import { KbTreeSection } from "./KbTreeSection";
 import { ExplorerTreeSection } from "./ExplorerTreeSection";
+import { Button } from "./Buttons";
+import { WaitingBadge } from "./TabBar";
 
 // ── Visibility (hidden by default) ───────────────────────────────────────────
 // Chosen default: HIDDEN — the app boots exactly as today and the menu is
@@ -76,61 +80,39 @@ export function useSideMenuVisibility(): [boolean, () => void] {
 
 // ── Band expansion (per-band, persisted like visibility) ─────────────────────
 
-function useBandOpen(key: string, initial: boolean): [boolean, () => void] {
-  const storageKey = `switchboard:sidemenu:${key}`;
-  const [open, setOpen] = useState<boolean>(() => {
-    try {
-      const stored = localStorage.getItem(storageKey);
-      return stored === null ? initial : stored === "open";
-    } catch {
-      return initial;
-    }
-  });
-  const toggle = useCallback(() => {
-    setOpen((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem(storageKey, next ? "open" : "closed");
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  }, [storageKey]);
-  return [open, toggle];
-}
+// The hook is `useBandOpen` (./useBandOpen), shared with the threads band.
 
 // ── Component ────────────────────────────────────────────────────────────────
 
+/** Ky's rail width. */
+export const SIDE_MENU_WIDTH = 236;
+
 const MENU_STYLE: CSSProperties = {
-  width: 218,
+  ...T.body,
+  width: SIDE_MENU_WIDTH,
   flex: "none",
-  // A sheet laid on the window, 8px in from its top, bottom and left edges.
-  margin: "8px 0 8px 8px",
+  // The sheet's place on the window (8px in, 8px gap) is the shell row's.
   display: "flex",
   flexDirection: "column",
   overflow: "hidden",
-  fontFamily: "var(--font-ui)",
-  fontSize: 11.5,
 };
 
-const DEST_ROW: CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 8,
-  width: "100%",
-  padding: "5px 10px",
-  background: "none",
-  border: "none",
-  color: "var(--text-secondary)",
-  fontFamily: "var(--font-ui)",
-  fontSize: 11.5,
-  textAlign: "left",
-  cursor: "pointer",
-  whiteSpace: "nowrap",
-};
+/** The rows sit 8px in from the sheet's edges, like Ky's rail. */
+const ROWS: CSSProperties = { padding: "0 8px" };
 
-export function SideMenu({ route, repos }: { route: Route; repos: readonly RepoConfig[] }) {
+export function SideMenu({
+  route,
+  repos,
+  waitingCount = 0,
+  onToggleSideMenu,
+}: {
+  route: Route;
+  repos: readonly RepoConfig[];
+  /** Threads waiting on the person: the badge beside Home. */
+  waitingCount?: number;
+  /** The wordmark hides the menu, like Ctrl+Shift+B. */
+  onToggleSideMenu?: () => void;
+}) {
   const [researchOpen, toggleResearch] = useBandOpen("research", false);
   const [kbOpen, toggleKb] = useBandOpen("kb", false);
   const [explorerOpen, toggleExplorer] = useBandOpen("explorer", false);
@@ -139,14 +121,23 @@ export function SideMenu({ route, repos }: { route: Route; repos: readonly RepoC
 
   return (
     <div className="ksheet ksheet-glass" style={MENU_STYLE}>
+      {/* The wordmark, at the top of the sheet as Ky's logo and name are. It
+          hides the menu; the top bar carries the toggle back while it is
+          hidden. */}
+      <div style={{ ...ROWS, display: "flex", alignItems: "center", height: 44, flex: "none" }}>
+        <Button kind="quiet" onClick={onToggleSideMenu} title="Hide the side menu (Ctrl+Shift+B)">
+          SWITCHBOARD
+        </Button>
+      </div>
       <div style={{ flex: 1, minHeight: 0, overflowY: "auto", paddingBottom: 8 }}>
         {/* ── Band 1: destinations ── */}
-        <div style={{ paddingTop: 6 }}>
+        <div style={ROWS}>
           <DestRow
             label="Home"
             glyph="⌂"
             active={route.screen === "home"}
             onClick={() => navigateToScreen("home")}
+            trailing={waitingCount > 0 ? <WaitingBadge count={waitingCount} /> : undefined}
           />
           {/* Trading is lodestar's cockpit as a first-class destination ("Lodestar"
               is not a nav word — the row says what it IS). T9 (SWIT-63, R8): it
@@ -255,7 +246,7 @@ function ResearchGroups({ route, shown }: { route: Route; shown: Artifact | null
   const projects = projectsWithResearch();
   if (projects.length === 0) {
     return (
-      <div style={{ padding: "2px 12px 4px 31px", fontSize: 10, color: "var(--text-faint)" }}>
+      <div style={{ ...T.caption, padding: "2px 11px 4px 36px", color: "var(--text-muted)" }}>
         no research pages yet
       </div>
     );
@@ -266,9 +257,9 @@ function ResearchGroups({ route, shown }: { route: Route; shown: Artifact | null
         <div key={project}>
           <div
             style={{
-              padding: "4px 12px 1px 31px",
+              ...T.caption,
+              padding: "4px 11px 1px 36px",
               color: "var(--text-muted)",
-              fontSize: 10.5,
               whiteSpace: "nowrap",
             }}
           >
@@ -278,7 +269,7 @@ function ResearchGroups({ route, shown }: { route: Route; shown: Artifact | null
             <DestRow
               key={page.id}
               label={page.label}
-              indent={41}
+              indent={36}
               active={isSurfaceShown(route, shown, project, page.id)}
               onClick={(e) =>
                 openArtifact(
@@ -294,41 +285,34 @@ function ResearchGroups({ route, shown }: { route: Route; shown: Artifact | null
   );
 }
 
-function DestRow({
+export function DestRow({
   label,
   glyph,
   active,
   onClick,
   indent,
+  trailing,
 }: {
   label: string;
   glyph?: string;
   active: boolean;
   onClick: (e: ReactMouseEvent<HTMLButtonElement>) => void;
   indent?: number;
+  /** A count or mark at the right of the row. */
+  trailing?: ReactNode;
 }) {
-  const [hover, setHover] = useState(false);
   return (
     // raw-button: a side-menu destination row (the whole row is the target)
     <button
       type="button"
+      className={active ? "srow is-on" : "srow"}
       onClick={onClick}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      style={{
-        ...DEST_ROW,
-        paddingLeft: indent ?? 10,
-        background: active ? "var(--bg-active)" : "none",
-        boxShadow: active ? "inset 2px 0 0 var(--text-primary)" : "none",
-        color: active || hover ? "var(--text-primary)" : "var(--text-secondary)",
-      }}
+      title={label}
+      style={indent === undefined ? undefined : { paddingLeft: indent }}
     >
-      {glyph && (
-        <span style={{ width: 14, flex: "none", color: "var(--text-muted)", fontSize: 11 }}>
-          {glyph}
-        </span>
-      )}
-      <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{label}</span>
+      {glyph && <span className="srow-glyph">{glyph}</span>}
+      <span className="srow-name">{label}</span>
+      {trailing}
     </button>
   );
 }
@@ -339,11 +323,9 @@ function SectionLabel({ children, onClick }: { children: ReactNode; onClick?: ()
       onClick={onClick}
       title={onClick ? "Open" : undefined}
       style={{
-        padding: "10px 12px 4px",
-        color: "var(--text-dim)",
-        fontSize: 9.5,
-        textTransform: "uppercase",
-        letterSpacing: 1,
+        ...T.kicker,
+        padding: "10px 19px 4px",
+        color: "var(--text-muted)",
         cursor: onClick ? "pointer" : undefined,
       }}
     >

@@ -5,6 +5,7 @@ import type { AgentStatus, Artifact, LaneRecord, RepoConfig, ScreenId, Session, 
 import { TopBar } from "./components/TabBar";
 import { Home } from "./components/Home";
 import { SessionHeader, DevServerOffer } from "./components/SessionHeader";
+import type { ThreadHeaderPanel } from "./components/ThreadHeaderView";
 import { TerminalPane, cleanupSessionListeners } from "./components/TerminalPane";
 import { StatusBar } from "./components/StatusBar";
 import { ToastStack } from "./components/Toast";
@@ -64,6 +65,7 @@ import {
   defaultThreadTitle,
   explicitThreadTitle,
   autoThreadTitle,
+  titleFromFirstMessage,
   isTitleEditorOpen,
   requestThreadRename,
   quickCreateWorkingDir,
@@ -101,7 +103,6 @@ import {
   initPanelStore,
   initPanelSides,
   usePanelSide,
-  togglePanelSide,
   setPanelThreadResolver,
   notePanelThreadBinding,
   ensurePageTab,
@@ -138,6 +139,7 @@ import {
   showingArtifact,
   activatePageTab,
   isPreviewActive,
+  SHELL_GAP,
   type NewPanelTerminal,
   type PanelActions,
   type SessionLabel,
@@ -205,7 +207,15 @@ import {
 } from "./lib/workspace";
 import { remapSessionIds, getMaxPaneIdNumber, setPaneIdCounter, closePane, getVisibleSessionIds } from "./lib/paneLayout";
 import type { PaneNode } from "./lib/paneLayout";
-import { toggleComposer, isComposerVisible, composeSend, deliverComposed, afterPendingSends } from "./lib/composer";
+import {
+  toggleComposer,
+  isComposerVisible,
+  composeSend,
+  deliverComposed,
+  afterPendingSends,
+  onComposerSend,
+  parseThreadPost,
+} from "./lib/composer";
 import { focusComposerFor, insertIntoComposer, isChatShownFor } from "./lib/chatView";
 import { markSessionResumed, forgetResumeHeal } from "./lib/resumeHealRunner";
 import { initTaskDetector, destroyTaskDetector } from "./lib/taskDetector";
@@ -1371,7 +1381,7 @@ export default function App() {
           message:
             (threadPrepared(threadId)?.prepared === false && (threadPrepared(threadId) as { dropped?: boolean }).dropped
               ? `This thread's page tools stopped answering mid-session. Typing /mcp in claude may reconnect them without a restart.\n\n`
-              : `This thread's claude launched without page tools (an empty ✦ page tab, no page/view/post/backlog).\n\n`) +
+              : `This thread's claude launched without page tools (an empty panel, no page/view/post/backlog).\n\n`) +
             `Restarting relaunches claude with them. The conversation resumes via --resume — nothing on disk is lost — but anything mid-flight in the terminal right now is interrupted.`,
           onConfirm: () => {
             closeConfirm();
@@ -1639,6 +1649,22 @@ export default function App() {
   // renameSessionLocal + the session IPC — the one-name rule's own calls, so
   // the tab follows and there is no handler ping-pong).
   const autoTitledRef = useRef(new Set<string>());
+  // The apply step both automatic names share: the rename primitives, the
+  // disk write, and the tab following the thread.
+  const applyAutoTitle = useCallback(
+    (threadId: string, title: string, source: string) => {
+      autoTitledRef.current.add(threadId);
+      log.info(`Thread id=${threadId} named from ${source}: ${title}`);
+      renameThread(threadId, title, { keepRenameRequest: true });
+      void saveThreadsToDisk();
+      const after = getThreadById(threadId);
+      if (after?.sessionId) {
+        renameSessionLocal(after.sessionId, after.title);
+        renameSession(after.sessionId, after.title).catch(console.error);
+      }
+    },
+    [renameSessionLocal]
+  );
   const applyThemeTitle = useCallback(
     (threadId: string, theme: string | null) => {
       if (autoTitledRef.current.has(threadId)) return;
@@ -1652,17 +1678,34 @@ export default function App() {
         editorOpen: isTitleEditorOpen(threadId, before.sessionId),
       });
       if (title === null) return;
-      autoTitledRef.current.add(threadId);
-      log.info(`Thread id=${threadId} named from its page theme: ${title}`);
-      renameThread(threadId, title, { keepRenameRequest: true });
-      void saveThreadsToDisk();
-      const after = getThreadById(threadId);
-      if (after?.sessionId) {
-        renameSessionLocal(after.sessionId, after.title);
-        renameSession(after.sessionId, after.title).catch(console.error);
-      }
+      applyAutoTitle(threadId, title, "its page theme");
     },
-    [renameSessionLocal]
+    [applyAutoTitle]
+  );
+  // The first message sent through the composer names the thread (Ky's rule,
+  // 60 characters). The composer's own send path is the only one heard: a
+  // prompt typed into the raw terminal never reaches this. Not gated by
+  // autoTitledRef — the rule itself fires only for the first send of a thread
+  // no turn has happened in, so a skipped first reply ("yes") leaves the
+  // thread to its theme and a later message never names it.
+  useEffect(
+    () =>
+      onComposerSend((sessionId, text, ordinal) => {
+        // A `@thread …` post is addressed to another thread, not said in this one.
+        if (parseThreadPost(text)) return;
+        const thread = findThreadBySessionId(sessionId);
+        if (!thread) return;
+        // The composer marks the thread started AFTER this runs, so
+        // `chatStarted` here is whether a real turn came before this message.
+        const title = titleFromFirstMessage(thread.title, text, {
+          sendOrdinal: ordinal,
+          chatStarted: thread.chatStarted,
+          editorOpen: isTitleEditorOpen(thread.id, thread.sessionId),
+        });
+        if (title === null) return;
+        applyAutoTitle(thread.id, title, "its first message");
+      }),
+    [applyAutoTitle]
   );
   // SWIT-108 — THE AGENT'S LANE. `page.lane` (the server's file) is a
   // suggestion; `lanes.laneFromPage` is the rule (no lane on the record yet,
@@ -2563,8 +2606,8 @@ export default function App() {
     if (getNavState().route.screen !== "terminal") navigate({ screen: "terminal" });
   }, []);
 
-  // The TAB BAR's panel button (right end of the bar, the wordmark's
-  // counterpart). It is NOT a plain alias for the chord: a toggle on a tab
+  // The THREAD HEADER's panel chevron (the capsule at the header's right end).
+  // It is NOT a plain alias for the chord: a toggle on a tab
   // that has never opened anything would do nothing at all, and a button that
   // visibly does nothing is the dead affordance we have now fixed twice. So:
   //
@@ -2572,15 +2615,14 @@ export default function App() {
   //   · nothing ever opened here → open the `+` PICKER, which is the manual
   //     "open an artifact" flow the button is really promising.
   //
-  // Same content-first-screen-second order as the chord, and for the same
-  // reason: the panel and its picker live on the terminal screen, so acting
-  // from KB/Explorer without revealing it would read as a no-op.
+  // The thread header is part of the terminal screen, so the screen is
+  // already showing: nothing here needs to navigate (the chord, which can fire
+  // from any screen, does).
   const handlePanelButton = useCallback(() => {
     const sessionId = activeIdRef.current;
     if (!sessionId) return;
     if (panelToggleAvailableFor(sessionId)) togglePanel(sessionId);
     else openArtifactPicker(sessionId);
-    if (getNavState().route.screen !== "terminal") navigate({ screen: "terminal" });
   }, []);
 
   // ── Composer (increment D) ──
@@ -3740,6 +3782,22 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // THE THREAD HEADER's panel chevron. Per-TAB, like everything else about
+  // the panel: activeSessionId, not the focused pane. `""` from
+  // panelIdentityFor means "no panel open".
+  const threadHeaderPanel: ThreadHeaderPanel | undefined = activeSessionId
+    ? {
+        open: activePanelIdentity !== "",
+        side: panelSide,
+        toggles: panelToggleAvailable,
+        onToggle: handlePanelButton,
+      }
+    : undefined;
+  const threadHeaderLane = (sessionId: string): LaneRef | null => {
+    const t = findThreadBySessionId(sessionId);
+    return t ? threadLane(t) : null;
+  };
+
   return (
     <div
       style={{
@@ -3747,44 +3805,13 @@ export default function App() {
         height: "100vh",
         display: "flex",
         flexDirection: "column",
-        backgroundColor: "var(--bg-primary)",
+        // The window is the wash; the side menu, the thread and the panel are
+        // sheets laid on it, 8px in from its edge and 8px apart.
+        background: "var(--wash)",
         color: "var(--text-primary)",
         overflow: "hidden",
       }}
     >
-      <TopBar
-        route={route}
-        // The FOCUSED pane's session — the breadcrumb names what you are
-        // typing in, exactly as the tab highlight used to.
-        activeSession={sessions.find((s) => s.id === effectiveActiveSessionId) ?? null}
-        isThread={
-          effectiveActiveSessionId ? findThreadBySessionId(effectiveActiveSessionId) !== undefined : false
-        }
-        // SWIT-108: the focused thread's lane — `<lane> /` links to its page.
-        lane={(() => {
-          const t = effectiveActiveSessionId ? findThreadBySessionId(effectiveActiveSessionId) : undefined;
-          return t ? threadLane(t) : null;
-        })()}
-        waitingCount={waitingCount}
-        onToggleSideMenu={toggleSideMenu}
-        onRename={handleRenameTab}
-        // ⇄ acts on the TAB's panel (per-TAB state, SWIT-33), rendered only
-        // while that panel is open.
-        onTogglePanelSide={activeSessionId ? () => togglePanelSide(activeSessionId) : undefined}
-        panelSide={panelSide}
-        onFloat={effectiveActiveSessionId ? handleTogglePip : undefined}
-        // Per-TAB, like everything else about the panel: activeSessionId, not
-        // the focused pane. `""` from panelIdentityFor means "no panel open".
-        onPanelButton={activeSessionId ? handlePanelButton : undefined}
-        panelOpen={activePanelIdentity !== ""}
-        panelToggleAvailable={panelToggleAvailable}
-        // SWIT-64: quick-add defaults to the ACTIVE thread's project (its
-        // working dir matched against the registry); the tag cycles the
-        // registry's live project keys.
-        backlogDefaultProject={backlogDefaultProject}
-        backlogProjects={backlogProjects}
-      />
-
       {newSessionDialogOpen && repoPickerAvailable && (
         <NewSessionDialogLazy
           repos={config.repos}
@@ -3801,9 +3828,43 @@ export default function App() {
         />
       )}
 
-      <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>
-        {sideMenuVisible && <SideMenu route={route} repos={config.repos} />}
+      <div style={{ display: "flex", flex: 1, minHeight: 0, padding: 8, gap: 8, overflow: "hidden" }}>
+        {sideMenuVisible && (
+          <SideMenu
+            route={route}
+            repos={config.repos}
+            waitingCount={waitingCount}
+            onToggleSideMenu={toggleSideMenu}
+          />
+        )}
 
+        {/* The CONTENT column: the top bar over it, the screens under it. */}
+        <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0, minHeight: 0 }}>
+      <TopBar
+        route={route}
+        // The FOCUSED pane's session — the breadcrumb names what you are
+        // typing in, exactly as the tab highlight used to.
+        activeSession={sessions.find((s) => s.id === effectiveActiveSessionId) ?? null}
+        isThread={
+          effectiveActiveSessionId ? findThreadBySessionId(effectiveActiveSessionId) !== undefined : false
+        }
+        // SWIT-108: the focused thread's lane — `<lane> /` links to its page.
+        lane={(() => {
+          const t = effectiveActiveSessionId ? findThreadBySessionId(effectiveActiveSessionId) : undefined;
+          return t ? threadLane(t) : null;
+        })()}
+        waitingCount={waitingCount}
+        sideMenuVisible={sideMenuVisible}
+        onToggleSideMenu={toggleSideMenu}
+        onRename={handleRenameTab}
+        // SWIT-64: quick-add defaults to the ACTIVE thread's project (its
+        // working dir matched against the registry); the tag cycles the
+        // registry's live project keys.
+        backlogDefaultProject={backlogDefaultProject}
+        backlogProjects={backlogProjects}
+      />
+
+      <div style={{ display: "flex", flex: 1, minHeight: 0, gap: 8, overflow: "hidden" }}>
         {/* ── Screen switching (T4) ──
             Every screen is keep-alive: KEEP_ALIVE_SCREENS mount on their
             first visit and never unmount — inactive ones sit at display:none
@@ -3823,6 +3884,7 @@ export default function App() {
             display: route.screen === "terminal" ? "flex" : "none",
             flex: 1,
             minWidth: 0,
+            gap: 8,
             overflow: "hidden",
           }}
         >
@@ -3844,10 +3906,15 @@ export default function App() {
             floats above it — THE TERMINAL NEVER REFITS, which is the point of
             the feature. */}
         <div
+          className="shell-ws"
           style={{
             flex: 1,
             minWidth: 0,
             display: "flex",
+            // The thread sheet and the panel sheet are SHELL_GAP apart (the
+            // panel's divider sits in that gap); panelStore counts the pane
+            // tree's width from the same constants.
+            gap: SHELL_GAP,
             // PANEL SIDE (SWIT-33): the panel renders AFTER the pane tree in
             // this row; a left-side tab reverses the row, so `[divider][aside]`
             // lands as aside | divider | panes with no re-ordering of children.
@@ -3856,23 +3923,44 @@ export default function App() {
             position: "relative",
           }}
         >
+        {/* THE THREAD SHEET: the pane tree (or the unsplit terminal stack),
+            laid on the wash as one rounded sheet. A plain wrapper — the
+            terminals inside are mounted exactly as before. */}
+        <div className="ksheet" style={{ flex: 1, minWidth: 0, display: "flex" }}>
         {paneLayout.root ? (
           paneLayout.isSplit ? (
-            <PaneContainer
-              root={paneLayout.root}
-              sessions={sessions}
-              focusedPaneId={paneLayout.focusedPaneId}
-              searchOpen={searchOpen}
-              onCloseSearch={() => setSearchOpen(false)}
-              onFocusPane={paneLayout.focusPane}
-              onResize={paneLayout.resize}
-              onExited={handleSessionExited}
-              onStatusChange={handleStatusChange}
-              onAutoTask={handleAutoTask}
-              onResolveTask={resolveByFingerprint}
-              onRestart={handleRestartSession}
-              isSplit
-            />
+            // A split keeps each pane's compact header and puts the thread
+            // header (the focused pane's session) above the panes, so the
+            // panel chevron and the `…` menu are still one click away.
+            <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+              {(() => {
+                const focused = sessions.find((s) => s.id === effectiveActiveSessionId);
+                return focused ? (
+                  <SessionHeader
+                    session={focused}
+                    lane={threadHeaderLane(focused.id)}
+                    onRename={handleRenameTab}
+                    onFloat={handleTogglePip}
+                    panel={threadHeaderPanel}
+                  />
+                ) : null;
+              })()}
+              <PaneContainer
+                root={paneLayout.root}
+                sessions={sessions}
+                focusedPaneId={paneLayout.focusedPaneId}
+                searchOpen={searchOpen}
+                onCloseSearch={() => setSearchOpen(false)}
+                onFocusPane={paneLayout.focusPane}
+                onResize={paneLayout.resize}
+                onExited={handleSessionExited}
+                onStatusChange={handleStatusChange}
+                onAutoTask={handleAutoTask}
+                onResolveTask={resolveByFingerprint}
+                onRestart={handleRestartSession}
+                isSplit
+              />
+            </div>
           ) : (
             // Single pane — render ALL TAB sessions, toggle visibility via CSS.
             // Keeps xterm instances mounted in the DOM so tab switches don't
@@ -3895,7 +3983,13 @@ export default function App() {
                       minWidth: 0,
                     }}
                   >
-                    <SessionHeader session={s} />
+                    <SessionHeader
+                      session={s}
+                      lane={threadHeaderLane(s.id)}
+                      onRename={handleRenameTab}
+                      onFloat={handleTogglePip}
+                      panel={threadHeaderPanel}
+                    />
                     <TerminalPane
                       session={s}
                       visible={isActive}
@@ -3919,6 +4013,7 @@ export default function App() {
         ) : (
           <EmptyWorkspaceNote />
         )}
+        </div>
 
         {/* Artifact panel (workstation v2) — a SIBLING of the pane tree inside
             the workspace, never a wrapper: it renders a divider + a
@@ -4000,6 +4095,7 @@ export default function App() {
         {/* Keep-alive screens — mounted on first visit only. */}
         {activatedScreens.has("home") && (
           <div
+            className="ksheet"
             style={{
               display: route.screen === "home" ? "flex" : "none",
               flex: 1,
@@ -4013,6 +4109,7 @@ export default function App() {
         )}
         {activatedScreens.has("kb") && (
           <div
+            className="ksheet"
             style={{
               display: route.screen === "kb" ? "flex" : "none",
               flex: 1,
@@ -4026,6 +4123,7 @@ export default function App() {
         )}
         {activatedScreens.has("explorer") && (
           <div
+            className="ksheet"
             style={{
               display: route.screen === "explorer" ? "flex" : "none",
               flex: 1,
@@ -4042,6 +4140,7 @@ export default function App() {
             (?screen=threads), so it is reachable with the menu hidden. */}
         {activatedScreens.has("threads") && (
           <div
+            className="ksheet"
             style={{
               display: route.screen === "threads" ? "flex" : "none",
               flex: 1,
@@ -4063,6 +4162,7 @@ export default function App() {
             route-driven while active, the last lane route while hidden. */}
         {activatedScreens.has("lane") && (
           <div
+            className="ksheet"
             style={{
               display: route.screen === "lane" ? "flex" : "none",
               flex: 1,
@@ -4076,6 +4176,7 @@ export default function App() {
         )}
         {activatedScreens.has("project") && (
           <div
+            className="ksheet"
             style={{
               display: route.screen === "project" ? "flex" : "none",
               flex: 1,
@@ -4088,6 +4189,8 @@ export default function App() {
           </div>
         )}
 
+      </div>
+        </div>
       </div>
 
       <ToastStack

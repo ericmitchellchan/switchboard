@@ -127,6 +127,11 @@
   --glass-hi: rgba(255, 255, 255, 0.14);
   --glass-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
   --glass-pop-bg: rgba(30, 30, 34, 0.72);
+  /* The window behind the sheets: a soft grey light, no blue (Ky's). The side
+     menu, the thread and the panel are sheets laid on it, 8px in from the
+     window's edge and 8px apart. */
+  --wash: radial-gradient(1100px 650px at 10% -10%, #3a3a3e 0%, transparent 60%),
+    radial-gradient(900px 600px at 105% 112%, #2c2c30 0%, transparent 55%), #0c0c0d;
   --sheet: rgba(24, 24, 26, 0.6);
   --sheet-border: rgba(255, 255, 255, 0.09);
   --sheet-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
@@ -309,6 +314,78 @@ html, body, #root {
 .xterm-find-active-result-decoration {
   background-color: rgba(232, 183, 101, 0.5) !important;
   outline: 1px solid rgba(232, 183, 101, 0.6);
+}
+
+/* THE SIDE MENU'S ROW (Ky's railRow): one look for a thread, a shell and a
+   destination. 28px, a rounded-full pill, 13px at weight 500. The open row is
+   the filled pill. The name takes the whole row; the `…` menu is out of the
+   flow until the row is hovered or focused, so it never narrows a name at
+   rest. Rules are in the components layer, like the button set's. */
+@layer components {
+  .srow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 28px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-ui);
+    font-size: var(--t-body-size);
+    font-weight: 500;
+    line-height: var(--t-body-line);
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .srow:hover { background: var(--glass-bg); color: var(--text-primary); }
+  .srow.is-on { background: var(--glass-bg-on); color: var(--text-primary); }
+  .srow:focus-visible { outline: 2px solid var(--text-primary); outline-offset: -2px; }
+  .srow-dot { flex: none; display: inline-flex; }
+  .srow-glyph { flex: none; width: 14px; text-align: center; color: var(--text-muted); }
+  .srow-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .srow-reply {
+    flex: none;
+    font-size: var(--t-caption-size);
+    font-weight: 500;
+    color: var(--tone-amber);
+  }
+  .srow-chip {
+    flex: none;
+    padding: 0 6px;
+    border: 1px solid var(--glass-border);
+    border-radius: 999px;
+    font-size: var(--t-caption-size);
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+  .srow-count { flex: none; font-size: var(--t-caption-size); color: var(--text-muted); }
+  .srow-menu { display: none; flex: none; align-items: center; }
+  .srow:hover .srow-menu,
+  .srow:focus-within .srow-menu,
+  .srow.is-menu .srow-menu { display: flex; }
+}
+
+/* THE THREAD SCREEN'S ROW: `[thread sheet] 8px [panel sheet]`, the panel on
+   either side. The panel is one component that draws its own sheet (the aside
+   is `ksheet ksheet-glass`), its divider and its full-view spacer, so nothing
+   here styles the panel from outside. The divider keeps its 4px hit area,
+   centred in the 8px gap (its margins, panelStore's DIVIDER_MARGIN, are
+   inline) and is drawn only under the pointer or while dragged. */
+.panel-divider {
+  border-radius: 2px;
+  background-color: transparent;
+  transition: background-color 0.15s;
+}
+.panel-divider:hover,
+.panel-divider.is-dragging {
+  background-color: var(--glass-bg-on);
+}
+.panel-divider.is-dragging {
+  transition: none;
 }
 
 /* The ✦ page's evidence rows (SWIT-78, Ky's CC-703): the `×` that takes a

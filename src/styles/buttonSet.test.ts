@@ -85,6 +85,17 @@ describe("layers", () => {
     expect(css.trimEnd().endsWith("}")).toBe(true);
     expect(css.replace(/\/\*[\s\S]*?\*\//g, "").match(/@layer /g)).toHaveLength(1);
   });
+
+  it("loads every layered sheet from main.tsx, after global.css, never from a component", () => {
+    // A component's stylesheet evaluates before global.css (App is imported
+    // first), so its `@layer components` would be declared ahead of `base` and
+    // the reset would zero its paddings: a bar whose input sits on the edge.
+    const main = read("src/main.tsx");
+    const at = (needle: string) => main.indexOf(`import "${needle}"`);
+    expect(at("./styles/global.css")).toBeGreaterThan(-1);
+    expect(at("./styles/composer.css")).toBeGreaterThan(at("./styles/global.css"));
+    expect(read("src/components/ComposerBar.tsx")).not.toMatch(/import "[^"]*\.css"/);
+  });
 });
 
 describe("what buttons.css reads", () => {

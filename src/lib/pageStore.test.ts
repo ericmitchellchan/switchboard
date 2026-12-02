@@ -29,7 +29,6 @@ import {
   orderedOptions,
   decisionAddress,
   conventionLine,
-  pageSummary,
   REVIEW_FIRST_CAP,
   answerSuccessNote,
   answerErrorNote,
@@ -311,8 +310,8 @@ describe("the batch's pure rules (SWIT-77)", () => {
   });
 
   it("unsentDecisionsLine is Home's one row per thread", () => {
-    expect(unsentDecisionsLine(1)).toBe("1 decision unsent · send from the page");
-    expect(unsentDecisionsLine(2)).toBe("2 decisions unsent · send from the page");
+    expect(unsentDecisionsLine(1)).toBe("1 decision unsent · send from the panel");
+    expect(unsentDecisionsLine(2)).toBe("2 decisions unsent · send from the panel");
   });
 
   it("conventionEntries keeps only convention questions with a non-blank answer, in batch order (review fix F6)", () => {
@@ -464,14 +463,6 @@ describe("mergePage", () => {
     expect(mergePage(p, {}, []).latestTurn?.reviewFirst).toBe("surface:lodestar/trading?instrument=NQ");
   });
 
-  it("pageSummary is the theme + the newest turn's first line, joined with a dash (SWIT-68)", () => {
-    const merged = mergePage(page, {}, []);
-    expect(pageSummary(merged)).toBe("Give every market an anchor — Latest turn.");
-    const themeOnly = mergePage(parsePageFile(JSON.stringify({ theme: "Just a theme" })), {}, []);
-    expect(pageSummary(themeOnly)).toBe("Just a theme");
-    expect(pageSummary(mergePage(EMPTY_PAGE, {}, []))).toBeNull();
-  });
-
   it("a hand-written reviewFirst is capped at REVIEW_FIRST_CAP on the way in (review F3)", () => {
     const p = parsePageFile(
       JSON.stringify({ turns: [{ at: "t", lines: ["x"], reviewFirst: "a".repeat(REVIEW_FIRST_CAP + 50) }] })
@@ -480,7 +471,7 @@ describe("mergePage", () => {
   });
 
   it("answer notes: only success collapses the form; an error — a failed save OR a failed send — keeps it (review F1, SWIT-77)", () => {
-    expect(answerSuccessNote()).toEqual({ kind: "success", text: "saved · send from the page" });
+    expect(answerSuccessNote()).toEqual({ kind: "success", text: "saved · send from the panel" });
     expect(answerErrorNote(new Error("disk full"))).toEqual({ kind: "error", text: "could not save: disk full" });
     expect(answerErrorNote("nope").text).toBe("could not save: nope");
     expect(sendErrorNote(new Error("thread not live"))).toEqual({ kind: "error", text: "not sent — thread not live" });
@@ -939,7 +930,7 @@ describe("review of c178f2f — the keyboard `not needed` hand-off and Home's di
   });
 
   it("nit — Home's `not needed` saved note replaces the card's form (a success)", () => {
-    expect(dismissSuccessNote()).toEqual({ kind: "success", text: "not needed · off the page" });
+    expect(dismissSuccessNote()).toEqual({ kind: "success", text: "not needed · off the panel" });
     expect(noteReplacesFormForDismiss(dismissSuccessNote())).toBe(true);
   });
 });

@@ -36,9 +36,15 @@ import {
   DEFAULT_PANEL_WIDTH,
   MIN_PANEL_WIDTH,
   MAX_PANEL_WIDTH,
-  DIVIDER_WIDTH,
+  PANEL_FOOTPRINT,
   TERMINAL_COLS,
   TERMINAL_GUTTER,
+  panelLayoutFor,
+  paneTreeWidthFor,
+  SHELL_GAP,
+  SHEET_BORDER,
+  DIVIDER_WIDTH,
+  DIVIDER_MARGIN,
 } from "./panelStore";
 import { SET_ITEM_CAP } from "./artifactSets";
 
@@ -230,11 +236,35 @@ describe("the default width keeps 100 columns", () => {
   it("is the widest panel leaving TERMINAL_COLS at the cell width, clamped", () => {
     const cell = 7.2;
     const need = Math.ceil(TERMINAL_COLS * cell) + TERMINAL_GUTTER;
-    expect(defaultPanelWidth(1600, cell)).toBe(1600 - DIVIDER_WIDTH - need);
+    expect(defaultPanelWidth(1600, cell)).toBe(1600 - PANEL_FOOTPRINT - need);
     expect(defaultPanelWidth(3000, cell)).toBe(MAX_PANEL_WIDTH);
     // A window that cannot afford 100 columns: the floor wins and the grid
     // starts narrower (the visible scrollbar is the fallback).
     expect(defaultPanelWidth(900, cell)).toBe(MIN_PANEL_WIDTH);
+  });
+
+  it("the terminal host at the default width gets the grid plus the gutter, by the row's real arithmetic", () => {
+    // The row is [thread sheet] gap [divider, margin -6 each side] gap [panel].
+    // Work the thread sheet's width out of the flex items themselves, then take
+    // off its two borders: that is the terminal host's width.
+    const itemsBeside = 2 * SHELL_GAP + (DIVIDER_WIDTH + 2 * DIVIDER_MARGIN);
+    for (const cell of [7.2, 8.4, 9.6]) {
+      for (const container of [1500, 1700, 1920]) {
+        const panel = defaultPanelWidth(container, cell);
+        if (panel === MAX_PANEL_WIDTH || panel === MIN_PANEL_WIDTH) continue; // clamped: not the rule
+        const layout = panelLayoutFor(container, panel);
+        expect(layout).toEqual({ mode: "docked", width: panel });
+        const host = container - itemsBeside - panel - 2 * SHEET_BORDER;
+        expect(host).toBe(Math.ceil(TERMINAL_COLS * cell) + TERMINAL_GUTTER);
+        expect(paneTreeWidthFor(container, layout)).toBe(host);
+      }
+    }
+  });
+
+  it("full view keeps the tree exactly where the docked layout put it", () => {
+    const base = panelLayoutFor(1600, 500);
+    const max = panelLayoutFor(1600, 500, true);
+    expect(paneTreeWidthFor(1600, max)).toBe(paneTreeWidthFor(1600, base));
   });
 
   it("falls back to the constant when unmeasured", () => {

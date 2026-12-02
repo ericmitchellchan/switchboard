@@ -38,6 +38,14 @@
 // a height change like the box growing: the pane gets shorter over the pinned
 // terminal grid (SWIT-103) and keeps the content's bottom in view. Nothing
 // here — or anywhere — resizes the terminal for it.
+//
+// THE BAR. A tall rounded input (at least 58px, growing with the text to a
+// cap) and one row under it: attach at the left, the Chat / Terminal switch,
+// and Hide at the far right. The switch lives here, not floating over the
+// terminal, so the pane carries no control of its own. The key hints that used
+// to sit beside the input are the placeholder and the input's tooltip. What is
+// drawn is `ComposerBar` (ComposerBar.tsx, pure, so a static render can test
+// it); `Composer` holds the state and the send.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
@@ -53,7 +61,6 @@ import {
   composeSend,
   deliverComposed,
   TypedNotSentError,
-  formatAttachmentSize,
   parseThreadPost,
   getComposerDraft,
   getSendHistory,
@@ -68,24 +75,20 @@ import {
 import { isChatShownFor } from "../lib/chatView";
 import { pickPastedFiles, stagePastedFiles, stagePaths } from "../lib/attachments";
 import { useFileDropZone } from "../hooks/useFileDropZone";
-import { IconButton } from "./Buttons";
+import { ComposerBar, composerInputHeight, type ComposerView } from "./ComposerBar";
 
-// One line tall by default, growing to MAX_ROWS then scrolling (spec §Visual).
-// The box's height is computed from these rather than measured from a rendered
-// glyph, so the pane's height change is a single deterministic step.
-const FONT_SIZE = 12;
-const LINE_HEIGHT = 17;
-const PAD_Y = 5;
-const MAX_ROWS = 5;
-const MIN_HEIGHT = LINE_HEIGHT + PAD_Y * 2;
-const MAX_HEIGHT = LINE_HEIGHT * MAX_ROWS + PAD_Y * 2;
-
-const HINT = "^C · Esc → terminal";
 const STILL_SENDING = "Still sending the last one — Enter again in a moment.";
-const HINT_TITLE =
-  "The composer sends prose. Control keys — Ctrl+C, Esc, arrow-key navigation — belong to the terminal: click it to use them.";
 
-export function Composer({ sessionId }: { sessionId: string }) {
+export function Composer({
+  sessionId,
+  view,
+  onViewChange,
+}: {
+  sessionId: string;
+  /** Which view is showing, when the thread has a chat to switch to. */
+  view?: ComposerView;
+  onViewChange?: (view: ComposerView) => void;
+}) {
   const [value, setValue] = useState(() => getComposerDraft(sessionId));
   const [error, setError] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -120,9 +123,9 @@ export function Composer({ sessionId }: { sessionId: string }) {
     const ta = textareaRef.current;
     if (!ta) return;
     ta.style.height = "0px";
-    const next = Math.min(Math.max(ta.scrollHeight, MIN_HEIGHT), MAX_HEIGHT);
-    ta.style.height = `${next}px`;
-    ta.style.overflowY = ta.scrollHeight > MAX_HEIGHT ? "auto" : "hidden";
+    const { height, scroll } = composerInputHeight(ta.scrollHeight, window.innerHeight);
+    ta.style.height = `${height}px`;
+    ta.style.overflowY = scroll ? "auto" : "hidden";
   }, [value]);
 
   // Stash the unsent draft on unmount. Panes are remounted by things that are
@@ -379,133 +382,22 @@ export function Composer({ sessionId }: { sessionId: string }) {
   }, [sessionId]);
 
   return (
-    <div
-      ref={drop.ref}
-      style={{
-        flex: "none",
-        display: "flex",
-        flexDirection: "column",
-        gap: 4,
-        padding: "5px 8px 5px 8px",
-        backgroundColor: "var(--bg-secondary)",
-        borderTop: `1px solid ${drop.isOver ? "var(--text-secondary)" : "var(--border)"}`,
-      }}
-    >
-      {attachments.length > 0 && (
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            gap: 4,
-            paddingLeft: 2,
-          }}
-        >
-          {attachments.map((a) => (
-            <span
-              key={a.path}
-              title={a.path}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 5,
-                flex: "none",
-                maxWidth: 220,
-                height: 22,
-                padding: "0 2px 0 5px",
-                border: "1px solid var(--border-subtle)",
-                borderRadius: 4,
-                // mono: the chip shows an attached file's name
-                fontFamily: "var(--font-mono)",
-                fontSize: 11,
-                color: "var(--text-muted)",
-                whiteSpace: "nowrap",
-              }}
-            >
-              <span style={{ overflow: "hidden", textOverflow: "ellipsis", color: "var(--text-secondary)" }}>
-                {a.name}
-              </span>
-              {a.size !== undefined && <span>{formatAttachmentSize(a.size)}</span>}
-              <IconButton
-                icon="close"
-                size="sm"
-                onClick={() => removeComposerAttachment(sessionId, a.path)}
-                label={`Remove ${a.name}`}
-              />
-            </span>
-          ))}
-        </div>
-      )}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "flex-end",
-          gap: 8,
-        }}
-      >
-        <span style={{ flex: "none", display: "flex", marginBottom: (MIN_HEIGHT - 20) / 2 }}>
-          <IconButton icon="plus" size="sm" onClick={() => void handlePick()} label="Attach a file" />
-        </span>
-        <textarea
-          ref={textareaRef}
-          data-composer-session={sessionId}
-          value={value}
-          onChange={handleChange}
-          onKeyDown={handleKeyDown}
-          onPasteCapture={handlePasteCapture}
-          rows={1}
-          spellCheck={false}
-          placeholder="Message this session — Enter sends, Shift+Enter newline"
-          title={HINT_TITLE}
-          style={{
-            flex: 1,
-            minWidth: 0,
-            height: MIN_HEIGHT,
-            maxHeight: MAX_HEIGHT,
-            resize: "none",
-            border: "1px solid var(--border)",
-            borderRadius: 4,
-            backgroundColor: "var(--bg-primary)",
-            color: "var(--text-primary)",
-            fontFamily: "var(--font-ui)",
-            fontSize: FONT_SIZE,
-            lineHeight: `${LINE_HEIGHT}px`,
-            padding: `${PAD_Y}px 8px`,
-            outline: "none",
-            overflowY: "hidden",
-          }}
-        />
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            height: MIN_HEIGHT,
-            flex: "none",
-          }}
-        >
-          <span
-            title={error ? undefined : HINT_TITLE}
-            style={{
-              fontFamily: "var(--font-ui)",
-              fontSize: 11,
-              color: error ? "var(--accent-red)" : "var(--text-faint)",
-              whiteSpace: "nowrap",
-              maxWidth: 320,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-            }}
-          >
-            {error ?? HINT}
-          </span>
-          <IconButton
-            icon="close"
-            size="sm"
-            onClick={() => hideComposer(sessionId)}
-            label="Hide composer (Ctrl+Shift+M)"
-          />
-        </div>
-      </div>
-    </div>
+    <ComposerBar
+      sessionId={sessionId}
+      value={value}
+      error={error}
+      attachments={attachments}
+      view={view}
+      onViewChange={onViewChange}
+      isOver={drop.isOver}
+      dropRef={drop.ref}
+      textareaRef={textareaRef}
+      onChange={handleChange}
+      onKeyDown={handleKeyDown}
+      onPasteCapture={handlePasteCapture}
+      onAttach={() => void handlePick()}
+      onRemoveAttachment={(path) => removeComposerAttachment(sessionId, path)}
+      onHide={() => hideComposer(sessionId)}
+    />
   );
 }

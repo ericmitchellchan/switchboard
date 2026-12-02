@@ -107,8 +107,9 @@ describe("panelWidthFromDrag by side", () => {
   });
 
   it("left: width runs from the container's left edge to the divider, so dragging right widens", () => {
-    expect(panelWidthFromDrag(100, 1000, 500, "left")).toBe(400);
-    expect(panelWidthFromDrag(100, 1000, 700, "left")).toBe(600);
+    // the cursor sits in the middle of the 8px seam: 4px past the panel's edge
+    expect(panelWidthFromDrag(100, 1000, 500, "left")).toBe(396);
+    expect(panelWidthFromDrag(100, 1000, 700, "left")).toBe(596);
   });
 
   it("both sides respect the terminal's minimum width cap", () => {

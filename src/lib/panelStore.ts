@@ -280,9 +280,33 @@ export function clampPanelWidth(w: number): number {
 // nesting; if the panel is ever re-parented next to the sidebar again, these
 // functions become wrong by exactly the sidebar's width.
 
-/** Divider thickness in px — real layout space between the pane tree and the
- *  panel, so it counts against the terminal-side floor. */
+/** Divider thickness in px: its own element, drawn only under the pointer. */
 export const DIVIDER_WIDTH = 4;
+
+/** The gap between the shell row's sheets (and the row's own padding). The row
+ *  in App.tsx and the thread gallery take it from here. */
+export const SHELL_GAP = 8;
+
+/** A sheet's border in px (`.ksheet` in buttons.css, guarded by a test): the
+ *  thread sheet's terminal host is this much narrower than the sheet on each
+ *  side. */
+export const SHEET_BORDER = 1;
+
+/** The divider's margin on each side, in px. Negative so that its 4px sits in
+ *  the middle of the gap between the two sheets and the three flex items
+ *  (sheet, divider, panel) leave exactly one gap between the sheets. The
+ *  divider element applies it inline. */
+export const DIVIDER_MARGIN = DIVIDER_WIDTH / 2 - SHELL_GAP;
+
+/** What the docked divider takes from the row between the thread sheet and the
+ *  panel sheet: two flex gaps around the divider's margin box. */
+export const PANEL_SEAM = 2 * SHELL_GAP + DIVIDER_WIDTH + 2 * DIVIDER_MARGIN;
+
+/** Px between the workspace row's width and the pane tree's, besides the
+ *  panel's own width, while the panel is docked: the seam and the thread
+ *  sheet's two borders. Every width rule below counts the tree this way, so
+ *  the terminal host's real width and the store's agree. */
+export const PANEL_FOOTPRINT = PANEL_SEAM + 2 * SHEET_BORDER;
 
 /** How the panel occupies the workspace container for a given container width. */
 export type PanelLayout = {
@@ -308,9 +332,15 @@ export type PanelLayout = {
  *  exactly the width the UNDERLYING layout gave it (the spacer's job), which
  *  is the whole point of the feature: full view without a refit. */
 export function paneTreeWidthFor(containerWidth: number, layout: PanelLayout): number {
-  if (layout.mode === "overlay") return Math.round(containerWidth); // panel floats; tree keeps its width
-  if (layout.mode === "maximized") return Math.round(containerWidth) - (layout.spacer ?? 0);
-  return Math.round(containerWidth) - DIVIDER_WIDTH - layout.width;
+  const box = Math.round(containerWidth);
+  // The panel floats: the thread sheet keeps the whole row, less its borders.
+  if (layout.mode === "overlay") return box - 2 * SHEET_BORDER;
+  // The spacer stands where the docked panel stood, one gap after the sheet.
+  if (layout.mode === "maximized") {
+    const spacer = layout.spacer ?? 0;
+    return spacer > 0 ? box - PANEL_FOOTPRINT - spacer : box - 2 * SHEET_BORDER;
+  }
+  return box - PANEL_FOOTPRINT - layout.width;
 }
 
 /** Shell the user can actually SEE — the invariant the requirements state
@@ -341,7 +371,7 @@ export function shellVisibleWidthFor(containerWidth: number, layout: PanelLayout
  *    The panel's own readability floor still wins on a truly tiny container —
  *    there, the peek shrinks rather than the panel becoming unusable.
  *  - Otherwise DOCK, capped so the pane tree keeps MIN_TERMINAL_WIDTH *after*
- *    the divider's own 4px. (At the breakpoint that cap is 556px, comfortably
+ *    the seam and the thread sheet's borders (PANEL_FOOTPRINT). (At the breakpoint that cap is 550px, comfortably
  *    above MIN_PANEL_WIDTH, so a docked panel is never squeezed below its own
  *    floor.)
  *
@@ -367,7 +397,7 @@ export function panelLayoutFor(
     if (box < OVERLAY_BREAKPOINT) {
       return { mode: "overlay", width: Math.max(MIN_PANEL_WIDTH, Math.min(want, box - MIN_TERMINAL_WIDTH)) };
     }
-    return { mode: "docked", width: Math.min(want, box - MIN_TERMINAL_WIDTH - DIVIDER_WIDTH) };
+    return { mode: "docked", width: Math.min(want, box - MIN_TERMINAL_WIDTH - PANEL_FOOTPRINT) };
   })();
   if (!maximized) return base;
   const width =
@@ -375,16 +405,18 @@ export function panelLayoutFor(
   return {
     mode: "maximized",
     width,
-    spacer: base.mode === "docked" ? DIVIDER_WIDTH + base.width : 0,
+    // One flex gap already sits between the thread sheet and the spacer, so
+    // the spacer is the panel's width alone: the divider's room is that gap.
+    spacer: base.mode === "docked" ? base.width : 0,
   };
 }
 
 /** Divider drag → new stored width. On the RIGHT side the panel is anchored
- *  to the workspace container's right edge with the divider immediately left
- *  of it, so the width that puts the divider's left edge under the cursor is
- *  `containerRight - clientX - DIVIDER_WIDTH`; on the LEFT side (SWIT-33) the
- *  panel spans from the container's left edge to the divider, so it is
- *  `clientX - containerLeft`. Capped by the same
+ *  to the workspace container's right edge with the divider in the seam left
+ *  of it, so the width that puts the seam's middle under the cursor is
+ *  `containerRight - clientX - PANEL_SEAM / 2`; on the LEFT side (SWIT-33) the
+ *  panel spans from the container's left edge to the seam, so it is
+ *  `clientX - containerLeft - PANEL_SEAM / 2`. Capped by the same
  *  terminal-side floor panelLayoutFor enforces, then clamped into
  *  [MIN_PANEL_WIDTH, MAX_PANEL_WIDTH]. */
 export function panelWidthFromDrag(
@@ -396,14 +428,15 @@ export function panelWidthFromDrag(
    *  edge to the divider, so dragging RIGHT widens it. */
   side: PanelSide = "right"
 ): number {
+  // The cursor stays in the middle of the seam between the two sheets.
   const raw =
     side === "left"
-      ? clientX - containerLeft
-      : containerLeft + containerWidth - clientX - DIVIDER_WIDTH;
+      ? clientX - containerLeft - PANEL_SEAM / 2
+      : containerLeft + containerWidth - clientX - PANEL_SEAM / 2;
   if (!Number.isFinite(containerWidth) || containerWidth <= 0) return clampPanelWidth(raw);
   const cap = Math.max(
     MIN_PANEL_WIDTH,
-    Math.round(containerWidth) - MIN_TERMINAL_WIDTH - DIVIDER_WIDTH
+    Math.round(containerWidth) - MIN_TERMINAL_WIDTH - PANEL_FOOTPRINT
   );
   return clampPanelWidth(Math.min(raw, cap));
 }
@@ -451,7 +484,7 @@ export function defaultPanelWidth(containerWidth: number, cellWidth: number | nu
   if (!Number.isFinite(containerWidth) || containerWidth <= 0) return DEFAULT_PANEL_WIDTH;
   if (cellWidth === null || !Number.isFinite(cellWidth) || cellWidth <= 0) return DEFAULT_PANEL_WIDTH;
   const need = Math.ceil(TERMINAL_COLS * cellWidth) + TERMINAL_GUTTER;
-  return clampPanelWidth(Math.round(containerWidth) - DIVIDER_WIDTH - need);
+  return clampPanelWidth(Math.round(containerWidth) - PANEL_FOOTPRINT - need);
 }
 
 /** The width the host should REQUEST: the stored one when the user set it,
@@ -542,17 +575,16 @@ export function describeArtifact(artifact: Artifact): ArtifactDescription {
       };
     }
     case "page":
-      // The ✦ page (SWIT-48). The thread's TITLE is what the breadcrumb bar
-      // above already prints — the header stays generic and short. The title
-      // is the hover LEGEND for the `✦` mark (SWIT-69: surviving glyphs get
-      // a worded `title`).
+      // The thread's page. The thread's TITLE is what the breadcrumb
+      // bar above already prints — the header stays generic and short. The
+      // title is the page tab's hover text.
       return {
         icon: FILE_ICON,
         crumbs: [
           { text: "thread", tone: "dim" },
-          { text: "✦ page", tone: "bright" },
+          { text: "page", tone: "bright" },
         ],
-        title: "✦ — the thread's living page: questions, plan, evidence",
+        title: "The thread's page: what needs you, and everything it has made",
       };
     case "view":
       return {
@@ -872,8 +904,9 @@ export function artifactShortTitle(artifact: Artifact): string {
   // read through the same published label the header uses so the strip and the
   // header can never disagree about what a terminal is called.
   if (artifact.kind === "session") return sessionLabelFor(artifact.sessionId)?.name ?? "terminal";
-  // The ✦ page and views print their marks, not a path (they have none).
-  if (artifact.kind === "page") return "✦ page";
+  // The page and views print their names, not a path (they have none). The
+  // page's tab is "Page" first in the strip, as in Ky.
+  if (artifact.kind === "page") return "Page";
   if (artifact.kind === "view") {
     return artifact.drill ? `${artifact.viewId} › ${artifact.drill.key}` : artifact.viewId;
   }

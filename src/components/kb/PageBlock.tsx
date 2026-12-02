@@ -18,40 +18,34 @@ import { useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { ago, statusTone, titleCase } from "../../lib/statusPill";
 import type { PillTone } from "../../lib/statusPill";
+import { T } from "../../lib/typeScale";
 import { Button } from "../Buttons";
 import { Icon } from "../icons";
 
-const READING = "var(--font-ui)";
-
+// The header is the card's own title row, not a darker slab: the card is a
+// lighter tint of the sheet, so only a hairline sets the title off.
 const HEADER: CSSProperties = {
   display: "flex",
   minWidth: 0,
   alignItems: "center",
   gap: 10,
-  // --bg-hover, not --bg-active: on the --bg-panel body (#141414) the
-  // #1a1a1a step is the one global.css says "is too close to read"; the
-  // header strip is a structural surface, not a hover accent.
-  background: "var(--bg-hover)",
   padding: "9px 14px 8px",
 };
 
 const TITLE: CSSProperties = {
+  ...T.subheading,
   margin: 0,
   whiteSpace: "nowrap",
-  fontFamily: READING,
-  fontSize: 13.5,
-  fontWeight: 600,
   color: "var(--text-primary)",
 };
 
 const NOTE: CSSProperties = {
+  ...T.caption,
   minWidth: 0,
   flex: 1,
   overflow: "hidden",
   textOverflow: "ellipsis",
   whiteSpace: "nowrap",
-  fontFamily: READING,
-  fontSize: 10,
   color: "var(--text-faint)",
 };
 
@@ -64,10 +58,10 @@ const BODY: CSSProperties = {
   overflowX: "auto",
 };
 
-/** A section of the page: a titled block over its rows — header on the
- *  raised surface with a hairline under it while open, an optional dim note
- *  and an action slot at the right, an optional fold chevron (Ky's
- *  PageBlock). Radius 9, `--bg-panel` body. */
+/** A section of the page: a titled block over its rows — a glass card
+ *  (`kcard`, radius 10) whose title row has a hairline under it while open, an
+ *  optional dim note and an action slot at the right, an optional fold chevron
+ *  (Ky's PageBlock). */
 export function PageBlock({
   title,
   note,
@@ -90,15 +84,11 @@ export function PageBlock({
 }) {
   const open = fold ? fold.open : true;
   return (
-    <section
-      data-page-block={dataPageBlock}
-      style={{ borderRadius: 9, border: "1px solid var(--border)", background: "var(--bg-panel)" }}
-    >
+    <section data-page-block={dataPageBlock} className="kcard" style={{ borderRadius: 10 }}>
       <header
         style={{
           ...HEADER,
-          borderBottom: open ? "1px solid var(--border)" : "none",
-          borderRadius: open ? "8px 8px 0 0" : 8,
+          borderBottom: open ? "1px solid var(--sheet-border)" : "none",
         }}
       >
         <h2 style={TITLE}>
@@ -139,12 +129,9 @@ export function ColumnHeads({ grid, labels }: { grid: CSSProperties; labels: rea
         display: "grid",
         ...grid,
         columnGap: 11,
-        borderBottom: "1px solid var(--border)",
+        borderBottom: "1px solid var(--sheet-border)",
         padding: "7px 0 5px",
-        fontFamily: READING,
-        fontSize: 9,
-        textTransform: "uppercase",
-        letterSpacing: "0.06em",
+        ...T.kicker,
         color: "var(--text-faint)",
       }}
     >
@@ -156,13 +143,14 @@ export function ColumnHeads({ grid, labels }: { grid: CSSProperties; labels: rea
 }
 
 /** check · item · link · status · owner. */
-export const TODO_GRID: CSSProperties = { gridTemplateColumns: "14px minmax(0,1fr) 150px 124px 52px" };
-/** artifact · title · status · updated · ×. */
-export const ARTIFACT_GRID: CSSProperties = { gridTemplateColumns: "176px minmax(0,1fr) 124px 52px 14px" };
+export const TODO_GRID: CSSProperties = { gridTemplateColumns: "14px minmax(0,1fr) minmax(0,0.5fr) 88px 48px" };
+/** artifact · title · status · updated · ×. The two text columns share what the
+ *  panel's width leaves, so neither is squeezed to a few letters. */
+export const ARTIFACT_GRID: CSSProperties = { gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr) 80px 44px 14px" };
 /** time · line. */
 export const TURN_GRID: CSSProperties = { gridTemplateColumns: "64px minmax(0,1fr)" };
 /** verdict · claim · n · report · updated (SWIT-106, the Findings ledger). */
-export const FINDING_GRID: CSSProperties = { gridTemplateColumns: "58px minmax(0,1fr) 72px 150px 52px 14px" };
+export const FINDING_GRID: CSSProperties = { gridTemplateColumns: "58px minmax(0,1fr) 56px minmax(0,0.5fr) 44px 14px" };
 /** job · last line · state · age · stop (SWIT-109, the Jobs block). */
 export const JOB_GRID: CSSProperties = { gridTemplateColumns: "130px minmax(0,1fr) 124px 52px 52px" };
 
@@ -182,8 +170,7 @@ const PILL_BASE: CSSProperties = {
   whiteSpace: "nowrap",
   justifyContent: "center",
   borderRadius: 11,
-  fontFamily: READING,
-  fontSize: 10,
+  ...T.caption,
   fontWeight: 600,
   padding: "2px 8px",
 };
@@ -212,7 +199,7 @@ export function StatusPill({ word, tone }: { word: string; tone?: PillTone }) {
   );
 }
 
-const AGE: CSSProperties = { whiteSpace: "nowrap", textAlign: "right", fontFamily: READING, fontSize: 10, color: "var(--text-faint)" };
+const AGE: CSSProperties = { ...T.caption, whiteSpace: "nowrap", textAlign: "right", color: "var(--text-faint)" };
 
 /** A row's age, dim at the right, with the new dot in front of it when the
  *  row moved since the reader last looked (Ky's Age). */

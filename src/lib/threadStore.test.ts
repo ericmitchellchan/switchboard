@@ -56,6 +56,9 @@ import {
   autoThreadTitle,
   themeThreadTitle,
   THEME_TITLE_MAX,
+  messageThreadTitle,
+  titleFromFirstMessage,
+  MESSAGE_TITLE_MAX,
   requestThreadRename,
   clearThreadRenameRequest,
   renameEditorHoldsFocus,
@@ -881,23 +884,35 @@ describe("archived thread selection", () => {
 });
 
 describe("selectMenuThreads", () => {
-  it("caps the rail at the limit", () => {
+  // The rail lists every active thread; a caller that wants a cap passes one.
+  const CAP = 8;
+
+  it("lists every active thread by default, newest first, archived left out", () => {
+    const list = [...Array.from({ length: 20 }, (_, i) => ht(`t${i}`, i)), ht("gone", 99, { archivedAt: 5 })];
+    const out = selectMenuThreads(list, new Set());
+    expect(MENU_THREAD_LIMIT).toBe(Number.POSITIVE_INFINITY);
+    expect(out).toHaveLength(20);
+    expect(out[0].id).toBe("t19");
+    expect(out.map((t) => t.id)).not.toContain("gone");
+  });
+
+  it("caps the rail at an explicit limit", () => {
     const list = Array.from({ length: 20 }, (_, i) => ht(`t${i}`, i));
-    expect(selectMenuThreads(list, new Set())).toHaveLength(MENU_THREAD_LIMIT);
+    expect(selectMenuThreads(list, new Set(), CAP)).toHaveLength(CAP);
   });
 
   it("keeps every LIVE thread visible however old it is", () => {
     // t0 is the oldest of 20 — it would be cut, but it is live.
     const list = Array.from({ length: 20 }, (_, i) => ht(`t${i}`, i));
-    const out = selectMenuThreads(list, new Set(["t0"]));
-    expect(out).toHaveLength(MENU_THREAD_LIMIT);
+    const out = selectMenuThreads(list, new Set(["t0"]), CAP);
+    expect(out).toHaveLength(CAP);
     expect(out[0].id).toBe("t0");
   });
 
   it("grows past the limit rather than hiding a live thread", () => {
     const list = Array.from({ length: 20 }, (_, i) => ht(`t${i}`, i));
     const live = new Set(list.slice(0, 12).map((t) => t.id));
-    const out = selectMenuThreads(list, live);
+    const out = selectMenuThreads(list, live, CAP);
     expect(out).toHaveLength(12);
     expect(out.every((t) => live.has(t.id))).toBe(true);
   });
@@ -1119,12 +1134,14 @@ describe("menuThreadRows (what the rail draws = what Ctrl+1–9 counts)", () => 
     );
   });
 
-  it("keeps the cap and the live-never-truncated rule in both modes", () => {
+  it("lists every active thread in both modes, and keeps the cap and live-never-truncated rule when one is passed", () => {
     const many = Array.from({ length: 20 }, (_, i) => ht(`t${i}`, i));
-    expect(menuThreadRows(many, new Set(), false)).toHaveLength(MENU_THREAD_LIMIT);
-    expect(menuThreadRows(many, new Set(), true)).toHaveLength(MENU_THREAD_LIMIT);
-    expect(menuThreadRows(many, new Set(["t0"]), false)[0].id).toBe("t0");
-    expect(menuThreadRows(many, new Set(["t0"]), true)[0].id).toBe("t0");
+    expect(menuThreadRows(many, new Set(), false)).toHaveLength(20);
+    expect(menuThreadRows(many, new Set(), true)).toHaveLength(20);
+    expect(menuThreadRows(many, new Set(), false, 8)).toHaveLength(8);
+    expect(menuThreadRows(many, new Set(), true, 8)).toHaveLength(8);
+    expect(menuThreadRows(many, new Set(["t0"]), false, 8)[0].id).toBe("t0");
+    expect(menuThreadRows(many, new Set(["t0"]), true, 8)[0].id).toBe("t0");
   });
 
   it("drops archived threads like the rail does", () => {
@@ -1462,6 +1479,82 @@ describe("a thread names itself from its page theme (SWIT-105)", () => {
     // tell apart — stated here; App applies the rule at most once per thread
     // per app session, so it does not fight the user within one.
     __resetThreadStoreForTests();
+  });
+});
+
+describe("a thread names itself from the first message", () => {
+  beforeEach(() => __resetThreadStoreForTests());
+
+  it("takes the first line, whitespace folded", () => {
+    expect(messageThreadTitle("  why does   the sync drop my tabs  \nsecond line")).toBe("why does the sync drop my tabs");
+    expect(messageThreadTitle("\n  fix the login redirect")).toBe("fix the login redirect");
+  });
+
+  it("cuts at 60 characters with an ellipsis that counts toward the 60", () => {
+    const sixty = "word ".repeat(11) + "abcde"; // exactly 60
+    expect(Array.from(sixty)).toHaveLength(MESSAGE_TITLE_MAX);
+    expect(messageThreadTitle(sixty)).toBe(sixty);
+    const long = `${"y ".repeat(30)}tail`; // 64
+    const cut = messageThreadTitle(long)!;
+    expect(Array.from(cut)).toHaveLength(MESSAGE_TITLE_MAX);
+    expect(cut.endsWith("…")).toBe(true);
+    // Counted in code points: an emoji is never halved.
+    const emoji = messageThreadTitle(`${"😀 ".repeat(40)}`)!;
+    expect(Array.from(emoji).length).toBeLessThanOrEqual(MESSAGE_TITLE_MAX);
+    expect(emoji).not.toMatch(/[\uD800-\uDBFF]$/);
+  });
+
+  it("skips a slash command, the Decide batch's lines and replies under three words", () => {
+    expect(messageThreadTitle("/pickup the switchboard thread")).toBeNull();
+    expect(messageThreadTitle("Decisions:\n1. Use the cache\n   → B")).toBeNull();
+    expect(messageThreadTitle("note: remember the fallback path")).toBeNull();
+    for (const reply of ["yes", "continue", "ok go", "   ", ""]) {
+      expect(messageThreadTitle(reply)).toBeNull();
+    }
+    expect(messageThreadTitle("fix the rail")).toBe("fix the rail");
+  });
+
+  it("a blank first line is skipped over, not judged", () => {
+    expect(messageThreadTitle("\n\nwhy is the panel empty")).toBe("why is the panel empty");
+  });
+
+  const FIRST = { sendOrdinal: 1, chatStarted: false };
+
+  it("names only a thread still titled exactly `New thread`", () => {
+    expect(titleFromFirstMessage(NEW_THREAD_TITLE, "look at the churn numbers", FIRST)).toBe("look at the churn numbers");
+    // A name the person typed is never replaced, nor is a theme's title or `repo · date`.
+    expect(titleFromFirstMessage("gamma review", "look at the churn numbers", FIRST)).toBeNull();
+    expect(titleFromFirstMessage("Pin the grid like Ky", "look at the churn numbers", FIRST)).toBeNull();
+    expect(titleFromFirstMessage(defaultThreadTitle("lodestar", new Date(2026, 8, 30)), "look at the churn numbers", FIRST)).toBeNull();
+    expect(titleFromFirstMessage("new thread", "look at the churn numbers", FIRST)).toBeNull();
+  });
+
+  it("only the first message sent through the composer can name the thread", () => {
+    const t = createThreadRecord({ title: NEW_THREAD_TITLE, workingDir: "C:/p/switchboard" });
+    // A skipped first message ("yes") is still the first: a later one never names it.
+    expect(titleFromFirstMessage(getThreadById(t.id)!.title, "yes", FIRST)).toBeNull();
+    expect(
+      titleFromFirstMessage(getThreadById(t.id)!.title, "ok that looks right to me", { sendOrdinal: 2, chatStarted: false })
+    ).toBeNull();
+    // The first, when it describes the work, names it — once.
+    const named = titleFromFirstMessage(getThreadById(t.id)!.title, "why does the sync drop my tabs", FIRST);
+    renameThread(t.id, named!);
+    expect(getThreadById(t.id)!.title).toBe("why does the sync drop my tabs");
+    expect(titleFromFirstMessage(getThreadById(t.id)!.title, "a second message entirely", FIRST)).toBeNull();
+    expect(autoThreadTitle(getThreadById(t.id)!.title, "A theme later")).toBeNull();
+    // A thread nobody wrote to is still named by its theme.
+    expect(autoThreadTitle(NEW_THREAD_TITLE, "Pin the grid like Ky")).toBe("Pin the grid like Ky");
+  });
+
+  it("a thread a real turn already happened in is not named by a later message", () => {
+    // An old thread, or one driven from the raw terminal: chatStarted is true.
+    expect(
+      titleFromFirstMessage(NEW_THREAD_TITLE, "look at the churn numbers", { sendOrdinal: 1, chatStarted: true })
+    ).toBeNull();
+  });
+
+  it("stands down while a title box is open on the thread", () => {
+    expect(titleFromFirstMessage(NEW_THREAD_TITLE, "look at the churn numbers", { ...FIRST, editorOpen: true })).toBeNull();
   });
 });
 
