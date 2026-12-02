@@ -508,13 +508,15 @@ export function remapThreadSessions(
 }
 
 // ── Thread history selection (increment C) ───────────────────────────────────
-// Threads are the LONG history; the side menu is a 218px rail. These pure
+// Threads are the LONG history; the side menu is a 236px rail. These pure
 // helpers decide what the rail shows and how the See-all screen orders and
 // filters. Kept here (not in the components) so the "a live thread is never
 // scrolled out of the list" rule is unit-tested rather than eyeballed.
 
-/** Rows the side-menu Threads section shows before the `See all (N)` row. */
-export const MENU_THREAD_LIMIT = 8;
+/** Rows the side-menu Threads section shows: every active thread, like Ky's
+ *  rail (the list scrolls; archived threads are what `See all` is for). The
+ *  `limit` parameters below stay, so a caller can still cap. */
+export const MENU_THREAD_LIMIT = Number.POSITIVE_INFINITY;
 
 /** Canonical history order: LIVE threads first, then most-recent activity
  *  first, then newest-created, then id — the last two only so the order is
@@ -554,6 +556,19 @@ export function selectMenuThreads(
   let liveCount = 0;
   for (const t of sorted) if (live.has(t.id)) liveCount++;
   return sorted.slice(0, Math.max(limit, liveCount));
+}
+
+/** Does this thread wait on the person? Its agent is at a prompt
+ *  (`waiting`, only while claude runs), or its page holds an open question, or
+ *  a decision was saved and not yet sent. The word on the row is `reply`; this
+ *  is the answer to whether it shows, and the tooltip says which. Pure. */
+export function threadWaitsOnPerson(args: {
+  live: boolean;
+  status: AgentStatus | undefined;
+  openQuestions: number;
+  unsentDecisions: number;
+}): boolean {
+  return (args.live && args.status === "waiting") || args.openQuestions > 0 || args.unsentDecisions > 0;
 }
 
 /** A tab-bar-less session as the menu sees it (SWIT-46): published by App

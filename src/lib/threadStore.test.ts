@@ -884,23 +884,35 @@ describe("archived thread selection", () => {
 });
 
 describe("selectMenuThreads", () => {
-  it("caps the rail at the limit", () => {
+  // The rail lists every active thread; a caller that wants a cap passes one.
+  const CAP = 8;
+
+  it("lists every active thread by default, newest first, archived left out", () => {
+    const list = [...Array.from({ length: 20 }, (_, i) => ht(`t${i}`, i)), ht("gone", 99, { archivedAt: 5 })];
+    const out = selectMenuThreads(list, new Set());
+    expect(MENU_THREAD_LIMIT).toBe(Number.POSITIVE_INFINITY);
+    expect(out).toHaveLength(20);
+    expect(out[0].id).toBe("t19");
+    expect(out.map((t) => t.id)).not.toContain("gone");
+  });
+
+  it("caps the rail at an explicit limit", () => {
     const list = Array.from({ length: 20 }, (_, i) => ht(`t${i}`, i));
-    expect(selectMenuThreads(list, new Set())).toHaveLength(MENU_THREAD_LIMIT);
+    expect(selectMenuThreads(list, new Set(), CAP)).toHaveLength(CAP);
   });
 
   it("keeps every LIVE thread visible however old it is", () => {
     // t0 is the oldest of 20 — it would be cut, but it is live.
     const list = Array.from({ length: 20 }, (_, i) => ht(`t${i}`, i));
-    const out = selectMenuThreads(list, new Set(["t0"]));
-    expect(out).toHaveLength(MENU_THREAD_LIMIT);
+    const out = selectMenuThreads(list, new Set(["t0"]), CAP);
+    expect(out).toHaveLength(CAP);
     expect(out[0].id).toBe("t0");
   });
 
   it("grows past the limit rather than hiding a live thread", () => {
     const list = Array.from({ length: 20 }, (_, i) => ht(`t${i}`, i));
     const live = new Set(list.slice(0, 12).map((t) => t.id));
-    const out = selectMenuThreads(list, live);
+    const out = selectMenuThreads(list, live, CAP);
     expect(out).toHaveLength(12);
     expect(out.every((t) => live.has(t.id))).toBe(true);
   });
@@ -1122,12 +1134,14 @@ describe("menuThreadRows (what the rail draws = what Ctrl+1–9 counts)", () => 
     );
   });
 
-  it("keeps the cap and the live-never-truncated rule in both modes", () => {
+  it("lists every active thread in both modes, and keeps the cap and live-never-truncated rule when one is passed", () => {
     const many = Array.from({ length: 20 }, (_, i) => ht(`t${i}`, i));
-    expect(menuThreadRows(many, new Set(), false)).toHaveLength(MENU_THREAD_LIMIT);
-    expect(menuThreadRows(many, new Set(), true)).toHaveLength(MENU_THREAD_LIMIT);
-    expect(menuThreadRows(many, new Set(["t0"]), false)[0].id).toBe("t0");
-    expect(menuThreadRows(many, new Set(["t0"]), true)[0].id).toBe("t0");
+    expect(menuThreadRows(many, new Set(), false)).toHaveLength(20);
+    expect(menuThreadRows(many, new Set(), true)).toHaveLength(20);
+    expect(menuThreadRows(many, new Set(), false, 8)).toHaveLength(8);
+    expect(menuThreadRows(many, new Set(), true, 8)).toHaveLength(8);
+    expect(menuThreadRows(many, new Set(["t0"]), false, 8)[0].id).toBe("t0");
+    expect(menuThreadRows(many, new Set(["t0"]), true, 8)[0].id).toBe("t0");
   });
 
   it("drops archived threads like the rail does", () => {

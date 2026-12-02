@@ -311,6 +311,59 @@ html, body, #root {
   outline: 1px solid rgba(232, 183, 101, 0.6);
 }
 
+/* THE SIDE MENU'S ROW (Ky's railRow): one look for a thread, a shell and a
+   destination. 28px, a rounded-full pill, 13px at weight 500. The open row is
+   the filled pill. The name takes the whole row; the `…` menu is out of the
+   flow until the row is hovered or focused, so it never narrows a name at
+   rest. Rules are in the components layer, like the button set's. */
+@layer components {
+  .srow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 28px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-ui);
+    font-size: var(--t-body-size);
+    font-weight: 500;
+    line-height: var(--t-body-line);
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .srow:hover { background: var(--glass-bg); color: var(--text-primary); }
+  .srow.is-on { background: var(--glass-bg-on); color: var(--text-primary); }
+  .srow:focus-visible { outline: 2px solid var(--text-primary); outline-offset: -2px; }
+  .srow-dot { flex: none; display: inline-flex; }
+  .srow-glyph { flex: none; width: 14px; text-align: center; color: var(--text-muted); }
+  .srow-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .srow-reply {
+    flex: none;
+    font-size: var(--t-caption-size);
+    font-weight: 500;
+    color: var(--tone-amber);
+  }
+  .srow-chip {
+    flex: none;
+    padding: 0 6px;
+    border: 1px solid var(--glass-border);
+    border-radius: 999px;
+    font-size: var(--t-caption-size);
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+  .srow-count { flex: none; font-size: var(--t-caption-size); color: var(--text-muted); }
+  .srow-menu { display: none; flex: none; align-items: center; }
+  .srow:hover .srow-menu,
+  .srow:focus-within .srow-menu,
+  .srow.is-menu .srow-menu { display: flex; }
+}
+
 /* The ✦ page's evidence rows (SWIT-78, Ky's CC-703): the `×` that takes a
    row off the page is faint and hover/focus-only — sweeping the list must
    not read as a list of delete buttons — and rose only under the pointer

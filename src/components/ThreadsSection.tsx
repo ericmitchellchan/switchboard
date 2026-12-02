@@ -1,44 +1,36 @@
 // Threads band of the workstation side menu — modelled on Ky's desktop
 // sidebar (SWIT-56; `ky-desktop/src/ky/main/Sidebar.tsx`, THREADS section):
 //
-//     THREADS                        SEE ALL (N)  +
-//     ● New thread                  switchboard
-//     ● fix the fit queue           lodestar
+//     ⌄ Threads                      See all (N)  +
+//     ● New thread
+//     ● fix the fit queue                  reply
 //
 // The band owns its HEADER (SideMenu renders <ThreadsSection /> and nothing
-// else for this band): `THREADS` and `SEE ALL` both open the history screen
-// (`{screen:"threads"}`), `SEE ALL` carries the ACTIVE count, and `+` drops a
-// small anchored CHOOSER (0.5.2 — Eric: "What if I don't want switchboard?"):
-// the merged registry+config repo list Ctrl+T's dialog reads, the current
-// default target first and PRESELECTED (Enter = the old blind create, zero
-// extra cost), the rest alphabetical, `no repo — shell in <dir>` last. The
-// pick creates IMMEDIATELY — titled `New thread`, title into inline rename
-// (threadStore.requestThreadRename). The full picker dialog stays on Ctrl+T.
+// else for this band): the fold chevron and `Threads` fold the list, `See all`
+// opens the history screen (`{screen:"threads"}`) and carries the ACTIVE
+// count, and `+` drops a small anchored CHOOSER (0.5.2 — Eric: "What if I
+// don't want switchboard?"): the merged registry+config repo list Ctrl+T's
+// dialog reads, the current default target first and PRESELECTED (Enter = the
+// old blind create, zero extra cost), the rest alphabetical, `no repo — shell
+// in <dir>` last. The pick creates IMMEDIATELY — titled `New thread`, title
+// into inline rename (threadStore.requestThreadRename). The full picker
+// dialog stays on Ctrl+T.
 //
-// Rows are dense 11.5px: status dot + title + a DIM PROJECT SUFFIX in flat
-// mode (tabLabel.tabRepoSuffix's rule, so `switchboard · Sep 1` does not print
-// the project twice) + the `⋯` menu, which appears on HOVER/FOCUS only. No
-// chips except `↓ N` (unread posts), a dim `· N` open-question count with a
-// worded tooltip (SWIT-69 — the filled `?` glyph chip is retired; the waiting
-// state lives in the status dot) and `booting…` (the revive-boot window) —
-// the status dot's statusConfig color is the ONLY color allowed; a dead row
-// is the exited color and no chip: clicking it revives.
+// Rows are Ky's (ThreadRowView): 13px, the name takes the whole row, the repo
+// is in the tooltip, the open thread is a filled pill, a thread that waits on
+// the person says `reply` in amber, and the `⋯` menu shows on hover. The dot
+// is the status colour; a dead row is the exited colour and clicking it
+// revives.
 //
-// FLAT in bare mode: live threads first, then most recent by last activity,
-// capped by selectMenuThreads' rule (a live thread is never truncated out —
-// the count on SEE ALL says how many more there are). The SWIT-46 project
-// GROUP HEADERS and the `shells` group render in FULL shell mode only
+// Every ACTIVE thread is listed (archived ones are what `See all` is for):
+// live first, then most recent by last activity. The project GROUP
+// HEADERS and the `shells` group render in FULL shell mode only
 // (`?shell=full` / config `shell_mode`); both modes draw the same rows through
 // threadStore.menuThreadRows, which is also what Ctrl+1–9 counts.
 //
 // Data flows from the threadStore singleton (useThreadsView); actions flow
 // back through the registered ThreadActions bridge (App owns session
 // creation/revival).
-//
-// SKIN (SWIT-57): the band header, the list row (hover = `--bg-active` +
-// `--text-primary`, active = the same fill + the inset bar) and the chip are
-// the kit's — design/wireframe-kit/components.md — nothing here is styled
-// that the kit does not name.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -55,6 +47,7 @@ import {
   clearThreadRenameRequest,
   quickCreateWorkingDir,
   orderThreadRepoChoices,
+  threadWaitsOnPerson,
 } from "../lib/threadStore";
 import type { ThreadCreateTarget } from "../lib/threadStore";
 import type { MenuSession } from "../lib/threadStore";
@@ -68,9 +61,12 @@ import { sessionDirFor } from "../lib/devServer";
 import { getActiveTabSession } from "../lib/panelStore";
 import { getHomeDir } from "../lib/ipc";
 import { useShellMode } from "../lib/shellMode";
-import { tabRepoSuffix } from "../lib/tabLabel";
+import { T } from "../lib/typeScale";
 import { ThreadLaneEditor, ThreadRowMenu, ThreadTitleEditor, threadMenuItems } from "./ThreadRowMenu";
+import { ThreadRowView } from "./ThreadRowView";
+import { PulsingDot } from "./PulsingDot";
 import { Button, IconButton } from "./Buttons";
+import { Icon } from "./icons";
 
 /** SWIT-108: the reason a thread cannot join a lane (its folder is in no
  *  registry project), or null. Unknown while the registry has not loaded —
@@ -95,64 +91,41 @@ export function useThreadProject(thread: Pick<Thread, "workingDir" | "lane" | "l
  *  single source of truth, so a palette change lands here too. */
 const EXITED_COLOR = STATUS_CONFIGS.exited.color;
 
-const ROW_STYLE: CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 8,
-  width: "100%",
-  padding: "5px 12px",
-  background: "none",
-  border: "none",
-  boxShadow: "none",
-  color: "var(--text-secondary)",
-  fontFamily: "var(--font-ui)",
-  fontSize: 11.5,
-  textAlign: "left",
-  cursor: "pointer",
-};
+/** The band's fold state, kept like the menu's other bands. */
+const FOLD_KEY = "switchboard:sidemenu:threads";
 
-/** The `⋯` slot. Fixed width, ALWAYS rendered — increment B made the rail's
- *  icon column exact and a hover-conditional element in the flow would undo
- *  that by re-flowing the row under the cursor (the tab strip's `×` learned
- *  the same lesson). Only the trigger's `visibility` toggles. */
-const MENU_SLOT_STYLE: CSSProperties = {
-  flex: "none",
-  width: 14,
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-};
-
-const CHIP_STYLE: CSSProperties = {
-  flex: "none",
-  fontSize: 9,
-  border: "1px solid var(--border-subtle)",
-  borderRadius: 4,
-  padding: "0 5px",
-  color: "var(--text-muted)",
-  whiteSpace: "nowrap",
-};
-
-/** The header's small-caps voice — the same 9.5px uppercase the other band
- *  labels use (SideMenu.SectionLabel), so the band reads as one of them. */
-const HEADER_TEXT: CSSProperties = {
-  fontFamily: "var(--font-ui)",
-  fontSize: 9.5,
-  textTransform: "uppercase",
-  letterSpacing: 1,
-  whiteSpace: "nowrap",
-};
+function useThreadsFold(): [boolean, () => void] {
+  const [open, setOpen] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(FOLD_KEY) !== "closed";
+    } catch {
+      return true;
+    }
+  });
+  const toggle = useCallback(() => {
+    setOpen((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(FOLD_KEY, next ? "open" : "closed");
+      } catch {
+        // ignore — the fold just won't persist
+      }
+      return next;
+    });
+  }, []);
+  return [open, toggle];
+}
 
 export function ThreadsSection({ repos }: { repos: readonly RepoConfig[] }) {
   const view = useThreadsView();
   const bare = useShellMode() === "bare";
+  const [open, toggleOpen] = useThreadsFold();
 
-  // The rows: selectMenuThreads caps the rail at MENU_THREAD_LIMIT but never
-  // truncates a LIVE thread out (you must always be able to reach the
-  // conversation you are having). ARCHIVED threads are not on this rail at all
-  // (increment E) and the header's count is the ACTIVE count for the same
-  // reason — SEE ALL opens the history screen's Active tab, and a total that
-  // included put-away threads would promise rows that tab does not show.
+  // The rows: every ACTIVE thread (selectMenuThreads; live first, then recency).
+  // ARCHIVED threads are not on this rail at all (increment E) and the header's
+  // count is the ACTIVE count for the same reason — See all opens the history
+  // screen's Active tab, and a total that included put-away threads would
+  // promise rows that tab does not show.
   const active = activeThreads(view.threads);
   const shown = selectMenuThreads(view.threads, view.launched);
   // Full mode keeps the SWIT-46 grouping (a fold over the same selection).
@@ -162,7 +135,7 @@ export function ThreadsSection({ repos }: { repos: readonly RepoConfig[] }) {
   // shell — the promote-on-claude rule). Full mode only (SWIT-55).
   const shells = bare ? [] : selectShellSessions(view.threads, view.menuSessions);
 
-  const row = (t: Thread, withSuffix: boolean) => (
+  const row = (t: Thread) => (
     <ThreadRow
       key={t.id}
       thread={t}
@@ -173,39 +146,55 @@ export function ThreadsSection({ repos }: { repos: readonly RepoConfig[] }) {
       unread={view.unreadPosts[t.id] ?? 0}
       questions={view.openQuestions[t.id] ?? 0}
       unsent={view.unsentDecisions[t.id] ?? 0}
-      suffix={withSuffix ? tabRepoSuffix(t.title, threadRepoName(t.workingDir)) : null}
       renameRequested={view.renameRequest === t.id}
     />
   );
 
   return (
     <>
-      <BandHeader total={active.length} repos={repos} />
-      {groups
-        ? groups.map((g) => (
-            <div key={g.project}>
-              <GroupHeader project={g.project} meta={g.liveCount > 0 ? `${g.liveCount} ●` : undefined} />
-              {g.threads.map((t) => row(t, false))}
+      <BandHeader total={active.length} repos={repos} open={open} onToggle={toggleOpen} />
+      {open && (
+        <div style={ROWS_STYLE}>
+          {groups
+            ? groups.map((g) => (
+                <div key={g.project}>
+                  <GroupHeader project={g.project} meta={g.liveCount > 0 ? `${g.liveCount} ●` : undefined} />
+                  {g.threads.map((t) => row(t))}
+                </div>
+              ))
+            : shown.map((t) => row(t))}
+          {shells.length > 0 && (
+            <div>
+              <GroupHeader project="shells" meta={String(shells.length)} />
+              {shells.map((s) => (
+                <ShellRow key={s.id} session={s} active={s.id === view.activeSessionId} />
+              ))}
             </div>
-          ))
-        : shown.map((t) => row(t, true))}
-      {shells.length > 0 && (
-        <div>
-          <GroupHeader project="shells" meta={String(shells.length)} />
-          {shells.map((s) => (
-            <ShellRow key={s.id} session={s} active={s.id === view.activeSessionId} />
-          ))}
+          )}
         </div>
       )}
     </>
   );
 }
 
-/** `THREADS · SEE ALL (N) · +` (SWIT-56). The label and SEE ALL both open the
- *  history screen — reachable however short the list is — and `N` is the
- *  ACTIVE count (the history screen's Active tab), dim so the word leads.
- *  `+` creates directly through the actions bridge; nothing here knows how. */
-function BandHeader({ total, repos }: { total: number; repos: readonly RepoConfig[] }) {
+/** The rows sit 8px in from the sheet's edges, like Ky's rail. */
+const ROWS_STYLE: CSSProperties = { padding: "0 8px" };
+
+/** `⌄ Threads · See all (N) · +`. The fold chevron and the word fold the list;
+ *  `See all` opens the history screen — reachable however short the list is —
+ *  and `N` is the ACTIVE count (the history screen's Active tab). `+` creates
+ *  directly through the actions bridge; nothing here knows how. */
+function BandHeader({
+  total,
+  repos,
+  open,
+  onToggle,
+}: {
+  total: number;
+  repos: readonly RepoConfig[];
+  open: boolean;
+  onToggle: () => void;
+}) {
   const [chooserOpen, setChooserOpen] = useState(false);
   const plusRef = useRef<HTMLButtonElement>(null);
   const openHistory = () => navigate({ screen: "threads" });
@@ -214,24 +203,41 @@ function BandHeader({ total, repos }: { total: number; repos: readonly RepoConfi
       style={{
         display: "flex",
         alignItems: "center",
-        gap: 10,
-        padding: "10px 12px 4px",
+        gap: 6,
+        padding: "10px 12px 4px 19px",
       }}
     >
-      <span
-        onClick={openHistory}
-        title="Open the full thread history"
-        style={{ ...HEADER_TEXT, color: "var(--text-dim)", cursor: "pointer", flex: 1, minWidth: 0 }}
+      {/* raw-button: the band's fold toggle, a chevron and the word `Threads` as one target */}
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        title={open ? "Fold the thread list" : "Show the thread list"}
+        style={{
+          ...T.subheading,
+          display: "flex",
+          alignItems: "center",
+          gap: 6,
+          flex: 1,
+          minWidth: 0,
+          padding: 0,
+          background: "none",
+          border: "none",
+          color: "var(--text-primary)",
+          cursor: "pointer",
+          textAlign: "left",
+        }}
       >
+        <Icon name={open ? "chevron-down" : "chevron-right"} size={10} />
         Threads
-      </span>
+      </button>
       <Button
         kind="quiet"
         size="sm"
         onClick={openHistory}
         title={`${total} active thread${total === 1 ? "" : "s"} — open the full history`}
       >
-        See all <span style={{ color: "var(--text-faint)", letterSpacing: 0 }}>({total})</span>
+        See all <span style={{ color: "var(--text-muted)" }}>({total})</span>
       </Button>
       <IconButton
         ref={plusRef}
@@ -256,19 +262,16 @@ function GroupHeader({ project, meta }: { project: string; meta?: string }) {
   return (
     <div
       style={{
+        ...T.caption,
         display: "flex",
         alignItems: "center",
-        padding: "6px 12px 1px",
+        padding: "6px 11px 1px",
         color: "var(--text-muted)",
-        fontFamily: "var(--font-ui)",
-        fontSize: 10.5,
         whiteSpace: "nowrap",
       }}
     >
       <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{project}</span>
-      {meta && (
-        <span style={{ marginLeft: "auto", fontSize: 9, color: "var(--text-faint)" }}>{meta}</span>
-      )}
+      {meta && <span style={{ marginLeft: "auto", color: "var(--text-faint)" }}>{meta}</span>}
     </div>
   );
 }
@@ -277,33 +280,20 @@ function GroupHeader({ project, meta }: { project: string; meta?: string }) {
  *  no rename; clicking shows its tab (the same plain switch the Projects
  *  tree's `terminals` rows make, through the same bridge). */
 function ShellRow({ session, active }: { session: MenuSession; active: boolean }) {
-  const [hover, setHover] = useState(false);
   const cfg = STATUS_CONFIGS[session.status] ?? STATUS_CONFIGS.idle;
   return (
     // raw-button: a side-menu row (status dot, name, folder) that switches to the shell's tab
     <button
       type="button"
+      className={active ? "srow is-on" : "srow"}
       onClick={() => getExplorerActions()?.showSession(session.id)}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      title={session.workingDir}
-      style={{
-        ...ROW_STYLE,
-        paddingLeft: 22,
-        background: active || hover ? "var(--bg-active)" : "none",
-        boxShadow: active ? "inset 2px 0 0 var(--text-primary)" : "none",
-        color: active || hover ? "var(--text-primary)" : "var(--text-secondary)",
-      }}
+      title={`${session.name}\n${session.workingDir}`}
     >
-      <span
-        style={{ width: 8, height: 8, borderRadius: "50%", flex: "none", backgroundColor: cfg.color }}
-      />
-      <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-        {session.name}
+      <span className="srow-dot">
+        <PulsingDot color={cfg.color} pulse={false} size={6} />
       </span>
-      <span style={{ flex: "none", fontSize: 9.5, color: "var(--text-dim)" }}>
-        {shortDir(session.workingDir)}
-      </span>
+      <span className="srow-name">{session.name}</span>
+      <span style={{ ...T.caption, flex: "none", color: "var(--text-dim)" }}>{shortDir(session.workingDir)}</span>
     </button>
   );
 }
@@ -324,7 +314,6 @@ function ThreadRow({
   unread,
   questions,
   unsent,
-  suffix,
   renameRequested,
 }: {
   thread: Thread;
@@ -335,22 +324,14 @@ function ThreadRow({
   active: boolean;
   /** Unread cross-thread posts (`↓ N`, SWIT-52). */
   unread: number;
-  /** Open page questions (SWIT-69) — the dim `· N` count with its worded
-   *  tooltip; the filled `?` glyph chip is retired. */
+  /** Open page questions: with the unsent count, what `reply` says it waits on. */
   questions: number;
-  /** Decided-but-unsent answers (SWIT-77 review fix): the same marker
-   *  counts them — `· N` = open + unsent, the tooltip says which. */
+  /** Decided-but-unsent answers. */
   unsent: number;
-  /** The dim project name after the title (flat mode), already de-duplicated
-   *  against the title by tabLabel; null draws nothing (grouped mode, or a
-   *  title that leads with the project). */
-  suffix: string | null;
   /** threadStore asked for this row's title to open in rename (the header
    *  `+`, SWIT-56). Honoured once, then cleared. */
   renameRequested: boolean;
 }) {
-  const [hover, setHover] = useState(false);
-  const [focusWithin, setFocusWithin] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [laneEditing, setLaneEditing] = useState(false);
@@ -368,7 +349,10 @@ function ThreadRow({
   const dead = !live;
   const dotColor =
     live && status ? STATUS_CONFIGS[status].color : EXITED_COLOR;
-  const markerTitle = questionMarkerTitle(questions, unsent);
+  // The amber `reply` mark: the thread waits on the person. Its tooltip says
+  // on what — the page's open questions and unsent decisions, else the prompt.
+  const waits = threadWaitsOnPerson({ live, status, openQuestions: questions, unsentDecisions: unsent });
+  const replyTitle = questionMarkerTitle(questions, unsent) ?? "Waiting for your reply";
 
   const handleClick = () => {
     if (!actions) return;
@@ -376,136 +360,56 @@ function ThreadRow({
     else actions.openThread(thread.id);
   };
 
-  const dot = (
-    <span
-      style={{
-        width: 8,
-        height: 8,
-        borderRadius: "50%",
-        flex: "none",
-        backgroundColor: dotColor,
-      }}
-    />
-  );
-
   // RENAME (Decision 4). A <button> may not contain an <input>, so the editing
-  // row is a plain <div> with the SAME ROW_STYLE — identical geometry, no
+  // row is a plain <div> with the SAME `.srow` look — identical geometry, no
   // gutter movement, and no invalid nesting. The row's click actions are
   // deliberately absent while editing: a click inside the box is a caret
   // placement, not "open this thread".
   if (editing || laneEditing) {
     return (
-      <div style={{ ...ROW_STYLE, paddingLeft: 22, cursor: "default", background: "var(--bg-active)" }}>
-        {dot}
+      <div className="srow is-on" style={{ cursor: "default" }}>
+        <span className="srow-dot">
+          <PulsingDot color={dotColor} pulse={false} size={6} />
+        </span>
         {editing ? (
           <ThreadTitleEditor thread={thread} onDone={() => setEditing(false)} />
         ) : (
           <ThreadLaneEditor thread={thread} project={project} onDone={() => setLaneEditing(false)} />
         )}
-        <span style={MENU_SLOT_STYLE} />
       </div>
     );
   }
 
-  const menuVisible = hover || focusWithin || menuOpen;
-
   return (
-    // raw-button: a side-menu thread row (dot, title, chips, a hover menu), not an action with a word on it
-    <button
-      type="button"
+    <ThreadRowView
+      title={thread.title}
+      repo={threadRepoName(thread.workingDir)}
+      active={active}
+      dotColor={dotColor}
+      pulse={live && status === "waiting"}
+      reply={waits ? replyTitle : null}
+      unread={unread}
+      booting={booting}
+      menuOpen={menuOpen}
       onClick={handleClick}
-      onDoubleClick={(e) => {
-        // Double-click = rename, the fast path. The single-click that precedes
-        // it has already run (open/revive) — harmless in both directions: the
-        // thread's tab is shown, or a dead thread starts reviving while you
-        // retitle it, which is exactly what the menu's Rename would do too.
-        e.preventDefault();
-        setEditing(true);
-      }}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      onFocus={() => setFocusWithin(true)}
-      onBlur={() => setFocusWithin(false)}
-      title={thread.workingDir}
-      style={{
-        ...ROW_STYLE,
-        paddingLeft: 22,
-        background: active || hover ? "var(--bg-active)" : "none",
-        boxShadow: active ? "inset 2px 0 0 var(--text-primary)" : "none",
-        color: active || hover ? "var(--text-primary)" : "var(--text-secondary)",
-      }}
-    >
-      {dot}
-      <span
-        style={{
-          flex: 1,
-          minWidth: 0,
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          whiteSpace: "nowrap",
-        }}
-      >
-        {thread.title}
-      </span>
-      {suffix && (
-        <span
-          style={{
-            flex: "none",
-            maxWidth: 72,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-            fontSize: 9.5,
-            color: "var(--text-dim)",
-          }}
-        >
-          {suffix}
-        </span>
-      )}
-      {/* Chips: `↓ N` (unread posts), the dim `· N` question marker
-          (SWIT-69 — words, not glyphs: N = open questions + decided-but-
-          unsent answers, and the tooltip says which — `2 open · 1 unsent`;
-          the filled `?` chip is retired, the waiting status lives in the
-          dot), or booting. No revive chip (SWIT-56): the dot says dead, the
-          click revives. */}
-      {unread > 0 && (
-        <span style={{ ...CHIP_STYLE, color: "var(--text-primary)", borderColor: "var(--text-secondary)" }}>
-          {unread} ↓
-        </span>
-      )}
-      {booting ? (
-        <span style={CHIP_STYLE}>booting…</span>
-      ) : markerTitle !== null ? (
-        <span
-          title={markerTitle}
-          style={{ flex: "none", fontSize: 9.5, color: "var(--text-dim)", whiteSpace: "nowrap" }}
-        >
-          · {questions + unsent}
-        </span>
-      ) : null}
-      {/* RESERVED SLOT, not conditional rendering: the `⋯` occupies its width
-          whether or not it is showing, so sweeping the rail never re-flows a
-          row's title. Shown on hover/keyboard focus (Ky's `group-hover` /
-          `focus`), and while its menu is open — the pointer is over the menu
-          by then, not the row. Last in the row, at the right edge, as Ky
-          draws it. */}
-      <span style={MENU_SLOT_STYLE}>
-        <span style={{ visibility: menuVisible ? "visible" : "hidden" }}>
-          <ThreadRowMenu
-            ariaLabel="Thread actions"
-            onOpenChange={setMenuOpen}
-            items={threadMenuItems({
-              thread,
-              live,
-              openVerb: false,
-              onRename: () => setEditing(true),
-              onLane: () => setLaneEditing(true),
-              laneBlocked,
-            })}
-          />
-        </span>
-      </span>
-    </button>
+      onDoubleClick={() => setEditing(true)}
+      // The `⋯` shows on hover and keyboard focus (CSS) and stays while its
+      // menu is open — the pointer is over the menu by then, not the row.
+      menu={
+        <ThreadRowMenu
+          ariaLabel="Thread actions"
+          onOpenChange={setMenuOpen}
+          items={threadMenuItems({
+            thread,
+            live,
+            openVerb: false,
+            onRename: () => setEditing(true),
+            onLane: () => setLaneEditing(true),
+            laneBlocked,
+          })}
+        />
+      }
+    />
   );
 }
 
@@ -741,17 +645,17 @@ function ChooserRow({
       onMouseEnter={onHover}
       title={title}
       style={{
+        ...T.bodySm,
         display: "flex",
         alignItems: "center",
         gap: 8,
         padding: "5px 12px",
         cursor: "pointer",
-        background: selected ? "var(--bg-active)" : "transparent",
-        boxShadow: selected ? "inset 2px 0 0 var(--text-primary)" : "none",
+        background: selected ? "var(--glass-bg-on)" : "transparent",
+        borderRadius: 8,
         color: dim ? "var(--text-dim)" : selected ? "var(--text-primary)" : "var(--text-secondary)",
-        fontSize: 11.5,
         whiteSpace: "nowrap",
-        borderTop: hairlineAbove ? "1px solid var(--border-subtle)" : "none",
+        borderTop: hairlineAbove ? "1px solid var(--glass-border)" : "none",
         marginTop: hairlineAbove ? 2 : 0,
       }}
     >
@@ -769,7 +673,7 @@ function ChooserRow({
       <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
         {name}
       </span>
-      {meta && <span style={{ flex: "none", fontSize: 9.5, color: "var(--text-faint)" }}>{meta}</span>}
+      {meta && <span style={{ ...T.caption, flex: "none", color: "var(--text-muted)" }}>{meta}</span>}
     </div>
   );
 }
