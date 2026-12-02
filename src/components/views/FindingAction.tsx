@@ -16,7 +16,7 @@ import { fetchProjectViews, getProjectViews, useRepoListings } from "../../lib/r
 import { getActiveTabSession } from "../../lib/panelStore";
 import { findThreadBySessionId, getThreadById, useThreadsView } from "../../lib/threadStore";
 import { draftClaim, findingTargetFor } from "../../lib/userFindings";
-import { FIELD, MONO, READING } from "../kit";
+import { FIELD, READING } from "../kit";
 import { Button } from "../Buttons";
 import { StatusPill } from "../kb/PageBlock";
 
@@ -225,7 +225,7 @@ function FindingCard({
               void save();
             }
           }}
-          style={{ ...FIELD, flex: 1, minWidth: 0, padding: "4px 8px", fontFamily: MONO, fontSize: 11 }}
+          style={{ ...FIELD, flex: 1, minWidth: 0, padding: "4px 8px", fontFamily: READING, fontSize: 11 }}
         />
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -237,7 +237,7 @@ function FindingCard({
         </Button>
         <span
           style={{
-            fontFamily: MONO,
+            fontFamily: READING,
             fontSize: 10.5,
             color: state.kind === "error" ? "var(--tone-rose)" : "var(--text-dim)",
             overflow: "hidden",

@@ -134,7 +134,7 @@ export function ArtifactSurface({
             justifyContent: "center",
             padding: 24,
             textAlign: "center",
-            fontFamily: "var(--font-mono)",
+            fontFamily: "var(--font-ui)",
             fontSize: 11,
             color: "var(--text-dim)",
           }}

@@ -82,7 +82,7 @@ export function TaskSidebar({
         <span
           style={{
             writingMode: "vertical-rl",
-            fontFamily: "var(--font-mono)",
+            fontFamily: "var(--font-ui)",
             fontSize: 10,
             fontWeight: 700,
             letterSpacing: "0.1em",
@@ -101,7 +101,7 @@ export function TaskSidebar({
               border: "1px solid var(--border-subtle)",
               borderRadius: 3,
               padding: "1px 4px",
-              fontFamily: "var(--font-mono)",
+              fontFamily: "var(--font-ui)",
             }}
           >
             {activeTasks.length}
@@ -162,7 +162,7 @@ export function TaskSidebar({
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <span
             style={{
-              fontFamily: "var(--font-mono)",
+              fontFamily: "var(--font-ui)",
               fontSize: 11,
               fontWeight: 700,
               color: "var(--text-primary)",
@@ -181,7 +181,7 @@ export function TaskSidebar({
                 border: "1px solid var(--border-subtle)",
                 borderRadius: 3,
                 padding: "1px 5px",
-                fontFamily: "var(--font-mono)",
+                fontFamily: "var(--font-ui)",
               }}
             >
               {activeTasks.length}
@@ -246,7 +246,7 @@ export function TaskSidebar({
             <div
               style={{
                 padding: "4px 12px 4px",
-                fontFamily: "var(--font-mono)",
+                fontFamily: "var(--font-ui)",
                 fontSize: 9,
                 fontWeight: 600,
                 color: "var(--text-dim)",
@@ -270,7 +270,7 @@ export function TaskSidebar({
         <div
           style={{
             padding: `${autoTasks.length > 0 ? 8 : 4}px 12px 4px`,
-            fontFamily: "var(--font-mono)",
+            fontFamily: "var(--font-ui)",
             fontSize: 9,
             fontWeight: 600,
             color: "var(--text-dim)",
@@ -292,7 +292,7 @@ export function TaskSidebar({
           <div
             style={{
               padding: "12px 12px",
-              fontFamily: "var(--font-mono)",
+              fontFamily: "var(--font-ui)",
               fontSize: 10,
               color: "var(--text-faint)",
               textAlign: "center",
@@ -315,7 +315,7 @@ export function TaskSidebar({
             >
               <span
                 style={{
-                  fontFamily: "var(--font-mono)",
+                  fontFamily: "var(--font-ui)",
                   fontSize: 9,
                   fontWeight: 600,
                   color: "var(--text-faint)",
@@ -375,7 +375,7 @@ export function TaskSidebar({
           placeholder="Add note..."
           style={{
             width: "100%",
-            fontFamily: "var(--font-mono)",
+            fontFamily: "var(--font-ui)",
             fontSize: 10.5,
             color: "var(--text-primary)",
             backgroundColor: "var(--bg-active)",
@@ -430,7 +430,7 @@ function AutoTaskRow({
       <div style={{ flex: 1, minWidth: 0 }}>
         <span
           style={{
-            fontFamily: "var(--font-mono)",
+            fontFamily: "var(--font-ui)",
             fontSize: 10.5,
             color: "var(--text-secondary)",
             lineHeight: "15px",
@@ -504,7 +504,7 @@ function ManualTaskRow({
       {/* Text */}
       <span
         style={{
-          fontFamily: "var(--font-mono)",
+          fontFamily: "var(--font-ui)",
           fontSize: 10.5,
           color: task.done ? "var(--text-faint)" : "var(--text-secondary)",
           textDecoration: task.done ? "line-through" : "none",

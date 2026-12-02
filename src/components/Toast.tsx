@@ -40,7 +40,7 @@ export function ToastStack({ toasts, onDismiss, onClickToast }: ToastStackProps)
             border: "1px solid #E8B76533",
             borderRadius: 6,
             cursor: "pointer",
-            fontFamily: "var(--font-mono)",
+            fontFamily: "var(--font-ui)",
             animation: "slide-in-right 0.25s ease-out",
             boxShadow: "0 4px 12px rgba(0,0,0,0.4)",
             maxWidth: 320,

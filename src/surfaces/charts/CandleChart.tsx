@@ -93,7 +93,7 @@ const CHROME = {
   grid: "#242424",
   border: "#2e2e2e",
   crosshair: "#6e6e6e",
-  font: "'JetBrains Mono', 'Cascadia Code', 'SF Mono', Consolas, monospace",
+  font: "'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif",
 };
 
 const READOUT_STYLE: CSSProperties = {
@@ -104,7 +104,8 @@ const READOUT_STYLE: CSSProperties = {
   padding: "5px 10px",
   border: "1px solid var(--line)",
   borderRadius: 4,
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
+  fontVariantNumeric: "tabular-nums",
   fontSize: 11.5,
   color: "var(--dim)",
 };

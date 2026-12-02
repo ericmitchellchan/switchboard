@@ -160,6 +160,7 @@ const HEAD_STYLE: CSSProperties = {
   gap: 6,
   padding: "0 10px 0 12px",
   borderBottom: "1px solid var(--border)",
+  // mono: the header crumbs are a file path
   fontFamily: "var(--font-mono)",
   fontSize: 11.5,
   color: "var(--text-dim)",
@@ -298,7 +299,7 @@ function TabStrip({
                   : isHovered
                     ? "var(--text-secondary)"
                     : "var(--text-muted)",
-                fontFamily: "var(--font-mono)",
+                fontFamily: "var(--font-ui)",
                 fontSize: 11,
                 fontWeight: isActive ? 600 : 400,
                 fontStyle: isPreview ? "italic" : "normal",
@@ -373,16 +374,13 @@ function TabStrip({
           );
         })}
       </div>
-      <Button
-        kind="quiet"
+      <IconButton
+        icon="plus"
         size="sm"
         onClick={onAdd}
-        title="Open another artifact"
-        aria-label="Open another artifact"
+        label="Open another artifact"
         className="shrink-0 self-center mx-1"
-      >
-        +
-      </Button>
+      />
     </div>
   );
 }
@@ -943,25 +941,22 @@ export function ArtifactPanel({
               button that silently refuses is a dead affordance. Ctrl+Shift+P
               still hides the whole panel. */}
           {artifact.kind !== "page" && (
-          <Button
-            kind="quiet"
+          <IconButton
+            icon="close"
             size="sm"
             // The header `×` acts on the ACTIVE tab, and for a session that
             // means the guard, not a silent kill — same entry point the strip's
             // own `×` uses. (`closePanel` is exactly `closeArtifactAt` on the
             // active index, which is what this now spells out.)
             onClick={() => closeTabAt(state.artifacts.indexOf(artifact))}
-            title={
+            label={
               isSession
                 ? `Close ${title} — asks what to do with the process`
                 : state.artifacts.length > 1
                   ? `Close ${title} (Ctrl+Shift+P hides the panel)`
                   : "Close panel (Ctrl+Shift+P)"
             }
-            aria-label="Close artifact"
-          >
-            ×
-          </Button>
+          />
           )}
           </ButtonGroup>
         </header>
@@ -1052,7 +1047,7 @@ function CenteredNote({ children }: { children: ReactNode }) {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        fontFamily: "var(--font-mono)",
+        fontFamily: "var(--font-ui)",
         fontSize: 11,
         color: "var(--text-dim)",
         padding: 24,

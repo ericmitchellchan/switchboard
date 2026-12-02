@@ -579,7 +579,7 @@ export const TerminalPane = memo(function TerminalPane({
               maxWidth: 360,
               padding: "0 16px",
               textAlign: "center",
-              fontFamily: "var(--font-mono)",
+              fontFamily: "var(--font-ui)",
               fontSize: 12,
               color: "var(--text-dim)",
             }}

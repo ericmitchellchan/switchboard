@@ -119,6 +119,7 @@ const PREVIEW_CSS = `
     gap: 8px;
     background: #0f0f0f;
     color: #6e6e6e;
+    /* mono: the note carries compiler error text */
     font-family: 'JetBrains Mono', 'Cascadia Code', 'SF Mono', monospace;
     font-size: 11px;
     line-height: 1.7;

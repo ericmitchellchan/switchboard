@@ -18,11 +18,12 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 
 @theme {
-  /* ONE typeface (kit rule, 2026-07-31): a surface adopts the shell's mono
-   * stack whether its markup asked for sans, mono or serif. */
-  --font-sans: "JetBrains Mono", "Cascadia Code", "SF Mono", Consolas, monospace;
+  /* The shell's interface face (kit rule): a surface adopts the shell's sans
+   * stack whether its markup asked for sans or serif (no serif face is
+   * bundled), and keeps mono for what asks for mono (code, ids, columns). */
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Code", "SF Mono", Consolas, monospace;
-  --font-serif: "JetBrains Mono", "Cascadia Code", "SF Mono", Consolas, monospace;
+  --font-serif: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 
   /* Lodestar's token names (apps/desktop/tailwind.config.ts) mapped onto the
    * shell's zinc ramp where they are STRUCTURAL — so a surface reads as part
@@ -76,7 +77,7 @@
   --chart-7: #cf9de8;
   --chart-8: #e8a27a;
   color: var(--text);
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   font-size: 12px;
   line-height: 1.5;
 }

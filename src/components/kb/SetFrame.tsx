@@ -20,7 +20,7 @@ import { Button, ButtonGroup, IconButton } from "../Buttons";
 import { Icon } from "../icons";
 import { ArtifactSurface } from "./ArtifactSurface";
 
-const MONO = "var(--font-mono)";
+const UI = "var(--font-ui)";
 
 /** The toolbar row: 32px so the small button capsule (28px) fits, hairline
  *  under, 11px `--text-dim`. */
@@ -33,7 +33,7 @@ const BAR: CSSProperties = {
   gap: 6,
   padding: "0 8px 0 10px",
   borderBottom: "1px solid var(--border)",
-  fontFamily: MONO,
+  fontFamily: UI,
   fontSize: 11,
   color: "var(--text-dim)",
   whiteSpace: "nowrap",
@@ -52,7 +52,7 @@ const ROW: CSSProperties = {
   background: "none",
   border: "none",
   textAlign: "left",
-  fontFamily: MONO,
+  fontFamily: UI,
   fontSize: 11,
   color: "var(--text-secondary)",
   cursor: "pointer",
@@ -101,7 +101,7 @@ export function SetFrame({ set, active }: { set: SetArtifact; active: boolean })
 
   if (!item) {
     return (
-      <div style={{ flex: 1, padding: 24, textAlign: "center", fontFamily: MONO, fontSize: 11, color: "var(--text-dim)" }}>
+      <div style={{ flex: 1, padding: 24, textAlign: "center", fontFamily: UI, fontSize: 11, color: "var(--text-dim)" }}>
         This set is empty.
       </div>
     );

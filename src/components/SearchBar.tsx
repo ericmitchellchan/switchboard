@@ -88,7 +88,7 @@ export function SearchBar({ searchAddon, onClose }: SearchBarProps) {
         gap: 4,
         padding: "4px 6px",
         zIndex: 10,
-        fontFamily: "var(--font-mono)",
+        fontFamily: "var(--font-ui)",
         fontSize: 11,
       }}
     >
@@ -100,7 +100,7 @@ export function SearchBar({ searchAddon, onClose }: SearchBarProps) {
         placeholder="Find..."
         style={{
           width: 160,
-          fontFamily: "var(--font-mono)",
+          fontFamily: "var(--font-ui)",
           fontSize: 11,
           color: "var(--text-primary)",
           backgroundColor: "var(--bg-primary)",

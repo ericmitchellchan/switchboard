@@ -8,7 +8,7 @@ import { getThreadActions, unpreparedThreadReason, useThreadsView } from "../lib
 import { navigate, getNavState } from "../lib/route";
 import { log } from "../lib/logger";
 import { Icon } from "./icons";
-import { Button } from "./Buttons";
+import { Button, IconButton } from "./Buttons";
 
 interface SessionHeaderProps {
   session: Session;
@@ -158,15 +158,12 @@ export function DevServerOffer({
           <span style={{ color: "var(--text-dim)", flex: "none" }}>{`+${extras}`}</span>
         )}
       </Button>
-      <Button
-        kind="quiet"
+      <IconButton
+        icon="close"
         size="sm"
-        aria-label="Dismiss preview offer"
-        title="Not now"
+        label="Dismiss preview offer"
         onClick={() => clearDevServerOffer(session.id)}
-      >
-        ×
-      </Button>
+      />
     </span>
   );
 }
@@ -230,7 +227,7 @@ export const SessionHeader = memo(function SessionHeader({ session, compact }: S
       <div style={{ display: "flex", alignItems: "center", gap: compact ? 6 : 10 }}>
         <span
           style={{
-            fontFamily: "var(--font-mono)",
+            fontFamily: "var(--font-ui)",
             fontSize: compact ? 10 : 11,
             color: cfg.color,
             fontWeight: 600,
@@ -264,7 +261,7 @@ export const SessionHeader = memo(function SessionHeader({ session, compact }: S
               />
               <span
                 style={{
-                  fontFamily: "var(--font-mono)",
+                  fontFamily: "var(--font-ui)",
                   fontSize: compact ? 9 : 10,
                   color: repoColor,
                   opacity: 0.7,
@@ -279,7 +276,7 @@ export const SessionHeader = memo(function SessionHeader({ session, compact }: S
         )}
         <span
           style={{
-            fontFamily: "var(--font-mono)",
+            fontFamily: "var(--font-ui)",
             fontSize: compact ? 10 : 11,
             color: "var(--text-secondary)",
           }}
@@ -296,6 +293,7 @@ export const SessionHeader = memo(function SessionHeader({ session, compact }: S
       {!compact && (
         <div
           style={{
+            // mono: the session's working directory, a path
             fontFamily: "var(--font-mono)",
             fontSize: 9.5,
             color: "var(--text-dim)",

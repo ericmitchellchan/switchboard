@@ -50,7 +50,7 @@ const HEADER_STYLE: CSSProperties = {
   alignItems: "center",
   gap: 6,
   flexShrink: 0,
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 10,
   color: "var(--text-muted)",
   letterSpacing: 0.5,
@@ -115,7 +115,7 @@ export function PinsRail({
         {count > 0 && (
           <div
             style={{
-              fontFamily: "var(--font-mono)",
+              fontFamily: "var(--font-ui)",
               fontSize: 10,
               fontWeight: 600,
               color: "var(--text-secondary)",
@@ -150,7 +150,7 @@ export function PinsRail({
           style={{
             flexShrink: 0,
             padding: "0 10px 6px",
-            fontFamily: "var(--font-mono)",
+            fontFamily: "var(--font-ui)",
             fontSize: 9.5,
             color: "var(--text-dim)",
             overflow: "hidden",

@@ -78,7 +78,7 @@ const ROOT_STYLE: CSSProperties = {
   height: "100%",
   display: "flex",
   flexDirection: "column",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
 };
 
 const TOOLBAR_STYLE: CSSProperties = {

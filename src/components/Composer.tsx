@@ -68,7 +68,7 @@ import {
 import { isChatShownFor } from "../lib/chatView";
 import { pickPastedFiles, stagePastedFiles, stagePaths } from "../lib/attachments";
 import { useFileDropZone } from "../hooks/useFileDropZone";
-import { Button } from "./Buttons";
+import { IconButton } from "./Buttons";
 
 // One line tall by default, growing to MAX_ROWS then scrolling (spec §Visual).
 // The box's height is computed from these rather than measured from a rendered
@@ -415,6 +415,7 @@ export function Composer({ sessionId }: { sessionId: string }) {
                 padding: "0 2px 0 5px",
                 border: "1px solid var(--border-subtle)",
                 borderRadius: 4,
+                // mono: the chip shows an attached file's name
                 fontFamily: "var(--font-mono)",
                 fontSize: 11,
                 color: "var(--text-muted)",
@@ -425,15 +426,12 @@ export function Composer({ sessionId }: { sessionId: string }) {
                 {a.name}
               </span>
               {a.size !== undefined && <span>{formatAttachmentSize(a.size)}</span>}
-              <Button
-                kind="quiet"
+              <IconButton
+                icon="close"
                 size="sm"
                 onClick={() => removeComposerAttachment(sessionId, a.path)}
-                title={`Remove ${a.name}`}
-                aria-label={`Remove ${a.name}`}
-              >
-                {"×"}
-              </Button>
+                label={`Remove ${a.name}`}
+              />
             </span>
           ))}
         </div>
@@ -446,15 +444,7 @@ export function Composer({ sessionId }: { sessionId: string }) {
         }}
       >
         <span style={{ flex: "none", display: "flex", marginBottom: (MIN_HEIGHT - 20) / 2 }}>
-          <Button
-            kind="quiet"
-            size="sm"
-            onClick={() => void handlePick()}
-            title="Attach a file"
-            aria-label="Attach a file"
-          >
-            {"+"}
-          </Button>
+          <IconButton icon="plus" size="sm" onClick={() => void handlePick()} label="Attach a file" />
         </span>
         <textarea
           ref={textareaRef}
@@ -477,7 +467,7 @@ export function Composer({ sessionId }: { sessionId: string }) {
             borderRadius: 4,
             backgroundColor: "var(--bg-primary)",
             color: "var(--text-primary)",
-            fontFamily: "var(--font-mono)",
+            fontFamily: "var(--font-ui)",
             fontSize: FONT_SIZE,
             lineHeight: `${LINE_HEIGHT}px`,
             padding: `${PAD_Y}px 8px`,
@@ -497,7 +487,7 @@ export function Composer({ sessionId }: { sessionId: string }) {
           <span
             title={error ? undefined : HINT_TITLE}
             style={{
-              fontFamily: "var(--font-mono)",
+              fontFamily: "var(--font-ui)",
               fontSize: 11,
               color: error ? "var(--accent-red)" : "var(--text-faint)",
               whiteSpace: "nowrap",
@@ -508,15 +498,12 @@ export function Composer({ sessionId }: { sessionId: string }) {
           >
             {error ?? HINT}
           </span>
-          <Button
-            kind="quiet"
+          <IconButton
+            icon="close"
             size="sm"
             onClick={() => hideComposer(sessionId)}
-            title="Hide composer (Ctrl+Shift+M)"
-            aria-label="Hide composer"
-          >
-            {"×"}
-          </Button>
+            label="Hide composer (Ctrl+Shift+M)"
+          />
         </div>
       </div>
     </div>

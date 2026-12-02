@@ -54,7 +54,7 @@ const ROOT_STYLE: CSSProperties = {
   display: "flex",
   flexDirection: "column",
   overflow: "hidden",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
 };
 
 const HEAD_STYLE: CSSProperties = {
@@ -77,7 +77,7 @@ const FILTER_STYLE: CSSProperties = {
   borderRadius: 4,
   padding: "3px 8px",
   color: "var(--text-primary)",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 11,
   outline: "none",
 };
@@ -93,7 +93,7 @@ const ROW_STYLE: CSSProperties = {
   borderBottom: "1px solid var(--border-subtle)",
   boxShadow: "none",
   color: "var(--text-secondary)",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 11.5,
   textAlign: "left",
   cursor: "pointer",
@@ -429,7 +429,7 @@ function CenteredNote({ children }: { children: ReactNode }) {
         alignItems: "center",
         justifyContent: "center",
         gap: 8,
-        fontFamily: "var(--font-mono)",
+        fontFamily: "var(--font-ui)",
         fontSize: 11,
         color: "var(--text-dim)",
         padding: 24,

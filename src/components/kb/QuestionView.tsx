@@ -36,7 +36,7 @@ import { answerQuestion, closeArtifactByIdentity, artifactIdentity, getActiveTab
 import { Button } from "../Buttons";
 import { OptionRow } from "./OptionRow";
 
-const MONO = "var(--font-mono)";
+const UI = "var(--font-ui)";
 
 /** kit: textarea. Transparent — the field takes the panel's surface. */
 const FIELD: CSSProperties = {
@@ -45,7 +45,7 @@ const FIELD: CSSProperties = {
   border: "1px solid var(--border-subtle)",
   borderRadius: 3,
   color: "var(--text-primary)",
-  fontFamily: MONO,
+  fontFamily: UI,
   fontSize: 11.5,
   lineHeight: 1.5,
   padding: "5px 8px",
@@ -143,7 +143,7 @@ export function QuestionView({ artifact, active }: { artifact: QuestionArtifact;
         minHeight: 0,
         overflowY: "auto",
         padding: 14,
-        fontFamily: MONO,
+        fontFamily: UI,
         fontSize: 11.5,
         color: "var(--text-secondary)",
         display: "flex",
@@ -232,7 +232,7 @@ function Centered({ children }: { children: React.ReactNode }) {
         gap: 8,
         padding: 24,
         textAlign: "center",
-        fontFamily: MONO,
+        fontFamily: UI,
         fontSize: 11,
         color: "var(--text-dim)",
         lineHeight: 1.6,

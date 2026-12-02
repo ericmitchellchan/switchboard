@@ -60,7 +60,7 @@ import { MarkdownBody, MarkdownDocStyles } from "../kb/MarkdownDoc";
 import { ViewChrome } from "./ViewSurface";
 import { FindingAction } from "./FindingAction";
 
-const MONO = "var(--font-mono)";
+const UI = "var(--font-ui)";
 
 type ViewArtifact = Extract<Artifact, { kind: "view" }>;
 
@@ -72,7 +72,7 @@ const TOOLBAR_STYLE: CSSProperties = {
   gap: 10,
   padding: "0 10px",
   borderBottom: "1px solid var(--border)",
-  fontFamily: MONO,
+  fontFamily: UI,
   fontSize: 11,
   color: "var(--text-muted)",
   whiteSpace: "nowrap",
@@ -95,7 +95,7 @@ const BLOCK_ERROR: CSSProperties = {
   padding: "8px 12px",
   border: "1px solid var(--border)",
   borderRadius: 4,
-  fontFamily: MONO,
+  fontFamily: UI,
   fontSize: 10.5,
   lineHeight: 1.5,
   color: "var(--text-muted)",
@@ -144,7 +144,7 @@ const TILE: CSSProperties = {
 
 const TILE_LABEL: CSSProperties = {
   marginTop: 4,
-  fontFamily: MONO,
+  fontFamily: UI,
   fontSize: 10,
   textTransform: "uppercase",
   letterSpacing: "0.06em",
@@ -181,7 +181,7 @@ const FACTS_CARD: CSSProperties = {
 };
 
 const FACTS_LABEL: CSSProperties = {
-  fontFamily: MONO,
+  fontFamily: UI,
   fontSize: 10,
   textTransform: "uppercase",
   letterSpacing: "0.06em",
@@ -298,7 +298,7 @@ export default function ReportView({
         <style>{`.sb-report .kb-doc { padding: 6px 24px 2px; }`}</style>
         <div className="sb-report" style={{ maxWidth: 860, paddingBottom: 48 }}>
           {markdown === null ? (
-            <div style={{ padding: 24, fontFamily: MONO, fontSize: 11, color: "var(--text-dim)" }}>
+            <div style={{ padding: 24, fontFamily: UI, fontSize: 11, color: "var(--text-dim)" }}>
               {error ?? "loading…"}
             </div>
           ) : (
@@ -469,14 +469,14 @@ function StatTileBox({ tile }: { tile: StatTile }) {
         >
           {tile.value}
           {tile.n !== undefined && (
-            <span style={{ fontFamily: MONO, fontSize: 10, fontWeight: 400, color: "var(--text-faint)", marginLeft: 6 }}>n={tile.n}</span>
+            <span style={{ fontFamily: UI, fontSize: 10, fontWeight: 400, color: "var(--text-faint)", marginLeft: 6 }}>n={tile.n}</span>
           )}
         </div>
         {hasSpark && <Sparkline series={tile.series as number[]} />}
       </div>
       <div style={TILE_LABEL}>{tile.label}</div>
       {tile.delta && (
-        <div style={{ marginTop: 4, fontFamily: MONO, fontSize: 10.5, color: "var(--text-muted)" }}>{tile.delta}</div>
+        <div style={{ marginTop: 4, fontFamily: UI, fontSize: 10.5, color: "var(--text-muted)" }}>{tile.delta}</div>
       )}
       {tile.note && (
         <div style={{ marginTop: 4, fontSize: 10.5, lineHeight: 1.45, color: "var(--text-muted)" }}>{tile.note}</div>

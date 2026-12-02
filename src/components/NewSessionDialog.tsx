@@ -182,7 +182,7 @@ export function NewSessionDialog({ repos, onCreateSession, onClose }: NewSession
             placeholder="Select repo or plain shell..."
             style={{
               width: "100%",
-              fontFamily: "var(--font-mono)",
+              fontFamily: "var(--font-ui)",
               fontSize: 12,
               color: "var(--text-primary)",
               backgroundColor: "var(--bg-primary)",
@@ -213,7 +213,7 @@ export function NewSessionDialog({ repos, onCreateSession, onClose }: NewSession
                   <div
                     style={{
                       padding: "6px 12px 2px",
-                      fontFamily: "var(--font-mono)",
+                      fontFamily: "var(--font-ui)",
                       fontSize: 9,
                       fontWeight: 600,
                       color: "var(--text-faint)",
@@ -250,7 +250,7 @@ export function NewSessionDialog({ repos, onCreateSession, onClose }: NewSession
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div
                       style={{
-                        fontFamily: "var(--font-mono)",
+                        fontFamily: "var(--font-ui)",
                         fontSize: 12,
                         color: option.archived
                           ? "var(--text-dim)"
@@ -265,6 +265,7 @@ export function NewSessionDialog({ repos, onCreateSession, onClose }: NewSession
                     {option.type === "repo" && (
                       <div
                         style={{
+                          // mono: the repo's path
                           fontFamily: "var(--font-mono)",
                           fontSize: 9.5,
                           color: option.archived ? "var(--text-faint)" : "var(--text-dim)",
@@ -283,7 +284,7 @@ export function NewSessionDialog({ repos, onCreateSession, onClose }: NewSession
                     <span
                       style={{
                         flexShrink: 0,
-                        fontFamily: "var(--font-mono)",
+                        fontFamily: "var(--font-ui)",
                         fontSize: 9.5,
                         color: option.archived ? "var(--text-faint)" : "var(--text-dim)",
                       }}
@@ -299,7 +300,7 @@ export function NewSessionDialog({ repos, onCreateSession, onClose }: NewSession
             <div
               style={{
                 padding: "16px 12px",
-                fontFamily: "var(--font-mono)",
+                fontFamily: "var(--font-ui)",
                 fontSize: 11,
                 color: "var(--text-faint)",
                 textAlign: "center",

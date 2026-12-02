@@ -45,7 +45,7 @@ const ROOT_STYLE: CSSProperties = {
   display: "flex",
   flexDirection: "column",
   overflow: "hidden",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
 };
 
 const HEAD_STYLE: CSSProperties = {
@@ -213,6 +213,7 @@ function SourcePre({ content }: { content: string }) {
       style={{
         margin: 0,
         padding: "14px 18px",
+        // mono: a file's own source text
         fontFamily: "var(--font-mono)",
         fontSize: 11,
         lineHeight: 1.6,
@@ -240,7 +241,7 @@ function CenteredNote({ children }: { children: ReactNode }) {
         alignItems: "center",
         justifyContent: "center",
         gap: 8,
-        fontFamily: "var(--font-mono)",
+        fontFamily: "var(--font-ui)",
         fontSize: 11,
         color: "var(--text-dim)",
         padding: 24,

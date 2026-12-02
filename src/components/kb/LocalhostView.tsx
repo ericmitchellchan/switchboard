@@ -163,7 +163,7 @@ import {
 import { useSiblingServers } from "../../lib/devServer";
 import type { DevServerHit } from "../../lib/devServer";
 import { buildSendReference, refOptions } from "../../lib/agentContext";
-import { Button, ButtonGroup, GroupSeparator, RefreshButton } from "../Buttons";
+import { Button, ButtonGroup, GroupSeparator, IconButton, RefreshButton } from "../Buttons";
 import { PinsRail } from "./PinsRail";
 
 type LocalhostArtifact = Extract<Artifact, { kind: "localhost" }>;
@@ -220,7 +220,7 @@ const ROOT_STYLE: CSSProperties = {
   minWidth: 0,
   height: "100%",
   minHeight: 0,
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
 };
 
 const MAIN_COL_STYLE: CSSProperties = {
@@ -268,7 +268,7 @@ const NOTE_INPUT_STYLE: CSSProperties = {
   border: "1px solid var(--border-subtle)",
   borderRadius: 3,
   color: "var(--text-primary)",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 11,
   lineHeight: 1.5,
   padding: "4px 6px",
@@ -417,6 +417,7 @@ function SiblingServer({
         padding: "0 4px",
         background: "transparent",
         border: "none",
+        // mono: the server's URL
         fontFamily: "var(--font-mono)",
         fontSize: 11,
         lineHeight: "18px",
@@ -692,7 +693,7 @@ export function LocalhostView({
                   textAlign: "center",
                   background: editingId === pin.id ? "var(--text-primary)" : "var(--text-primary)",
                   color: "var(--bg-primary)",
-                  fontFamily: "var(--font-mono)",
+                  fontFamily: "var(--font-ui)",
                   fontSize: 11,
                   fontWeight: 600,
                   cursor: "pointer",
@@ -758,17 +759,15 @@ export function LocalhostView({
                 >
                   → thread
                 </Button>
-                <Button
-                  kind="quiet"
+                <IconButton
+                  icon="close"
                   size="sm"
-                  title="Delete pin"
+                  label="Delete pin"
                   onClick={() => {
                     if (editingId === pin.id) setEditingId(null);
                     mutatePins((f) => removePin(f, pin.id));
                   }}
-                >
-                  ×
-                </Button>
+                />
               </div>
               {editingId === pin.id ? (
                 <textarea
@@ -836,11 +835,12 @@ function ServerGone({
         gap: 10,
         padding: 24,
         textAlign: "center",
-        fontFamily: "var(--font-mono)",
+        fontFamily: "var(--font-ui)",
       }}
     >
       <div style={{ fontSize: 12, color: "var(--accent-red)", fontWeight: 600 }}>server gone</div>
-      <div style={{ fontSize: 11.5, color: "var(--text-secondary)", wordBreak: "break-all" }}>
+      {/* mono: the server's URL */}
+      <div style={{ fontFamily: "var(--font-mono)", fontSize: 11.5, color: "var(--text-secondary)", wordBreak: "break-all" }}>
         {url}
       </div>
       <div style={{ fontSize: 11, color: "var(--text-dim)", lineHeight: 1.7, maxWidth: 380 }}>

@@ -16,7 +16,7 @@ import { ArtifactSurface } from "./components/kb/ArtifactSurface";
 import { SurfaceHost } from "./surfaces/SurfaceHost";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Icon } from "./components/icons";
-import { Button } from "./components/Buttons";
+import { Button, IconButton } from "./components/Buttons";
 import "@xterm/xterm/css/xterm.css";
 import "./styles/global.css";
 // A popped-out SURFACE renders here too, so its Tailwind classes must resolve.
@@ -86,6 +86,7 @@ function PipApp({ sessionId }: { sessionId: string }) {
     if (!container) return;
 
     const terminal = new Terminal({
+      // mono: the terminal
       fontFamily: "'JetBrains Mono', 'Cascadia Code', 'SF Mono', monospace",
       fontSize: 11,
       lineHeight: 1.3,
@@ -326,9 +327,7 @@ function TabStrip({
       })}
       </div>
       <NoDrag>
-        <Button kind="quiet" size="sm" onClick={onClose} title="Close floating window" aria-label="Close floating window">
-          ×
-        </Button>
+        <IconButton icon="close" size="sm" onClick={onClose} label="Close floating window" />
       </NoDrag>
     </div>
   );
@@ -366,7 +365,7 @@ function PipArtifact({ artifact, onClose }: { artifact: Artifact; onClose: () =>
           // @ts-expect-error — non-standard but supported by WebView2
           WebkitAppRegion: "drag",
           zIndex: 10,
-          fontFamily: "var(--font-mono)",
+          fontFamily: "var(--font-ui)",
           fontSize: 11,
           color: "var(--text-secondary)",
           overflow: "hidden",
@@ -386,15 +385,7 @@ function PipArtifact({ artifact, onClose }: { artifact: Artifact; onClose: () =>
           ))}
         </span>
         <NoDrag>
-          <Button
-            kind="quiet"
-            size="sm"
-            onClick={onClose}
-            title="Close — returns it to the panel"
-            aria-label="Close floating window"
-          >
-            ×
-          </Button>
+          <IconButton icon="close" size="sm" onClick={onClose} label="Close — returns it to the panel" />
         </NoDrag>
       </div>
       <div
@@ -569,7 +560,7 @@ function SurfaceWindow({ artifact }: { artifact: Extract<Artifact, { kind: "surf
           // @ts-expect-error — non-standard but supported by WebView2
           WebkitAppRegion: "drag",
           zIndex: 10,
-          fontFamily: "var(--font-mono)",
+          fontFamily: "var(--font-ui)",
           fontSize: 11,
           color: "var(--text-secondary)",
           overflow: "hidden",
@@ -580,9 +571,7 @@ function SurfaceWindow({ artifact }: { artifact: Extract<Artifact, { kind: "surf
         <Icon name="surface" style={{ color: "var(--text-dim)" }} />
         <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{title}</span>
         <NoDrag>
-          <Button kind="quiet" size="sm" onClick={close} title="Close this window" aria-label="Close">
-            ×
-          </Button>
+          <IconButton icon="close" size="sm" onClick={close} label="Close this window" />
         </NoDrag>
       </div>
       <div
@@ -648,6 +637,7 @@ if (surfaceArtifact) {
       style={{
         padding: 20,
         color: "var(--accent-red)",
+        // mono: the card prints a query-parameter name
         fontFamily: "monospace",
         fontSize: 13,
         backgroundColor: "var(--bg-primary)",

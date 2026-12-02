@@ -70,7 +70,7 @@ import { getHomeDir } from "../lib/ipc";
 import { useShellMode } from "../lib/shellMode";
 import { tabRepoSuffix } from "../lib/tabLabel";
 import { ThreadLaneEditor, ThreadRowMenu, ThreadTitleEditor, threadMenuItems } from "./ThreadRowMenu";
-import { Button } from "./Buttons";
+import { Button, IconButton } from "./Buttons";
 
 /** SWIT-108: the reason a thread cannot join a lane (its folder is in no
  *  registry project), or null. Unknown while the registry has not loaded —
@@ -105,7 +105,7 @@ const ROW_STYLE: CSSProperties = {
   border: "none",
   boxShadow: "none",
   color: "var(--text-secondary)",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 11.5,
   textAlign: "left",
   cursor: "pointer",
@@ -136,7 +136,7 @@ const CHIP_STYLE: CSSProperties = {
 /** The header's small-caps voice — the same 9.5px uppercase the other band
  *  labels use (SideMenu.SectionLabel), so the band reads as one of them. */
 const HEADER_TEXT: CSSProperties = {
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 9.5,
   textTransform: "uppercase",
   letterSpacing: 1,
@@ -233,19 +233,16 @@ function BandHeader({ total, repos }: { total: number; repos: readonly RepoConfi
       >
         See all <span style={{ color: "var(--text-faint)", letterSpacing: 0 }}>({total})</span>
       </Button>
-      <Button
+      <IconButton
         ref={plusRef}
-        kind="quiet"
+        icon="plus"
         size="sm"
         pressed={chooserOpen}
         onClick={() => setChooserOpen((v) => !v)}
-        title="New thread — choose a repo"
-        aria-label="New thread"
+        label="New thread — choose a repo"
         aria-haspopup="listbox"
         aria-expanded={chooserOpen}
-      >
-        +
-      </Button>
+      />
       {chooserOpen && (
         <NewThreadChooser anchor={plusRef} repos={repos} onClose={() => setChooserOpen(false)} />
       )}
@@ -264,7 +261,7 @@ function GroupHeader({ project, meta }: { project: string; meta?: string }) {
         alignItems: "center",
         padding: "6px 12px 1px",
         color: "var(--text-muted)",
-        fontFamily: "var(--font-mono)",
+        fontFamily: "var(--font-ui)",
         fontSize: 10.5,
         whiteSpace: "nowrap",
       }}
@@ -672,7 +669,7 @@ function NewThreadChooser({
         maxHeight: "60vh",
         zIndex: 230,
         overflowY: "auto",
-        fontFamily: "var(--font-mono)",
+        fontFamily: "var(--font-ui)",
         padding: "4px 0",
         outline: "none",
       }}

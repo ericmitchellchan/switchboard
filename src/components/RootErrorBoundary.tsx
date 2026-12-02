@@ -87,7 +87,7 @@ export class RootErrorBoundary extends Component<Props, State> {
           padding: 24,
           background: "var(--bg-primary, #0f0f0f)",
           color: "var(--text-primary, #ededed)",
-          fontFamily: "var(--font-mono, ui-monospace, monospace)",
+          fontFamily: "var(--font-ui, system-ui, sans-serif)",
         }}
       >
         <span style={{ fontSize: 14 }}>Switchboard hit an error while starting.</span>
@@ -109,6 +109,8 @@ export class RootErrorBoundary extends Component<Props, State> {
             overflow: "auto",
             margin: 0,
             padding: 12,
+            // mono: the error text and its stack trace
+            fontFamily: "var(--font-mono, ui-monospace, monospace)",
             fontSize: 11,
             lineHeight: 1.5,
             textAlign: "left",

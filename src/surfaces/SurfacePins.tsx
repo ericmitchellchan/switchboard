@@ -41,7 +41,7 @@ import { mutatePins as mutateSharedPins, refreshPins, usePinsFile } from "../lib
 import { artifactIdentity, sendToThread, useSendToThreadAvailable } from "../lib/panelStore";
 import { buildSendReference, refOptions } from "../lib/agentContext";
 import { PinsRail } from "../components/kb/PinsRail";
-import { Button } from "../components/Buttons";
+import { Button, IconButton } from "../components/Buttons";
 import { anchorSelector, isAnchorKey } from "./anchors";
 import type { SurfaceAnchorProvider } from "./anchors";
 import type { SurfaceArtifact } from "./registry";
@@ -62,7 +62,7 @@ const MARK_STYLE: CSSProperties = {
   borderRadius: MARK / 2,
   background: "var(--text-primary)",
   color: "var(--bg-primary)",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 10,
   fontWeight: 600,
   lineHeight: `${MARK}px`,
@@ -79,7 +79,7 @@ const NOTE_CARD_STYLE: CSSProperties = {
   background: "var(--bg-elevated)",
   padding: "6px 8px",
   marginBottom: 6,
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 11,
   color: "var(--text-secondary)",
 };
@@ -92,7 +92,7 @@ const NOTE_INPUT_STYLE: CSSProperties = {
   border: "1px solid var(--border-subtle)",
   borderRadius: 3,
   color: "var(--text-primary)",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 11,
   lineHeight: 1.5,
   padding: "4px 6px",
@@ -344,17 +344,15 @@ export function useAnchoredPins(
                 >
                   → thread
                 </Button>
-                <Button
-                  kind="quiet"
+                <IconButton
+                  icon="close"
                   size="sm"
-                  title="Delete pin"
+                  label="Delete pin"
                   onClick={() => {
                     if (editingId === pin.id) setEditingId(null);
                     mutatePins((f) => removePin(f, pin.id));
                   }}
-                >
-                  ×
-                </Button>
+                />
               </div>
               {editingId === pin.id ? (
                 <textarea

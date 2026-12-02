@@ -91,7 +91,7 @@ const NOTE_STYLE: CSSProperties = {
   gap: 8,
   padding: 24,
   textAlign: "center",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 11,
   color: "var(--text-dim)",
   lineHeight: 1.6,
@@ -308,7 +308,7 @@ const TOOLBAR_STYLE: CSSProperties = {
   gap: 8,
   padding: "0 8px 0 12px",
   borderBottom: "1px solid var(--border)",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 11,
 };
 

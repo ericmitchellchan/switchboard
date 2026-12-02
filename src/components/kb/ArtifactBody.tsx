@@ -34,7 +34,7 @@ const KeptView = lazy(() => import("../views/KeptView"));
 
 function KeptViewFallback() {
   return (
-    <div style={{ padding: 24, fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--text-dim)" }}>
+    <div style={{ padding: 24, fontFamily: "var(--font-ui)", fontSize: 11, color: "var(--text-dim)" }}>
       loading kept view…
     </div>
   );

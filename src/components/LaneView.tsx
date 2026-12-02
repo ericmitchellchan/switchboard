@@ -23,7 +23,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import type { CSSProperties, ReactNode } from "react";
 import type { Thread } from "../types";
 import { BackButton } from "./BackButton";
-import { MONO, READING, FIELD } from "./kit";
+import { READING, FIELD } from "./kit";
 import { Button } from "./Buttons";
 import { PageBlock, ColumnHeads, StatusPill, Age, Fold, FINDING_GRID } from "./kb/PageBlock";
 import { BriefBlock, AddressButton, EvidenceAddress } from "./kb/PageView";
@@ -54,7 +54,7 @@ import { navigate } from "../lib/route";
 const LANE_POLL_MS = 5_000;
 const EXITED_COLOR = STATUS_CONFIGS.exited.color;
 
-const DIM: CSSProperties = { fontFamily: MONO, fontSize: 11, color: "var(--text-faint)" };
+const DIM: CSSProperties = { fontFamily: READING, fontSize: 11, color: "var(--text-faint)" };
 const ROW: CSSProperties = {
   display: "flex",
   alignItems: "baseline",
@@ -241,7 +241,7 @@ function Frame({ project, laneName, lane, children }: { project: string; laneNam
           gap: 6,
           padding: "0 14px",
           borderBottom: "1px solid var(--border)",
-          fontFamily: MONO,
+          fontFamily: READING,
           fontSize: 11.5,
           color: "var(--text-dim)",
           whiteSpace: "nowrap",
@@ -388,7 +388,7 @@ function LaneFindings({ rows }: { rows: { thread: Thread; finding: PageFinding }
           <span title={`${f.claim} — ${thread.title}`} style={{ minWidth: 0, fontSize: 12.5, lineHeight: 1.45, color: "var(--text-primary)" }}>
             {f.claim} <span style={DIM}>{thread.title}</span>
           </span>
-          <span title={f.n ?? undefined} style={{ minWidth: 0, fontFamily: MONO, fontSize: 10.5, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <span title={f.n ?? undefined} style={{ minWidth: 0, fontFamily: READING, fontSize: 10.5, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {f.n ?? "—"}
           </span>
           <span style={{ minWidth: 0, overflow: "hidden" }}>{f.report ? <ReportLink thread={thread} address={f.report} /> : null}</span>

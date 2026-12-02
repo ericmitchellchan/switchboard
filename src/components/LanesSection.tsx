@@ -20,7 +20,7 @@ import { navigate } from "../lib/route";
 import { Fold } from "./kb/PageBlock";
 
 const HEADER_TEXT: CSSProperties = {
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 9.5,
   textTransform: "uppercase",
   letterSpacing: 1,
@@ -38,7 +38,7 @@ const ROW: CSSProperties = {
   border: "none",
   boxShadow: "none",
   color: "var(--text-secondary)",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 11.5,
   textAlign: "left",
   cursor: "pointer",
@@ -70,7 +70,7 @@ export function LanesSection({ route }: { route: Route }) {
             style={{
               padding: "4px 12px 1px",
               color: "var(--text-muted)",
-              fontFamily: "var(--font-mono)",
+              fontFamily: "var(--font-ui)",
               fontSize: 10.5,
               whiteSpace: "nowrap",
               overflow: "hidden",

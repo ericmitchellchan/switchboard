@@ -110,7 +110,7 @@ const MENU_STYLE: CSSProperties = {
   display: "flex",
   flexDirection: "column",
   overflow: "hidden",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 11.5,
 };
 
@@ -123,7 +123,7 @@ const DEST_ROW: CSSProperties = {
   background: "none",
   border: "none",
   color: "var(--text-secondary)",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 11.5,
   textAlign: "left",
   cursor: "pointer",

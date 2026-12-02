@@ -94,7 +94,7 @@ import type { FileArtifact } from "../../types";
 import { mutatePins as mutateSharedPins, usePinsFile } from "../../lib/pinsStore";
 import { artifactIdentity, sendToThread, useSendToThreadAvailable } from "../../lib/panelStore";
 import { buildSendReference, refOptions } from "../../lib/agentContext";
-import { Button, ButtonGroup, GroupSeparator, RefreshButton } from "../Buttons";
+import { Button, ButtonGroup, GroupSeparator, IconButton, RefreshButton } from "../Buttons";
 import { PinsRail } from "./PinsRail";
 
 // ── Instrument script (plain JS, appended to the mockup document) ────────────
@@ -132,7 +132,7 @@ const INSTRUMENT = `
       (function (p, n) {
         var b = document.createElement("div");
         b.textContent = String(n);
-        b.style.cssText = "position:absolute;transform:translate(-50%,-50%);min-width:18px;height:18px;line-height:18px;text-align:center;border-radius:9px;padding:0 4px;background:#ededed;color:#0f0f0f;font:600 11px monospace;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,0.45);user-select:none;";
+        b.style.cssText = "position:absolute;transform:translate(-50%,-50%);min-width:18px;height:18px;line-height:18px;text-align:center;border-radius:9px;padding:0 4px;background:#ededed;color:#0f0f0f;font:600 11px 'IBM Plex Sans',system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,0.45);user-select:none;";
         b.style.left = (w * p.xPct / 100 - offX) + "px";
         b.style.top = (h * p.yPct / 100 - offY) + "px";
         b.addEventListener("click", function (e) {
@@ -188,13 +188,13 @@ const INSTRUMENT = `
 <\/script>
 `;
 
-// ── Styles (kit tokens, mono, 11px scale) ────────────────────────────────────
+// ── Styles (kit tokens, interface face, 11px scale) ────────────────────────────────────
 
 const ROOT_STYLE: CSSProperties = {
   display: "flex",
   height: "100%",
   minHeight: 0,
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
 };
 
 const MAIN_COL_STYLE: CSSProperties = {
@@ -250,7 +250,7 @@ const NOTE_INPUT_STYLE: CSSProperties = {
   border: "1px solid var(--border-subtle)",
   borderRadius: 3,
   color: "var(--text-primary)",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 11,
   lineHeight: 1.5,
   padding: "4px 6px",
@@ -561,17 +561,15 @@ export function WireframeView({
                 >
                   → thread
                 </Button>
-                <Button
-                  kind="quiet"
+                <IconButton
+                  icon="close"
                   size="sm"
-                  title="Delete pin"
+                  label="Delete pin"
                   onClick={() => {
                     if (editingId === pin.id) setEditingId(null);
                     mutatePins((f) => removePin(f, pin.id));
                   }}
-                >
-                  ×
-                </Button>
+                />
               </div>
               {editingId === pin.id ? (
                 <textarea

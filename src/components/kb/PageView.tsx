@@ -49,10 +49,9 @@
 // list, not a wall); the owner column, states and stamps are 10px mono
 // faint; the NEW dot and every link are the accent; the one primary button
 // is the accent fill. SWIT-68's all-11px grey voice is retired here. THE
-// BODY IS SANS (`--font-reading`, IBM Plex Sans — Eric's decision, same day):
-// titles, rows, turn lines, questions, the input and the button; everything
-// that is a label, a count, an address, a stamp or wire text stays MONO,
-// Ky's split exactly (`font-sans` vs `font-mono` in PlanPanel.tsx).
+// PAGE IS SANS (`--font-ui`, IBM Plex Sans): titles, rows, turn lines,
+// questions, the input and the button, and now the labels, counts and stamps
+// too; only an address and the wire text stay MONO.
 //
 // WORDS, NOT GLYPHS (SWIT-69): items are CHECKBOXES (`☐`/`☑` in our tokens)
 // with a one-word status where not obvious (`waiting`, `in progress`) and the
@@ -159,9 +158,10 @@ import { log } from "../../lib/logger";
 import { itemPill, titleCase, verdictTone } from "../../lib/statusPill";
 import { Age, ARTIFACT_GRID, ColumnHeads, FINDING_GRID, Fold, PageBlock, StatusPill, TODO_GRID, TURN_GRID, TypeTabs } from "./PageBlock";
 
+// mono: page addresses and the wire text, which are literal values
 const MONO = "var(--font-mono)";
-/** The reading face (Ky's `font-sans`): bodies, not chrome. */
-const READING = "var(--font-reading)";
+/** The interface face: titles, rows, labels, counts and stamps. */
+const READING = "var(--font-ui)";
 
 /** Ky's NewDot: the accent, the one place green means "moved since you
  *  last looked". */
@@ -228,7 +228,7 @@ const UNSENT_WORD = "not sent yet";
 const UNSENT_TITLE = "decided on the page; the agent hears it when you send";
 const UNSENT: CSSProperties = {
   flex: "none",
-  fontFamily: MONO,
+  fontFamily: READING,
   fontSize: 10,
   color: "var(--tone-amber)",
 };
@@ -237,7 +237,7 @@ const UNSENT: CSSProperties = {
 const NUM: CSSProperties = {
   flex: "none",
   width: 16,
-  fontFamily: MONO,
+  fontFamily: READING,
   fontSize: 10,
   color: "var(--text-dim)",
 };
@@ -628,12 +628,12 @@ export function PageView({ threadId, active }: { threadId: string; active: boole
           </div>
         )}
         {nextThing?.why === "review" ? (
-          <div style={{ display: "flex", gap: 6, alignItems: "baseline", minWidth: 0, fontFamily: MONO, fontSize: 11, marginTop: 2 }}>
+          <div style={{ display: "flex", gap: 6, alignItems: "baseline", minWidth: 0, fontFamily: READING, fontSize: 11, marginTop: 2 }}>
             <span style={{ flex: "none", color: "var(--text-faint)" }}>start here →</span>
             {renderAddress(nextThing.address, { accent: true, resolveAs: nextThing.token })}
           </div>
         ) : nextThing ? (
-          <div style={{ display: "flex", gap: 6, alignItems: "baseline", minWidth: 0, fontFamily: MONO, fontSize: 11, marginTop: 2 }}>
+          <div style={{ display: "flex", gap: 6, alignItems: "baseline", minWidth: 0, fontFamily: READING, fontSize: 11, marginTop: 2 }}>
             <span style={{ flex: "none", color: "var(--text-faint)" }}>next →</span>
             {nextThing.why === "questions" ? (
               <AddressButton
@@ -734,7 +734,7 @@ export function PageView({ threadId, active }: { threadId: string; active: boole
               <span title={f.claim} style={{ minWidth: 0, fontSize: 12.5, lineHeight: 1.45, color: "var(--text-primary)" }}>
                 {f.by === "user" && (
                   <span
-                    style={{ fontFamily: MONO, fontSize: 10, color: "var(--text-faint)", marginRight: 6 }}
+                    style={{ fontFamily: READING, fontSize: 10, color: "var(--text-faint)", marginRight: 6 }}
                     title="You filed this from a report (→ finding)"
                   >
                     you
@@ -744,7 +744,7 @@ export function PageView({ threadId, active }: { threadId: string; active: boole
               </span>
               <span
                 title={f.n ?? undefined}
-                style={{ minWidth: 0, fontFamily: MONO, fontSize: 10.5, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                style={{ minWidth: 0, fontFamily: READING, fontSize: 10.5, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
               >
                 {f.n ?? "—"}
               </span>
@@ -846,7 +846,7 @@ export function PageView({ threadId, active }: { threadId: string; active: boole
 
 /** The facts-row label voice (FactsRow.tsx's LABEL): small mono capitals. */
 const BRIEF_LABEL: CSSProperties = {
-  fontFamily: MONO,
+  fontFamily: READING,
   fontSize: 9.5,
   textTransform: "uppercase",
   letterSpacing: "0.08em",
@@ -944,7 +944,7 @@ function TurnRow({
       className="page-block-row"
       style={{ display: "grid", ...TURN_GRID, columnGap: 11, padding: "5px 0", borderBottom: "1px solid var(--border)" }}
     >
-      <span style={{ fontFamily: MONO, fontSize: 10, color: "var(--text-faint)", whiteSpace: "nowrap" }}>
+      <span style={{ fontFamily: READING, fontSize: 10, color: "var(--text-faint)", whiteSpace: "nowrap" }}>
         {isNew && <span style={{ ...NEW_DOT, marginRight: 4, verticalAlign: "middle" }} title="New since you last looked" />}
         {time}
       </span>
@@ -1284,7 +1284,7 @@ function DecisionsBlock({
                   → {chosen}
                 </span>
                 <span style={UNSENT} title={UNSENT_TITLE}>{UNSENT_WORD}</span>
-                <span style={{ flex: "none", fontFamily: MONO, fontSize: 10, color: "var(--text-faint)" }}>change</span>
+                <span style={{ flex: "none", fontFamily: READING, fontSize: 10, color: "var(--text-faint)" }}>change</span>
               </button>
             );
           }
@@ -1299,7 +1299,7 @@ function DecisionsBlock({
                   {q.text}
                   {isNew && <span style={{ ...NEW_DOT, marginLeft: 6, verticalAlign: "middle" }} title="New since you last looked" />}
                 </span>
-                <span style={{ flex: "none", fontFamily: MONO, fontSize: 10, color: chosen ? "var(--text-primary)" : "var(--text-faint)" }}>
+                <span style={{ flex: "none", fontFamily: READING, fontSize: 10, color: chosen ? "var(--text-primary)" : "var(--text-faint)" }}>
                   {chosen ? "decided" : "open"}
                 </span>
                 {chosen && <span style={UNSENT} title={UNSENT_TITLE}>{UNSENT_WORD}</span>}
@@ -1364,7 +1364,7 @@ function DecisionsBlock({
               )}
               {chosen !== null && !options.includes(chosen) && (
                 <div style={{ marginLeft: CARD_INDENT, fontSize: 12 }}>
-                  <span style={{ fontFamily: MONO, fontSize: 10, color: "var(--text-faint)" }}>you: </span>
+                  <span style={{ fontFamily: READING, fontSize: 10, color: "var(--text-faint)" }}>you: </span>
                   {chosen}
                 </div>
               )}
@@ -1399,15 +1399,16 @@ function DecisionsBlock({
             borderRadius: 6,
           }}
         >
-          <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--text-faint)", marginBottom: 4 }}>
+          <div style={{ fontFamily: READING, fontSize: 9.5, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--text-faint)", marginBottom: 4 }}>
             what the agent gets — one message, when you send
           </div>
+          {/* mono: the exact text the agent receives */}
           <div style={{ fontFamily: MONO, fontSize: 11, lineHeight: 1.6, color: "var(--text-secondary)", whiteSpace: "pre-wrap" }}>
             {decisionsMessage(visible, answers)}
           </div>
         </div>
 
-        <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 10, fontFamily: MONO, fontSize: 10.5, color: "var(--text-faint)" }}>
+        <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 10, fontFamily: READING, fontSize: 10.5, color: "var(--text-faint)" }}>
           <span>{decisionsFooter(decided, visible.length)}</span>
           {note?.kind === "error" && <span style={{ color: "var(--text-muted)" }}>{note.text}</span>}
           <Button
@@ -1445,7 +1446,7 @@ function DecidedSection({ rows, dismissed }: { rows: SettledQuestion[]; dismisse
           <div key={question.id} style={{ ...DENSE_ROW, flexDirection: "column", gap: 2 }}>
             <span style={{ fontSize: 12.5, color: "var(--text-primary)", lineHeight: 1.45 }}>{question.text}</span>
             <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
-              <span style={{ fontFamily: MONO, fontSize: 10, color: "var(--text-faint)" }}>{by === "agent" ? "settled: " : "you: "}</span>
+              <span style={{ fontFamily: READING, fontSize: 10, color: "var(--text-faint)" }}>{by === "agent" ? "settled: " : "you: "}</span>
               {answer}
             </span>
           </div>
@@ -1453,7 +1454,7 @@ function DecidedSection({ rows, dismissed }: { rows: SettledQuestion[]; dismisse
         {dismissed.map(({ question }) => (
           <div key={question.id} style={{ ...DENSE_ROW, flexDirection: "column", gap: 2 }}>
             <span style={{ fontSize: 12.5, color: "var(--text-secondary)", lineHeight: 1.45 }}>{question.text}</span>
-            <span style={{ fontFamily: MONO, fontSize: 10, color: "var(--text-faint)" }}>dismissed</span>
+            <span style={{ fontFamily: READING, fontSize: 10, color: "var(--text-faint)" }}>dismissed</span>
           </div>
         ))}
       </Fold>
@@ -1465,7 +1466,7 @@ function DecidedSection({ rows, dismissed }: { rows: SettledQuestion[]; dismisse
 function PostRow({ post, isNew }: { post: InboxPost; isNew: boolean }) {
   return (
     <div style={{ ...DENSE_ROW, flexDirection: "column", gap: 2 }}>
-      <div style={{ fontFamily: MONO, fontSize: 10, color: "var(--text-faint)", display: "flex", gap: 6, alignItems: "center" }}>
+      <div style={{ fontFamily: READING, fontSize: 10, color: "var(--text-faint)", display: "flex", gap: 6, alignItems: "center" }}>
         ↓ <span style={{ color: "var(--text-muted)" }}>{post.from}</span>
         {isNew && <span style={NEW_DOT} title="New since you last looked" />}
       </div>
@@ -1515,7 +1516,7 @@ function ItemRow({ item, link }: { item: PageItem; link: ReactNode }) {
       </span>
       <span
         style={{
-          fontFamily: MONO,
+          fontFamily: READING,
           fontSize: 10,
           whiteSpace: "nowrap",
           textAlign: "right",
@@ -1573,6 +1574,7 @@ export function AddressButton({
         padding: 0,
         margin: 0,
         font: "inherit",
+        // mono: a page address is a literal value
         fontFamily: MONO,
         fontSize: Math.max(fontSize, 11),
         color: color ?? (accent ? "var(--accent)" : "var(--text-primary)"),
@@ -1616,6 +1618,7 @@ export function EvidenceAddress({
       <span
         className={accent ? undefined : "page-address"}
         style={{
+          // mono: a page address is a literal value
           fontFamily: MONO,
           fontSize,
           color: color ?? "var(--text-primary)",

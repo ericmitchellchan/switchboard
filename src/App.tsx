@@ -2989,7 +2989,6 @@ export default function App() {
             justifyContent: "center",
             padding: 24,
             textAlign: "center",
-            fontFamily: "var(--font-mono)",
             fontSize: 11,
             color: "var(--text-dim)",
           }}
@@ -4141,10 +4140,10 @@ function EmptyWorkspaceNote() {
         gap: 16,
       }}
     >
-      <span style={{ fontFamily: "var(--font-mono)", fontSize: 14, color: "var(--text-dim)" }}>
+      <span style={{ fontSize: 14, color: "var(--text-dim)" }}>
         No sessions open
       </span>
-      <span style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--text-faint)" }}>
+      <span style={{ fontSize: 12, color: "var(--text-faint)" }}>
         Press Ctrl+T to open a new terminal
       </span>
     </div>
@@ -4253,9 +4252,10 @@ class ScreenErrorBoundary extends Component<BoundaryProps, BoundaryState> {
             ...this.props.fallbackStyle,
           }}
         >
-          <span style={{ fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--text-secondary)" }}>
+          <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>
             This screen crashed.
           </span>
+          {/* mono: the error text is a literal message */}
           <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--text-dim)", maxWidth: 480, textAlign: "center" }}>
             {String(this.state.error)}
           </span>
@@ -4298,6 +4298,7 @@ function KnowledgeBaseScreen({ active, doc, menuHidden }: { active: boolean; doc
           gap: 6,
           padding: "0 14px",
           borderBottom: "1px solid var(--border)",
+          // mono: the breadcrumb is a file path
           fontFamily: "var(--font-mono)",
           fontSize: 11.5,
           color: "var(--text-dim)",
@@ -4335,7 +4336,6 @@ function KnowledgeBaseScreen({ active, doc, menuHidden }: { active: boolean; doc
               alignItems: "center",
               justifyContent: "center",
               gap: 8,
-              fontFamily: "var(--font-mono)",
               fontSize: 11,
               color: "var(--text-dim)",
             }}

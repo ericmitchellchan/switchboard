@@ -65,7 +65,7 @@ const BAR_STYLE: CSSProperties = {
   gap: 8,
   padding: "0 8px 0 12px",
   borderBottom: "1px solid var(--border)",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 11,
   color: "var(--text-dim)",
   // Transparent, like every other body in this tree: the panel paints
@@ -348,6 +348,7 @@ export function MarkdownSurface({
               // Matches MarkdownDoc's own metrics (12px / 1.7 / 18px 24px) so
               // toggling does not reflow the page under the cursor.
               padding: "18px 24px 48px",
+              // mono: the editor holds the document's markdown source
               fontFamily: "var(--font-mono)",
               fontSize: 12,
               lineHeight: 1.7,
@@ -429,7 +430,7 @@ function ConflictBanner({
         padding: "6px 8px 6px 12px",
         borderBottom: "1px solid var(--border)",
         background: "var(--bg-active)",
-        fontFamily: "var(--font-mono)",
+        fontFamily: "var(--font-ui)",
         fontSize: 11,
         color: "var(--text-secondary)",
       }}

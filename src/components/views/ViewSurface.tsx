@@ -206,6 +206,8 @@ const TimelineView = lazy(() => import("./TimelineView"));
 // own lazy chunk (a plain table view never loads unified/remark).
 const ReportView = lazy(() => import("./ReportView"));
 
+const UI = "var(--font-ui)";
+// mono: the view's JSON spec
 const MONO = "var(--font-mono)";
 
 // 32px: the tool capsule (a `kgroup-sm` of small buttons) is 28px tall.
@@ -217,7 +219,7 @@ const TOOLBAR_STYLE: CSSProperties = {
   gap: 10,
   padding: "0 10px",
   borderBottom: "1px solid var(--border)",
-  fontFamily: MONO,
+  fontFamily: UI,
   fontSize: 11,
   color: "var(--text-muted)",
   whiteSpace: "nowrap",
@@ -230,7 +232,7 @@ const FILTER_SELECT: CSSProperties = {
   border: "1px solid var(--border-subtle)",
   borderRadius: 3,
   color: "var(--text-secondary)",
-  fontFamily: MONO,
+  fontFamily: UI,
   fontSize: 10,
   lineHeight: "16px",
   padding: "0 3px",
@@ -247,7 +249,7 @@ const NOTE_ROW_STYLE: CSSProperties = {
   gap: 8,
   padding: "4px 10px",
   borderBottom: "1px solid var(--border)",
-  fontFamily: MONO,
+  fontFamily: UI,
   fontSize: 10,
   color: "var(--text-muted)",
 };
@@ -259,7 +261,7 @@ const NOTE_INPUT_STYLE: CSSProperties = {
   border: "1px solid var(--border-subtle)",
   borderRadius: 3,
   padding: "3px 8px",
-  fontFamily: MONO,
+  fontFamily: UI,
   fontSize: 11,
   lineHeight: 1.5,
   color: "var(--text-primary)",
@@ -277,7 +279,7 @@ const CONTROLS_ROW_STYLE: CSSProperties = {
   gap: "4px 12px",
   padding: "4px 10px",
   borderBottom: "1px solid var(--border)",
-  fontFamily: MONO,
+  fontFamily: UI,
   fontSize: 10,
   color: "var(--text-dim)",
 };
@@ -287,7 +289,7 @@ const LOAD_ERROR_STYLE: CSSProperties = {
   flex: "none",
   padding: "3px 10px",
   borderBottom: "1px solid var(--border)",
-  fontFamily: MONO,
+  fontFamily: UI,
   fontSize: 10,
   lineHeight: 1.5,
   color: "var(--tone-rose)",
@@ -308,6 +310,7 @@ const SPEC_STYLE: CSSProperties = {
   margin: 0,
   padding: "6px 10px",
   borderBottom: "1px solid var(--border)",
+  // mono: the view's JSON spec
   fontFamily: MONO,
   fontSize: 10,
   lineHeight: 1.6,
@@ -334,7 +337,7 @@ const TOOLTIP_STYLE: CSSProperties = {
   background: "var(--bg-panel)",
   border: "1px solid var(--border-subtle)",
   borderRadius: 4,
-  fontFamily: MONO,
+  fontFamily: UI,
   fontSize: 10,
   lineHeight: "15px",
   color: "var(--text-secondary)",
@@ -887,7 +890,7 @@ export function ViewChrome({
           gap: 8,
           padding: 24,
           textAlign: "center",
-          fontFamily: MONO,
+          fontFamily: UI,
           fontSize: 11,
           color: "var(--text-dim)",
           lineHeight: 1.6,
@@ -1436,7 +1439,7 @@ const ViewBody = memo(function ViewBody({
 
 function ChartFallback() {
   return (
-    <div style={{ padding: 24, fontFamily: MONO, fontSize: 11, color: "var(--text-dim)" }}>loading chart…</div>
+    <div style={{ padding: 24, fontFamily: UI, fontSize: 11, color: "var(--text-dim)" }}>loading chart…</div>
   );
 }
 
@@ -1471,7 +1474,7 @@ function TableView({ spec, rows, hoverKey, onActivate, onHover }: RendererProps)
   }, [rows, sort]);
   if (rows.length === 0) {
     return (
-      <div style={{ padding: 24, fontFamily: MONO, fontSize: 11, color: "var(--text-dim)" }}>
+      <div style={{ padding: 24, fontFamily: UI, fontSize: 11, color: "var(--text-dim)" }}>
         no rows
       </div>
     );
@@ -1480,7 +1483,8 @@ function TableView({ spec, rows, hoverKey, onActivate, onHover }: RendererProps)
     <table
       style={{
         borderCollapse: "collapse",
-        fontFamily: MONO,
+        fontFamily: UI,
+        fontVariantNumeric: "tabular-nums",
         fontSize: 10.5,
         width: "100%",
         color: "var(--text-secondary)",
@@ -1608,7 +1612,7 @@ function BarsView({ spec, rows, hoverKey, onActivate, onHover }: RendererProps) 
   const tones = useMemo(() => barTone(spec, bars.map((b) => b.count)), [spec, bars]);
   if (bars.length === 0) {
     return (
-      <div style={{ padding: 24, fontFamily: MONO, fontSize: 11, color: "var(--text-dim)" }}>
+      <div style={{ padding: 24, fontFamily: UI, fontSize: 11, color: "var(--text-dim)" }}>
         {spec.kind === "bar"
           ? "no bars — a bar view expects one row per category (key + value)"
           : "no bins — a dist view expects pre-binned rows (label + count)"}
@@ -1650,7 +1654,7 @@ function BarsView({ spec, rows, hoverKey, onActivate, onHover }: RendererProps) 
               outline: "none",
             }}
           >
-            <span style={{ fontFamily: MONO, fontSize: 8.5, color: hovered ? "var(--text-secondary)" : "var(--text-faint)" }}>
+            <span style={{ fontFamily: UI, fontSize: 8.5, color: hovered ? "var(--text-secondary)" : "var(--text-faint)" }}>
               {bar.count}
             </span>
             <div
@@ -1663,7 +1667,7 @@ function BarsView({ spec, rows, hoverKey, onActivate, onHover }: RendererProps) 
             />
             <span
               style={{
-                fontFamily: MONO,
+                fontFamily: UI,
                 fontSize: 8.5,
                 color: hovered ? "var(--text-primary)" : "var(--text-dim)",
                 maxWidth: "100%",
@@ -1685,7 +1689,7 @@ function BarsView({ spec, rows, hoverKey, onActivate, onHover }: RendererProps) 
 const INTRADAY_SPAN_S = 3 * 24 * 3600;
 
 const PANEL_TITLE_STYLE: CSSProperties = {
-  fontFamily: MONO,
+  fontFamily: UI,
   fontSize: 10,
   color: "var(--text-secondary)",
   padding: "2px 0 4px",
@@ -1758,7 +1762,7 @@ function LineView({
   const hasPanels = panelData.length > 0;
   if (!hasPanels && (points.xs.length === 0 || points.series.length === 0)) {
     return (
-      <div style={{ padding: 24, fontFamily: MONO, fontSize: 11, color: "var(--text-dim)" }}>
+      <div style={{ padding: 24, fontFamily: UI, fontSize: 11, color: "var(--text-dim)" }}>
         no series — a line view expects rows with a time column and at least one numeric column
       </div>
     );
@@ -1807,7 +1811,7 @@ function LineView({
             yRange={domains.y ?? undefined}
           />
         ) : (
-          <div style={{ padding: 12, fontFamily: MONO, fontSize: 10, color: "var(--text-dim)" }}>no series</div>
+          <div style={{ padding: 12, fontFamily: UI, fontSize: 10, color: "var(--text-dim)" }}>no series</div>
         )}
       </div>
       {panelData.map((p, i) => {
@@ -1830,7 +1834,7 @@ function LineView({
                 yRange={domains.y ?? undefined}
               />
             ) : (
-              <div style={{ padding: 12, fontFamily: MONO, fontSize: 10, color: "var(--text-dim)" }}>
+              <div style={{ padding: 12, fontFamily: UI, fontSize: 10, color: "var(--text-dim)" }}>
                 {p.error ?? (p.rows ? "no series" : "loading…")}
               </div>
             )}

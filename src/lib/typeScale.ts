@@ -1,8 +1,9 @@
-// THE TYPE SCALE (SWIT-116, 2026-10-03). Ky's scale, adopted as is (Eric:
-// "Yes: 13px body, 16px docs, 11px minimum"), and Ky's face rule (Eric: "Yes,
-// Ky's rule: sentences sans, ids/numbers mono"): the reading face carries
-// every sentence — titles, rows, menus, buttons, prose — and mono carries
-// what is read as a value: ids, counts, times, numbers, code, addresses.
+// THE TYPE SCALE (2026-10-03). Ky's scale, adopted as is (Eric: "Yes: 13px
+// body, 16px docs, 11px minimum"). The face rule: the interface face (IBM Plex
+// Sans, `--font-ui`) carries everything a person reads — titles, rows, menus,
+// buttons, labels, prose, and the numbers of a counter or a metric, which take
+// tabular figures so they do not jump — and mono carries only text that is
+// code: the `mono` token, for paths, ids, hashes, commands and code.
 //
 // One place a size is written down. Each token is a style object a surface
 // spreads (`style={{ ...T.body, color: … }}`); its size and line height read
@@ -43,6 +44,8 @@ export interface TypeTokenSpec {
   /** em */
   tracking?: number;
   uppercase?: boolean;
+  /** Tabular figures, for a number that must not jump as it changes. */
+  tabular?: boolean;
   /** The CSS variable stem: `--t-<css>-size` / `--t-<css>-line`. */
   css: string;
 }
@@ -60,22 +63,24 @@ export const TYPE_SCALE: Readonly<Record<TypeTokenName, Readonly<TypeTokenSpec>>
   bodySm: { face: "reading", size: 12, line: 16, weight: 400, css: "body-sm" },
   caption: { face: "reading", size: 11, line: 16, weight: 400, css: "caption" },
   mono: { face: "mono", size: 12, line: 16, weight: 400, css: "mono" },
-  label: { face: "mono", size: 11, line: 16, weight: 500, tracking: 0.02, css: "label" },
-  kicker: { face: "mono", size: 11, line: 16, weight: 500, tracking: 0.06, uppercase: true, css: "kicker" },
-  metric: { face: "mono", size: 20, line: 24, weight: 600, css: "metric" },
-  metricLg: { face: "mono", size: 28, line: 36, weight: 600, css: "metric-lg" },
+  label: { face: "reading", size: 11, line: 16, weight: 500, tracking: 0.02, tabular: true, css: "label" },
+  kicker: { face: "reading", size: 11, line: 16, weight: 500, tracking: 0.06, uppercase: true, css: "kicker" },
+  metric: { face: "reading", size: 20, line: 24, weight: 600, tabular: true, css: "metric" },
+  metricLg: { face: "reading", size: 28, line: 36, weight: 600, tabular: true, css: "metric-lg" },
   doc: { face: "reading", size: 16, line: 24, weight: 400, css: "doc" },
 });
 
 function styleFor(spec: TypeTokenSpec): CSSProperties {
   const style: CSSProperties = {
-    fontFamily: spec.face === "mono" ? "var(--font-mono)" : "var(--font-reading)",
+    // mono: the `mono` token is for text that is code
+    fontFamily: spec.face === "mono" ? "var(--font-mono)" : "var(--font-ui)",
     fontSize: `var(--t-${spec.css}-size)`,
     lineHeight: `var(--t-${spec.css}-line)`,
     fontWeight: spec.weight,
   };
   if (spec.tracking !== undefined) style.letterSpacing = `${spec.tracking}em`;
   if (spec.uppercase) style.textTransform = "uppercase";
+  if (spec.tabular) style.fontVariantNumeric = "tabular-nums";
   return style;
 }
 

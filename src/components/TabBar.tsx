@@ -110,7 +110,7 @@ export function TopBar({
               backgroundColor: "var(--accent-yellow)",
               borderRadius: 4,
               padding: "1px 5px",
-              fontFamily: "var(--font-mono)",
+              fontFamily: "var(--font-ui)",
             }}
           >
             {waitingCount}
@@ -129,7 +129,7 @@ export function TopBar({
           minWidth: 0,
           overflow: "hidden",
           whiteSpace: "nowrap",
-          fontFamily: "var(--font-mono)",
+          fontFamily: "var(--font-ui)",
           fontSize: 12,
         }}
       >
@@ -298,7 +298,7 @@ function SessionName({
           if (e.key === "Escape") setEditing(false);
         }}
         style={{
-          fontFamily: "var(--font-mono)",
+          fontFamily: "var(--font-ui)",
           fontSize: 12,
           color: "var(--text-primary)",
           backgroundColor: "var(--border-subtle)",

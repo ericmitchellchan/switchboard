@@ -375,8 +375,8 @@ export function TreeMessage({ children }: { children: ReactNode }) {
  *  drift no slot arithmetic could reach, because it lived inside the font.
  *
  *  `lineHeight: 0` so the boxes contribute no baseline strut, and the 12px icon
- *  is SHORTER than the 11.5px label's line box (JetBrains Mono is 1.32em ⇒
- *  15.2px), so the row's height is still the label's — unchanged from before
+ *  is SHORTER than the 11.5px label's line box (IBM Plex Sans is 1.3em ⇒
+ *  15px), so the row's height is still the label's — unchanged from before
  *  the icons existed. Anything taller than ~15px here starts growing rows. */
 const EXPANDER_SLOT = EXPANDER_SIZE;
 const ICON_SLOT = ICON_SIZE;
@@ -459,7 +459,7 @@ export function TreeRow({
       : active || hover
         ? "var(--text-primary)"
         : "var(--text-secondary)",
-    fontFamily: "var(--font-mono)",
+    fontFamily: "var(--font-ui)",
     fontSize: 11.5,
     textAlign: "left",
     cursor: "pointer",

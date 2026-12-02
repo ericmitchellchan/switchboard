@@ -15,7 +15,7 @@
 
    Name mapping from Ky, by value: --txt is --text-primary, --txt-dim is
    --text-secondary, --txt-faint is --text-muted, --bg is --bg-primary; the
-   chrome face is --font-mono; the type is the --t-* scale, nothing under 11px.
+   interface face is --font-ui; the type is the --t-* scale, nothing under 11px.
    --------------------------------------------------------------------------- */
 @layer components {
   .kbtn {
@@ -27,7 +27,7 @@
     padding: 0 11px;
     border: 1px solid transparent;
     border-radius: 999px;
-    font-family: var(--font-mono);
+    font-family: var(--font-ui);
     font-size: var(--t-body-sm-size);
     font-weight: 500;
     line-height: 1;
@@ -157,7 +157,7 @@
   .kgroup-step {
     min-width: 44px;
     text-align: center;
-    font-family: var(--font-mono);
+    font-family: var(--font-ui);
     font-size: var(--t-body-sm-size);
     color: var(--text-secondary);
     white-space: nowrap;
@@ -252,7 +252,7 @@
     border-bottom: 0;
     border-radius: 9px 9px 0 0;
     background: transparent;
-    font-family: var(--font-mono);
+    font-family: var(--font-ui);
     font-size: var(--t-body-sm-size);
     font-weight: 500;
     line-height: 1;
@@ -308,7 +308,7 @@
     border: 0;
     border-radius: 999px;
     background: transparent;
-    font-family: var(--font-mono);
+    font-family: var(--font-ui);
     font-size: var(--t-body-sm-size);
     font-weight: 500;
     line-height: 1;

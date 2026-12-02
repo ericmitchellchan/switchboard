@@ -12,6 +12,7 @@ const isLinux =
   typeof navigator !== "undefined" && /Linux/i.test(navigator.userAgent) && !isMac;
 
 const DEFAULT_CONFIG: Config = {
+  // mono: the terminal's default font
   font: "JetBrains Mono",
   font_size: 13,
   shell: isMac ? "/bin/zsh" : isLinux ? "/bin/bash" : "powershell.exe",

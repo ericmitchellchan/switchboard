@@ -43,7 +43,7 @@ export function StatusBar({ sessions, taskCount, onToggleSidebar, onToggleSideMe
         padding: "0 14px",
         // A sheet laid on the window, 8px in from its sides and bottom.
         margin: "0 8px 8px",
-        fontFamily: "var(--font-mono)",
+        fontFamily: "var(--font-ui)",
         fontSize: 11,
         color: "var(--text-dim)",
         flexShrink: 0,

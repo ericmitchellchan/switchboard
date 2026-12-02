@@ -21,8 +21,7 @@ import type { PillTone } from "../../lib/statusPill";
 import { Button } from "../Buttons";
 import { Icon } from "../icons";
 
-const MONO = "var(--font-mono)";
-const READING = "var(--font-reading)";
+const READING = "var(--font-ui)";
 
 const HEADER: CSSProperties = {
   display: "flex",
@@ -51,7 +50,7 @@ const NOTE: CSSProperties = {
   overflow: "hidden",
   textOverflow: "ellipsis",
   whiteSpace: "nowrap",
-  fontFamily: MONO,
+  fontFamily: READING,
   fontSize: 10,
   color: "var(--text-faint)",
 };
@@ -142,7 +141,7 @@ export function ColumnHeads({ grid, labels }: { grid: CSSProperties; labels: rea
         columnGap: 11,
         borderBottom: "1px solid var(--border)",
         padding: "7px 0 5px",
-        fontFamily: MONO,
+        fontFamily: READING,
         fontSize: 9,
         textTransform: "uppercase",
         letterSpacing: "0.06em",
@@ -183,7 +182,7 @@ const PILL_BASE: CSSProperties = {
   whiteSpace: "nowrap",
   justifyContent: "center",
   borderRadius: 11,
-  fontFamily: MONO,
+  fontFamily: READING,
   fontSize: 10,
   fontWeight: 600,
   padding: "2px 8px",
@@ -211,7 +210,7 @@ export function StatusPill({ word, tone }: { word: string; tone?: PillTone }) {
   );
 }
 
-const AGE: CSSProperties = { whiteSpace: "nowrap", textAlign: "right", fontFamily: MONO, fontSize: 10, color: "var(--text-faint)" };
+const AGE: CSSProperties = { whiteSpace: "nowrap", textAlign: "right", fontFamily: READING, fontSize: 10, color: "var(--text-faint)" };
 
 /** A row's age, dim at the right, with the new dot in front of it when the
  *  row moved since the reader last looked (Ky's Age). */

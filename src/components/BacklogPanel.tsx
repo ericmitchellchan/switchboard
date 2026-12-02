@@ -56,7 +56,7 @@ import {
 } from "../lib/backlogStore";
 import { getThreadActions, getThreadById, isThreadLaunched } from "../lib/threadStore";
 import { ThreadRowMenu, type ThreadMenuItem } from "./ThreadRowMenu";
-import { MONO, READING, FIELD, checkboxStyle } from "./kit";
+import { READING, FIELD, checkboxStyle } from "./kit";
 import { Button } from "./Buttons";
 
 const DROPDOWN_WIDTH = 380;
@@ -208,7 +208,7 @@ function BacklogDropdown({
         display: "flex",
         flexDirection: "column",
         padding: 0,
-        fontFamily: MONO,
+        fontFamily: READING,
         overflow: "hidden",
       }}
     >
@@ -216,7 +216,7 @@ function BacklogDropdown({
         <span style={{ fontFamily: READING, fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>
           To-dos
         </span>
-        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 11, color: "var(--text-faint)" }}>
+        <span style={{ marginLeft: "auto", fontFamily: READING, fontSize: 11, color: "var(--text-faint)" }}>
           {view.openCount === 0 ? "" : `${view.openCount} open`}
         </span>
       </div>
@@ -455,7 +455,7 @@ export function BacklogRow({
           {subline && (
             <span
               style={{
-                fontFamily: MONO,
+                fontFamily: READING,
                 fontSize: 11,
                 color: "var(--text-faint)",
                 overflow: "hidden",

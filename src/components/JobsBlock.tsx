@@ -103,6 +103,7 @@ const TAIL: CSSProperties = {
   border: "1px solid var(--border)",
   borderRadius: 6,
   padding: "6px 8px",
+  // mono: a job's log output
   fontFamily: MONO,
   fontSize: 11,
   lineHeight: 1.45,
@@ -134,6 +135,7 @@ function LogTail({ row }: { row: JobRow }) {
   }, [row.id, row.lastLine, row.state]);
   return (
     <div>
+      {/* mono: a command line and its directory */}
       <div style={{ fontFamily: MONO, fontSize: 11, color: "var(--text-faint)", padding: "4px 0 2px", overflowWrap: "anywhere" }}>
         {row.command} · in {row.cwd}
       </div>
@@ -158,6 +160,7 @@ function JobLine({ row }: { row: JobRow }) {
         >
           {row.name}
         </Button>
+        {/* mono: the job's last output line */}
         <span
           title={row.lastLine || undefined}
           style={{ minWidth: 0, fontFamily: MONO, fontSize: 11, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}

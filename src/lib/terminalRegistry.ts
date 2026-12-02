@@ -290,11 +290,13 @@ export function registerDisposeCleanup(fn: (sessionId: string) => void): void {
 // Module-level config for font settings — set once from App after config loads
 let terminalConfig = {
   fontSize: 13,
+  // mono: the terminal's own stack, set explicitly; xterm never reads the page's face
   fontFamily: "'JetBrains Mono', 'Cascadia Code', 'SF Mono', monospace",
 };
 
 export function setTerminalConfig(cfg: { fontSize?: number; fontFamily?: string }) {
   if (cfg.fontSize !== undefined) terminalConfig.fontSize = cfg.fontSize;
+  // mono: the terminal's font from the user's config, with a mono fallback
   if (cfg.fontFamily !== undefined) terminalConfig.fontFamily = `'${cfg.fontFamily}', 'Cascadia Code', 'SF Mono', monospace`;
 }
 

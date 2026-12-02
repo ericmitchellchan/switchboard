@@ -525,7 +525,7 @@ export function ArtifactPicker({
             }
             style={{
               width: "100%",
-              fontFamily: "var(--font-mono)",
+              fontFamily: "var(--font-ui)",
               fontSize: 12,
               color: "var(--text-primary)",
               backgroundColor: "var(--bg-primary)",
@@ -553,7 +553,7 @@ export function ArtifactPicker({
                 backgroundColor: i === selected ? "var(--bg-elevated)" : "transparent",
                 borderLeft:
                   i === selected ? "2px solid var(--text-primary)" : "2px solid transparent",
-                fontFamily: "var(--font-mono)",
+                fontFamily: "var(--font-ui)",
                 fontSize: 11.5,
               }}
             >
@@ -610,7 +610,7 @@ export function ArtifactPicker({
             <div
               style={{
                 padding: "16px 12px",
-                fontFamily: "var(--font-mono)",
+                fontFamily: "var(--font-ui)",
                 fontSize: 11,
                 color: "var(--text-faint)",
                 textAlign: "center",
@@ -623,7 +623,7 @@ export function ArtifactPicker({
             <div
               style={{
                 padding: "6px 12px",
-                fontFamily: "var(--font-mono)",
+                fontFamily: "var(--font-ui)",
                 fontSize: 11,
                 color: "var(--text-faint)",
                 textAlign: "center",
@@ -643,7 +643,7 @@ const LABEL_STYLE: CSSProperties = {
   alignItems: "center",
   gap: 6,
   padding: "8px 10px 0",
-  fontFamily: "var(--font-mono)",
+  fontFamily: "var(--font-ui)",
   fontSize: 11,
   textTransform: "uppercase",
   letterSpacing: 1,

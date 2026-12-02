@@ -11,12 +11,17 @@ Ground rules that apply to every entry (conventions.md has the dated receipts):
 
 - Tokens are `src/styles/global.css` (shell) / `src/styles/surfaces.css` (surfaces).
   No new colour, ever. Status colours come from `statusConfig.ts` and mean status.
-- Two faces since 2026-09-09 (Eric: "Bundle IBM Plex Sans for page and doc bodies"),
-  Ky's split: `var(--font-reading)` (IBM Plex Sans, bundled) for BODIES — the ✦ page's
-  title/rows/turns/questions/input/button, the markdown doc, a stat card's label and
-  figure; `var(--font-mono)` (JetBrains Mono) for CHROME — bars, menus, trees, counts,
-  owner columns, addresses, stamps, wire text, tables, code. Hierarchy = size 9–17px,
-  weight 400–700, the zinc text ramp. Newsreader does not come across.
+- One interface face (Eric, 2026-12: "use sans like Ky … for all the font on Switchboard"):
+  `var(--font-ui)` (IBM Plex Sans, bundled in 400, 500, 600 and 700; `--font-reading` is its
+  alias) sets everything a person reads — buttons, menus, tabs, bars, trees, titles,
+  labels, rows, dialogs, the ✦ page, the markdown doc, a stat card's label and figure.
+  `var(--font-mono)` (JetBrains Mono) is only for text that IS code or must line up:
+  the terminal, code, diffs, logs, JSON, file paths, branch names, hashes, command
+  lines, ids and keys shown as values, shortcut hints. A number that must not jump
+  takes the sans face with `font-variant-numeric: tabular-nums`. Where a line below
+  says "mono" for a label, a count or a stamp, it describes the earlier look; those are
+  sans now. Hierarchy = size 9–17px, weight 400–700, the zinc text ramp. Newsreader
+  does not come across.
 - Square where Ky is round: Ky's `rounded-lg` rows and `rounded-md` buttons become
   radius 0 (rows) / 3 (controls) / 4 (chips) — terminal-grade density, 1px hairlines.
 - Ky's `--accent` (mint) hover becomes `--text-primary`. Emphasis is white/zinc.
@@ -302,9 +307,9 @@ part copied from Ky is a copy. Three kinds, and the kind says how much the butto
   `Buttons.tsx`, is listed with a reason in `buttonGuard.exempt.shell.ts` or
   `buttonGuard.exempt.views.ts` (the files not yet moved; the lists only shrink), or the
   line carries `raw-button: <reason>`. It also fails on a button-style constant of a
-  file's own (`BUTTON_STYLE`, `TOOL_BTN`). `kit.ts`'s `PRIMARY`, `QUIET_BUTTON` and
-  `TEXT_LINK` are inline-style look-alikes of main, standard and quiet that remain only
-  until their importers move; new code uses `Buttons.tsx`. Every kind and state is on one
+  file's own (`BUTTON_STYLE`, `TOOL_BTN`). `kit.ts` holds no button style any more; a
+  button is `Buttons.tsx`, and a lone `×` or `+` is an `IconButton` with the `close` or
+  `plus` icon. Every kind and state is on one
   screen at `?gallery=buttons` (Vite dev server).
 
 ## Input + textarea
