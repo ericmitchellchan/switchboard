@@ -5,8 +5,9 @@
 //   ‹ back · ● name (double-click renames) · lane chip · [dev-server / prep chips] ··· ( … | › )
 //
 // At the right is ONE capsule: a `…` menu (repo, folder, float the terminal)
-// and a chevron that hides or shows the panel, the panel's only show/hide
-// control. No store here, so a static render shows what a person sees;
+// and a chevron that hides or shows the panel. While the panel floats over the
+// thread (a narrow workspace, or full view) it covers this header's capsule, so
+// the panel header then carries its own hide control. No store here, so a static render shows what a person sees;
 // SessionHeader wires it.
 
 import type { ReactNode } from "react";

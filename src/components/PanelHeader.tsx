@@ -11,6 +11,7 @@ import { useEffect, useRef } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { Button, ButtonGroup, IconButton } from "./Buttons";
 import { PanelMenu, type PanelMenuItem } from "./PanelMenu";
+import { panelToggleLabel } from "./ThreadHeaderView";
 
 export type PanelTab = {
   /** Unique per tab (the artifact's identity): the React key. */
@@ -32,6 +33,24 @@ export type PanelTab = {
   lead?: ReactNode;
 };
 
+/** What a key does on the focused tab: arrows, Home and End move to (and open)
+ *  another tab, wrapping at the ends; Delete closes the tab, except the page,
+ *  which never closes. Null for any other key. */
+export function tabKeyAction(
+  key: string,
+  index: number,
+  tabs: readonly Pick<PanelTab, "kind">[]
+): { type: "move"; index: number } | { type: "close"; index: number } | null {
+  const n = tabs.length;
+  if (n === 0) return null;
+  if (key === "ArrowRight") return { type: "move", index: (index + 1) % n };
+  if (key === "ArrowLeft") return { type: "move", index: (index - 1 + n) % n };
+  if (key === "Home") return { type: "move", index: 0 };
+  if (key === "End") return { type: "move", index: n - 1 };
+  if (key === "Delete" && tabs[index]?.kind !== "page") return { type: "close", index };
+  return null;
+}
+
 export function PanelHeader({
   tabs,
   onActivate,
@@ -44,6 +63,7 @@ export function PanelHeader({
   maximized,
   onToggleMaximized,
   menu,
+  onHide,
 }: {
   tabs: readonly PanelTab[];
   onActivate: (index: number) => void;
@@ -61,15 +81,32 @@ export function PanelHeader({
   maximized: boolean;
   onToggleMaximized: () => void;
   menu: readonly PanelMenuItem[];
+  /** Present while the panel floats over the thread (overlay or full view): it
+   *  covers the thread header's chevron there, so the panel carries its own
+   *  way to hide itself. Docked, the chevron on the thread header is the control. */
+  onHide?: () => void;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
   const activeIndex = tabs.findIndex((t) => t.active);
+  // The one tab in the tab order (roving tabindex): the active one, or the
+  // first when none is.
+  const tabStop = activeIndex >= 0 ? activeIndex : 0;
+  // After Delete: the neighbour that takes the closed tab's place gets focus
+  // once the next render has it.
+  const focusNext = useRef<{ at: number; from: number } | null>(null);
 
   // Follow the active tab when it changes or the row grows past the edge: an
   // opened document whose tab is off-screen reads as "nothing happened".
   useEffect(() => {
     const item = listRef.current?.children[activeIndex] as HTMLElement | undefined;
     item?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    const pending = focusNext.current;
+    // Only once the strip is shorter than it was: a close the app refused
+    // (unsaved edits) leaves focus where it is.
+    if (pending && tabs.length < pending.from) {
+      focusNext.current = null;
+      (listRef.current?.children[Math.min(pending.at, tabs.length - 1)] as HTMLElement | undefined)?.focus?.();
+    }
   }, [activeIndex, tabs.length]);
 
   return (
@@ -93,7 +130,7 @@ export function PanelHeader({
             <div
               key={tab.identity}
               role="tab"
-              tabIndex={0}
+              tabIndex={i === tabStop ? 0 : -1}
               aria-selected={tab.active}
               title={tab.title}
               className={tab.active ? "ktab is-on" : "ktab"}
@@ -106,6 +143,19 @@ export function PanelHeader({
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
                   select();
+                  return;
+                }
+                const action = tabKeyAction(e.key, i, tabs);
+                if (!action) return;
+                e.preventDefault();
+                if (action.type === "close") {
+                  focusNext.current = { at: action.index, from: tabs.length };
+                  onClose(action.index);
+                } else {
+                  // Every tab is in the DOM, so the target takes focus now and
+                  // opens; the tab stop follows the active tab on the render.
+                  (listRef.current?.children[action.index] as HTMLElement | undefined)?.focus?.();
+                  if (action.index !== i) onActivate(action.index);
                 }
               }}
               // Middle click closes, as everywhere else tabs exist.
@@ -168,6 +218,7 @@ export function PanelHeader({
           onClick={onToggleMaximized}
         />
         <PanelMenu items={menu} label="More panel actions" />
+        {onHide && <IconButton icon="close" label={panelToggleLabel(true, true)} onClick={onHide} />}
       </ButtonGroup>
     </header>
   );

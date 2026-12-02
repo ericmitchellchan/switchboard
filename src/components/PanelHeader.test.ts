@@ -5,7 +5,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { PanelHeader, type PanelTab } from "./PanelHeader";
+import { PanelHeader, tabKeyAction, type PanelTab } from "./PanelHeader";
 
 const tab = (over: Partial<PanelTab>): PanelTab => ({
   identity: "x",
@@ -85,9 +85,50 @@ describe("the panel header", () => {
     expect(render({ onBack: noop })).toContain("Back to the document this preview replaced");
   });
 
+  it("offers its own hide control only when the panel floats over the thread header", () => {
+    expect(html).not.toContain("Hide the panel");
+    const floating = render({ onHide: noop });
+    expect(floating).toContain('aria-label="Hide the panel (Ctrl+Shift+P)"');
+    expect(count(floating, 'class="kgroup')).toBe(1);
+  });
+
+  it("is a tablist with one tab stop: the active tab, the rest reached by arrow keys", () => {
+    expect(html).toContain('role="tablist"');
+    expect(count(html, 'role="tab" tabindex="0"')).toBe(1);
+    expect(count(html, 'role="tab" tabindex="-1"')).toBe(2);
+    const second = render({ tabs: TABS.map((t, i) => ({ ...t, active: i === 1 })) });
+    // The stop followed the active tab: the second tab is the only one at 0.
+    const tabs = second.split('role="tab"').slice(1);
+    expect(tabs[0]).toContain('tabindex="-1"');
+    expect(tabs[1]).toContain('tabindex="0"');
+    expect(tabs[2]).toContain('tabindex="-1"');
+  });
+
   it("keeps the menu closed until it is pressed: no menu markup in the first paint", () => {
     expect(html).not.toContain('role="menu"');
     expect(html).toContain('aria-haspopup="menu"');
     expect(html).toContain('aria-expanded="false"');
+  });
+});
+
+describe("the keys on a focused tab", () => {
+  const kinds = TABS.map((t) => ({ kind: t.kind }));
+
+  it("arrows move to the next and previous tab and wrap at the ends", () => {
+    expect(tabKeyAction("ArrowRight", 0, kinds)).toEqual({ type: "move", index: 1 });
+    expect(tabKeyAction("ArrowRight", 2, kinds)).toEqual({ type: "move", index: 0 });
+    expect(tabKeyAction("ArrowLeft", 0, kinds)).toEqual({ type: "move", index: 2 });
+    expect(tabKeyAction("Home", 2, kinds)).toEqual({ type: "move", index: 0 });
+    expect(tabKeyAction("End", 0, kinds)).toEqual({ type: "move", index: 2 });
+  });
+
+  it("Delete closes a document tab and never the page", () => {
+    expect(tabKeyAction("Delete", 1, kinds)).toEqual({ type: "close", index: 1 });
+    expect(tabKeyAction("Delete", 0, kinds)).toBeNull();
+  });
+
+  it("ignores every other key, and an empty strip", () => {
+    expect(tabKeyAction("a", 1, kinds)).toBeNull();
+    expect(tabKeyAction("ArrowRight", 0, [])).toBeNull();
   });
 });

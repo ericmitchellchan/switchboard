@@ -80,6 +80,7 @@ import {
   setPanelWidth,
   usePanelSide,
   togglePanelSide,
+  togglePanel,
   useIsPanelMaximized,
   setPanelMaximized,
   togglePanelMaximized,
@@ -639,6 +640,9 @@ export function ArtifactPanel({
           maximized={maximized}
           onToggleMaximized={() => togglePanelMaximized(sessionId)}
           menu={menu}
+          // Floating over the thread, the panel covers the thread header's
+          // chevron: it hides itself from its own header.
+          onHide={overlay || isMax ? () => togglePanel(sessionId) : undefined}
         />
 
         {/* Body by kind — the SAME components the screens render, through the
