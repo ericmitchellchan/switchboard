@@ -56,7 +56,8 @@ import {
 } from "../lib/backlogStore";
 import { getThreadActions, getThreadById, isThreadLaunched } from "../lib/threadStore";
 import { ThreadRowMenu, type ThreadMenuItem } from "./ThreadRowMenu";
-import { MONO, READING, FIELD, TEXT_LINK, checkboxStyle } from "./kit";
+import { MONO, READING, FIELD, checkboxStyle } from "./kit";
+import { Button } from "./Buttons";
 
 const DROPDOWN_WIDTH = 380;
 
@@ -75,35 +76,21 @@ export function TodosButton({
 }) {
   const view = useBacklog();
   const ref = useRef<HTMLButtonElement>(null);
-  const [hover, setHover] = useState(false);
   const open = view.panelOpen;
   const label = view.openCount > 0 ? `To-dos · ${view.openCount}` : "To-dos";
   return (
     <>
-      <button
+      <Button
         ref={ref}
-        type="button"
+        kind="standard"
+        pressed={open}
         onClick={toggleBacklogPanel}
-        onMouseEnter={() => setHover(true)}
-        onMouseLeave={() => setHover(false)}
         title="Your backlog — thoughts, to-dos, things to investigate; any item can open in a thread"
         aria-haspopup="dialog"
         aria-expanded={open}
-        style={{
-          background: open ? "var(--bg-active)" : hover ? "var(--bg-elevated)" : "transparent",
-          border: "none",
-          borderRadius: 4,
-          padding: "4px 8px",
-          fontFamily: MONO,
-          fontSize: 10.5,
-          color: open || hover ? "var(--text-primary)" : "var(--text-muted)",
-          cursor: "pointer",
-          whiteSpace: "nowrap",
-          transition: "background-color 0.15s ease, color 0.15s ease",
-        }}
       >
         {label}
-      </button>
+      </Button>
       {open && (
         <BacklogDropdown
           anchor={ref}
@@ -125,43 +112,6 @@ const INPUT_STYLE: CSSProperties = {
   width: "auto",
   maxWidth: "none",
 };
-
-/** The project-tag chip beside quick-add — a bordered pill (not a tab: it
- *  is a standalone toggle, not part of a tab row), updated to the page's
- *  tokens. */
-function tagChipStyle(on: boolean): CSSProperties {
-  return {
-    fontFamily: MONO,
-    fontSize: 9.5,
-    padding: "2px 6px",
-    lineHeight: "14px",
-    border: `1px solid ${on ? "var(--text-secondary)" : "var(--border)"}`,
-    borderRadius: 4,
-    background: "transparent",
-    color: on ? "var(--text-primary)" : "var(--text-faint)",
-    whiteSpace: "nowrap",
-    flex: "none",
-    cursor: "pointer",
-  };
-}
-
-/** The filter row (`all · none · <projects>`) — the page's underline tabs
- *  (PageView's GROUP_TABS/chipStyle, same shape). */
-function filterTabStyle(on: boolean): CSSProperties {
-  return {
-    marginBottom: -1,
-    padding: "4px 0 6px",
-    background: "none",
-    border: "none",
-    borderBottom: `1.5px solid ${on ? "var(--text-primary)" : "transparent"}`,
-    fontFamily: MONO,
-    fontSize: 10.5,
-    color: on ? "var(--text-primary)" : "var(--text-faint)",
-    whiteSpace: "nowrap",
-    flex: "none",
-    cursor: "pointer",
-  };
-}
 
 function BacklogDropdown({
   anchor,
@@ -240,6 +190,7 @@ function BacklogDropdown({
       ref={boxRef}
       role="dialog"
       aria-label="To-dos"
+      className="kpop"
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           e.stopPropagation();
@@ -256,10 +207,7 @@ function BacklogDropdown({
         zIndex: 230,
         display: "flex",
         flexDirection: "column",
-        background: "var(--bg-panel)",
-        border: "1px solid var(--border)",
-        borderRadius: 8,
-        boxShadow: "0 10px 30px rgba(0,0,0,0.55)",
+        padding: 0,
         fontFamily: MONO,
         overflow: "hidden",
       }}
@@ -268,7 +216,7 @@ function BacklogDropdown({
         <span style={{ fontFamily: READING, fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>
           To-dos
         </span>
-        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10, color: "var(--text-faint)" }}>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 11, color: "var(--text-faint)" }}>
           {view.openCount === 0 ? "" : `${view.openCount} open`}
         </span>
       </div>
@@ -288,14 +236,16 @@ function BacklogDropdown({
             e.currentTarget.style.borderColor = "var(--border)";
           }}
         />
-        <button
-          type="button"
+        <Button
+          kind="standard"
+          size="sm"
+          pressed={tag !== null}
           onClick={() => setTag(cycleProjectTag(tag, projectOptions))}
           title="Project tag for the new item — click to cycle; none = just a thought"
-          style={tagChipStyle(tag !== null)}
+          className="shrink-0"
         >
           {tag ?? "none"}
-        </button>
+        </Button>
       </div>
       {view.lastWriteError && (
         <div style={{ padding: "0 12px 6px", fontFamily: READING, fontSize: 11, color: "var(--text-muted)" }}>{view.lastWriteError}</div>
@@ -313,15 +263,16 @@ function BacklogDropdown({
           }}
         >
           {(["all", "none", ...present] as const).map((key) => (
-            <button
+            <Button
               key={key}
-              type="button"
+              kind="quiet"
+              size="sm"
               onClick={() => setFilter(key === "all" ? "all" : key === "none" ? "none" : { project: key })}
-              aria-pressed={filterKey === key}
-              style={filterTabStyle(filterKey === key)}
+              pressed={filterKey === key}
+              className="shrink-0"
             >
               {key}
-            </button>
+            </Button>
           ))}
         </div>
       )}
@@ -334,14 +285,9 @@ function BacklogDropdown({
         ))}
         {done.length > 0 && (
           <>
-            <button
-              type="button"
-              className="page-textlink"
-              onClick={() => setShowDone((v) => !v)}
-              style={{ ...TEXT_LINK, padding: "8px 8px 4px" }}
-            >
+            <Button kind="quiet" onClick={() => setShowDone((v) => !v)} className="mt-1">
               Done ({done.length}) {showDone ? "▾" : "▸"}
-            </button>
+            </Button>
             {showDone && done.map((item) => <BacklogRow key={item.id} item={item} projectOptions={projectOptions} />)}
           </>
         )}
@@ -510,7 +456,7 @@ export function BacklogRow({
             <span
               style={{
                 fontFamily: MONO,
-                fontSize: 10,
+                fontSize: 11,
                 color: "var(--text-faint)",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
@@ -549,14 +495,9 @@ export function BacklogListing({
         <BacklogRow key={i.id} item={i} projectOptions={projectOptions} />
       ))}
       {items.length > limit && (
-        <button
-          type="button"
-          className="page-textlink"
-          onClick={() => setBacklogPanelOpen(true)}
-          style={{ ...TEXT_LINK, padding: "4px 8px" }}
-        >
+        <Button kind="quiet" onClick={() => setBacklogPanelOpen(true)}>
           See all ({items.length})
-        </button>
+        </Button>
       )}
     </div>
   );

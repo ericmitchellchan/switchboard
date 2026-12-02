@@ -114,6 +114,7 @@ function LaneRow({
   const total = waitingTotal(waiting);
   const words = laneWaitsLabel(waiting);
   return (
+    // raw-button: a side-menu destination row (the whole row is the target and it carries a count)
     <button
       type="button"
       onClick={() => navigate({ screen: "lane", project: lane.project, lane: lane.name })}
@@ -130,7 +131,7 @@ function LaneRow({
     >
       <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{lane.name}</span>
       {total > 0 && (
-        <span title={words ?? undefined} style={{ flex: "none", fontSize: 9.5, color: "var(--text-dim)", whiteSpace: "nowrap" }}>
+        <span title={words ?? undefined} style={{ flex: "none", fontSize: 11, color: "var(--text-dim)", whiteSpace: "nowrap" }}>
           · {total}
         </span>
       )}

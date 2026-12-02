@@ -51,7 +51,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { PulsingDot } from "./PulsingDot";
-import { MONO, READING, SECTION_TITLE, DENSE_ROW, FIELD, TEXT_LINK } from "./kit";
+import { MONO, READING, SECTION_TITLE, DENSE_ROW, FIELD } from "./kit";
+import { Button } from "./Buttons";
 import { STATUS_CONFIGS } from "../lib/statusConfig";
 import {
   useThreadsView,
@@ -195,6 +196,7 @@ function Row({
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
   return (
+    // raw-button: a whole clickable list row whose children lay out as the row's own columns
     <button
       type="button"
       title={title}
@@ -534,15 +536,16 @@ function QuestionCard({ digest, question }: { digest: ThreadDigest; question: Pa
           {digest.thread.title} · {threadRepoName(digest.thread.workingDir)}
         </span>
         {!noteReplacesForm(note) && (
-          <button
-            type="button"
+          <Button
+            kind="quiet"
+            size="sm"
             onClick={() => void dismiss()}
             disabled={busy || dismissing}
             title="Take this question off the page — you do not need it answered. The agent can ask again if it comes to matter."
-            style={{ ...TEXT_LINK, flex: "none", marginTop: 0, opacity: dismissing ? 0.4 : 1, cursor: busy || dismissing ? "default" : "pointer" }}
+            className="shrink-0"
           >
             not needed
-          </button>
+          </Button>
         )}
       </div>
       {noteReplacesForm(note) ? (
@@ -750,15 +753,9 @@ function Watching({ watches, threads, now }: { watches: Watch[]; threads: readon
   const [open, setOpen] = useState(false);
   return (
     <div>
-      <button
-        type="button"
-        className="page-textlink"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        style={{ ...TEXT_LINK, marginTop: 0, padding: "4px 0" }}
-      >
+      <Button kind="quiet" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
         {open ? "hide" : `Watching ${watches.length} · show`}
-      </button>
+      </Button>
       {open &&
         watches.map((w) => (
           <div key={w.name} style={{ display: "flex", alignItems: "baseline", gap: 8 }}>

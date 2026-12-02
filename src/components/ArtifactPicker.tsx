@@ -38,6 +38,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { Artifact, RepoConfig } from "../types";
+import { Button } from "./Buttons";
 import { docKind, useKbDocList } from "../lib/kb";
 import {
   explorerList,
@@ -448,6 +449,7 @@ export function ArtifactPicker({
       <div
         role="dialog"
         aria-label="Open artifact"
+        className="kpop"
         style={{
           position: "fixed",
           top: 64,
@@ -456,14 +458,11 @@ export function ArtifactPicker({
           width: 460,
           maxWidth: "calc(100vw - 32px)",
           maxHeight: 460,
-          backgroundColor: "var(--bg-active)",
-          border: "1px solid var(--border)",
-          borderRadius: 8,
+          padding: 0,
           zIndex: 100,
           display: "flex",
           flexDirection: "column",
           overflow: "hidden",
-          boxShadow: "0 8px 32px rgba(0,0,0,0.5)",
         }}
       >
         <div style={LABEL_STYLE}>
@@ -599,7 +598,7 @@ export function ArtifactPicker({
                   overflow: "hidden",
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
-                  fontSize: 9.5,
+                  fontSize: 11,
                   color: "var(--text-dim)",
                 }}
               >
@@ -625,7 +624,7 @@ export function ArtifactPicker({
               style={{
                 padding: "6px 12px",
                 fontFamily: "var(--font-mono)",
-                fontSize: 9.5,
+                fontSize: 11,
                 color: "var(--text-faint)",
                 textAlign: "center",
               }}
@@ -645,7 +644,7 @@ const LABEL_STYLE: CSSProperties = {
   gap: 6,
   padding: "8px 10px 0",
   fontFamily: "var(--font-mono)",
-  fontSize: 9.5,
+  fontSize: 11,
   textTransform: "uppercase",
   letterSpacing: 1,
   color: "var(--text-dim)",
@@ -662,26 +661,11 @@ function Crumb({
   active: boolean;
   onClick: () => void;
 }) {
+  // The place you are in is the lit crumb; the others are the way back.
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      style={{
-        background: "none",
-        border: "none",
-        padding: 0,
-        fontFamily: "var(--font-mono)",
-        fontSize: 9.5,
-        textTransform: "uppercase",
-        letterSpacing: 1,
-        color: active ? "var(--text-secondary)" : "var(--text-dim)",
-        cursor: "pointer",
-        overflow: "hidden",
-        textOverflow: "ellipsis",
-      }}
-    >
+    <Button kind="quiet" size="sm" pressed={active || undefined} onClick={onClick}>
       {children}
-    </button>
+    </Button>
   );
 }
 

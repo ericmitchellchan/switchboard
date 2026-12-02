@@ -1,40 +1,15 @@
 // The files directly in `src/components/` (not a subfolder), plus `src/App.tsx`
-// and `src/pip.tsx`, that still draw a raw <button>. Read by
-// buttonGuard.test.ts. A file leaves this list when its buttons move onto the
-// set in `components/Buttons.tsx`, and the guard fails if a file stays listed
-// after its last raw button is gone, so the list can only shrink honestly.
+// and `src/pip.tsx`, that may still draw a raw <button> without a marker. Read
+// by buttonGuard.test.ts.
+//
+// It is empty: every button in these files is a component of the set in
+// `components/Buttons.tsx`, and each control that cannot be one (a whole list
+// row, a tree row, a side-menu row, a tab of the set's own `ktab` shape, a
+// status chip) carries a `raw-button: <reason>` marker on the line above it, so
+// the reason sits beside the element it excuses. The guard fails a listed file
+// whose raw buttons are all marked, so a file with markers is not listed.
 //
 // This is one of two lists on purpose: the subfolders and surfaces are in
 // buttonGuard.exempt.views.ts, so the two moves never edit the same file.
 
-const NOT_YET = "not yet moved to the button set";
-
-export const EXEMPT_SHELL: ReadonlyArray<readonly [path: string, reason: string]> = [
-  ["src/App.tsx", NOT_YET],
-  ["src/components/ArtifactPanel.tsx", NOT_YET],
-  ["src/components/ArtifactPicker.tsx", NOT_YET],
-  ["src/components/BackButton.tsx", NOT_YET],
-  ["src/components/BacklogPanel.tsx", NOT_YET],
-  ["src/components/ChatPane.tsx", NOT_YET],
-  ["src/components/Composer.tsx", NOT_YET],
-  ["src/components/ConfirmDialog.tsx", NOT_YET],
-  ["src/components/ExplorerView.tsx", NOT_YET],
-  ["src/components/Home.tsx", NOT_YET],
-  ["src/components/JobsBlock.tsx", NOT_YET],
-  ["src/components/KbTreeSection.tsx", NOT_YET],
-  ["src/components/LaneView.tsx", NOT_YET],
-  ["src/components/LanesSection.tsx", NOT_YET],
-  ["src/components/RootErrorBoundary.tsx", NOT_YET],
-  ["src/components/SearchBar.tsx", NOT_YET],
-  ["src/components/SessionHeader.tsx", NOT_YET],
-  ["src/components/SideMenu.tsx", NOT_YET],
-  ["src/components/StatusBar.tsx", NOT_YET],
-  ["src/components/TabBar.tsx", NOT_YET],
-  ["src/components/TaskSidebar.tsx", NOT_YET],
-  ["src/components/TerminalPane.tsx", NOT_YET],
-  ["src/components/ThreadsScreen.tsx", NOT_YET],
-  ["src/components/ThreadsSection.tsx", NOT_YET],
-  ["src/components/Toast.tsx", NOT_YET],
-  ["src/components/UpdateChip.tsx", NOT_YET],
-  ["src/pip.tsx", NOT_YET],
-];
+export const EXEMPT_SHELL: ReadonlyArray<readonly [path: string, reason: string]> = [];

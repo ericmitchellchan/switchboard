@@ -465,6 +465,7 @@ export function TreeRow({
     cursor: "pointer",
   };
   return (
+    // raw-button: a whole tree row (expander, icon, label, meta and a hover action) in the side menu
     <button
       type="button"
       onClick={onClick}

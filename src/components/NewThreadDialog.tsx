@@ -206,6 +206,7 @@ export function NewThreadDialog({ repos, onCreate, onClose }: NewThreadDialogPro
       <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 99 }} />
       {/* Dialog */}
       <div
+        className="kpop"
         style={{
           position: "absolute",
           top: 44,
@@ -213,14 +214,11 @@ export function NewThreadDialog({ repos, onCreate, onClose }: NewThreadDialogPro
           transform: "translateX(-50%)",
           width: 380,
           maxHeight: 520,
-          backgroundColor: "var(--bg-active)",
-          border: "1px solid var(--border)",
-          borderRadius: 8,
+          padding: 0,
           zIndex: 100,
           display: "flex",
           flexDirection: "column",
           overflow: "hidden",
-          boxShadow: "0 8px 32px rgba(0,0,0,0.5)",
         }}
       >
         <div

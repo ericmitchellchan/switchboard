@@ -134,10 +134,7 @@ const MENU_STYLE: CSSProperties = {
   zIndex: 240,
   minWidth: 156,
   padding: "4px 0",
-  background: "var(--bg-active)",
-  border: "1px solid var(--border)",
-  borderRadius: 6,
-  boxShadow: "0 10px 30px rgba(0,0,0,0.55)",
+  overflow: "hidden",
   fontFamily: "var(--font-mono)",
   fontSize: 11.5,
   outline: "none",
@@ -336,6 +333,7 @@ export function ThreadRowMenu({
               // null-but-inside, hence the containment test).
               if (!e.currentTarget.contains(e.relatedTarget as Node | null)) close();
             }}
+            className="kpop"
             style={{ ...MENU_STYLE, top: pos.top, left: pos.left, width: MENU_WIDTH }}
           >
             {items.map((item, i) => (
@@ -655,6 +653,7 @@ export function ThreadLaneEditor({
               e.stopPropagation();
             }}
             onClick={(e) => e.stopPropagation()}
+            className="kpop"
             style={{ ...MENU_STYLE, top: pos.top, left: pos.left, width: pos.width }}
           >
             {error && (

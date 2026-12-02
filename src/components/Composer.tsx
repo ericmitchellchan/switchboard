@@ -68,6 +68,7 @@ import {
 import { isChatShownFor } from "../lib/chatView";
 import { pickPastedFiles, stagePastedFiles, stagePaths } from "../lib/attachments";
 import { useFileDropZone } from "../hooks/useFileDropZone";
+import { Button } from "./Buttons";
 
 // One line tall by default, growing to MAX_ROWS then scrolling (spec §Visual).
 // The box's height is computed from these rather than measured from a rendered
@@ -410,12 +411,12 @@ export function Composer({ sessionId }: { sessionId: string }) {
                 gap: 5,
                 flex: "none",
                 maxWidth: 220,
-                height: 18,
-                padding: "0 5px",
+                height: 22,
+                padding: "0 2px 0 5px",
                 border: "1px solid var(--border-subtle)",
                 borderRadius: 4,
                 fontFamily: "var(--font-mono)",
-                fontSize: 9,
+                fontSize: 11,
                 color: "var(--text-muted)",
                 whiteSpace: "nowrap",
               }}
@@ -424,24 +425,15 @@ export function Composer({ sessionId }: { sessionId: string }) {
                 {a.name}
               </span>
               {a.size !== undefined && <span>{formatAttachmentSize(a.size)}</span>}
-              <button
-                type="button"
+              <Button
+                kind="quiet"
+                size="sm"
                 onClick={() => removeComposerAttachment(sessionId, a.path)}
                 title={`Remove ${a.name}`}
                 aria-label={`Remove ${a.name}`}
-                style={{
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  padding: 0,
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 11,
-                  lineHeight: 1,
-                  color: "var(--text-dim)",
-                }}
               >
                 {"×"}
-              </button>
+              </Button>
             </span>
           ))}
         </div>
@@ -453,37 +445,17 @@ export function Composer({ sessionId }: { sessionId: string }) {
           gap: 8,
         }}
       >
-        <button
-          type="button"
-          onClick={() => void handlePick()}
-          title="Attach a file"
-          aria-label="Attach a file"
-          style={{
-            flex: "none",
-            width: 24,
-            height: 24,
-            marginBottom: (MIN_HEIGHT - 24) / 2,
-            borderRadius: 4,
-            border: "none",
-            background: "transparent",
-            cursor: "pointer",
-            fontFamily: "var(--font-mono)",
-            fontSize: 14,
-            lineHeight: 1,
-            color: "var(--text-muted)",
-            padding: 0,
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.color = "var(--text-primary)";
-            e.currentTarget.style.backgroundColor = "var(--bg-elevated)";
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.color = "var(--text-muted)";
-            e.currentTarget.style.backgroundColor = "transparent";
-          }}
-        >
-          {"+"}
-        </button>
+        <span style={{ flex: "none", display: "flex", marginBottom: (MIN_HEIGHT - 20) / 2 }}>
+          <Button
+            kind="quiet"
+            size="sm"
+            onClick={() => void handlePick()}
+            title="Attach a file"
+            aria-label="Attach a file"
+          >
+            {"+"}
+          </Button>
+        </span>
         <textarea
           ref={textareaRef}
           data-composer-session={sessionId}
@@ -526,7 +498,7 @@ export function Composer({ sessionId }: { sessionId: string }) {
             title={error ? undefined : HINT_TITLE}
             style={{
               fontFamily: "var(--font-mono)",
-              fontSize: 9,
+              fontSize: 11,
               color: error ? "var(--accent-red)" : "var(--text-faint)",
               whiteSpace: "nowrap",
               maxWidth: 320,
@@ -536,23 +508,15 @@ export function Composer({ sessionId }: { sessionId: string }) {
           >
             {error ?? HINT}
           </span>
-          <button
+          <Button
+            kind="quiet"
+            size="sm"
             onClick={() => hideComposer(sessionId)}
             title="Hide composer (Ctrl+Shift+M)"
             aria-label="Hide composer"
-            style={{
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              fontFamily: "var(--font-mono)",
-              fontSize: 12,
-              lineHeight: 1,
-              color: "var(--text-dim)",
-              padding: "2px 4px",
-            }}
           >
             {"×"}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

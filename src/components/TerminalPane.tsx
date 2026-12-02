@@ -39,6 +39,7 @@ import { resizeSession } from "../lib/ipc";
 import { SearchBar } from "./SearchBar";
 import { Composer } from "./Composer";
 import { ChatPane, ChatChip } from "./ChatPane";
+import { Button } from "./Buttons";
 import { focusComposerFor, isChatShownFor, useChatTarget, useChatViewEnabled } from "../lib/chatView";
 
 // The resume heal (SWIT-100) reads the live xterm and resizes the PTY through
@@ -597,30 +598,9 @@ export const TerminalPane = memo(function TerminalPane({
             zIndex: 10,
           }}
         >
-          <button
-            onClick={() => onRestart(session.id)}
-            style={{
-              background: "var(--bg-active)",
-              border: "1px solid var(--border-subtle)",
-              color: "var(--text-primary)",
-              fontFamily: "var(--font-mono)",
-              fontSize: 13,
-              padding: "6px 16px",
-              borderRadius: 6,
-              cursor: "pointer",
-              transition: "background 0.15s, border-color 0.15s",
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = "var(--border)";
-              e.currentTarget.style.borderColor = "var(--text-faint)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = "var(--bg-active)";
-              e.currentTarget.style.borderColor = "var(--border-subtle)";
-            }}
-          >
+          <Button kind="main" size="lg" onClick={() => onRestart(session.id)}>
             Restart Session
-          </button>
+          </Button>
         </div>
       )}
     </div>
